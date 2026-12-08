@@ -1,0 +1,38 @@
+# Touchline Project Context
+
+## Concept
+A football career-management game combining first-person club-office exploration with a deep football-management interface and career progression.
+
+## Career
+The player creates a character (name, age, country) and starts with accessible lower-level jobs such as kit staff, youth coach, scout, or training coach. First-team manager jobs are gated by experience and reputation. Job applications, interviews, contracts, inbox messages, calls, tasks, and a calendar form the career loop.
+
+## Intended modes and saves
+- Balanced, Challenging, and Hardcore difficulty.
+- Three save slots.
+- Reliable save/load with versioned save data.
+
+## Football systems
+Long-term systems include real clubs and players, squad selection, youth teams and fixtures, training, scouting, transfers, finances, tactics, match simulation, competition tables, player development, and career progression.
+
+Youth coaches should have an actual youth squad and youth fixtures. Manager authority and board decisions should depend on context and club performance.
+
+## Presentation
+- Unreal Engine 5.5.4.
+- Stylized 3D.
+- First-person movement around a detailed but optimized office.
+- Interactable laptop, phone, calendar, and career board.
+- Clean, readable Football Manager-inspired interface.
+- Avoid excessive popups; use integrated panels and contextual notifications.
+- Environmental polish: lighting, shadows, sound, readable typography, and coherent scale.
+
+## Data integrity
+EA SPORTS FC 26 ratings are not official Football Manager ratings. Any derived club rating must be labeled an estimate and its formula documented. Initials/placeholders are not official club crests. Never claim a club, player, league, logo, or feature is included unless the corresponding files are present.
+
+## Legacy project
+A Python/Panda3D version existed and is the legacy reference. Preserve it while migrating systems to Unreal. Import the actual legacy source and data before asserting exact release status, counts, or test results.
+
+## Performance target
+Developer machine: Intel Core i7-13620H, Intel UHD integrated graphics, 16 GB RAM, 1920x1080 60 Hz. Keep the art direction stylized and provide scalable settings. Do not require Lumen/Nanite or expensive effects for core gameplay.
+
+## Collaboration
+The GitHub repository is the source of truth. Keep roadmap, changelog, decisions, and known issues updated. Never fabricate builds, tests, data counts, or release artifacts.
