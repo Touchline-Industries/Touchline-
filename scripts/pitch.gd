@@ -214,7 +214,7 @@ func _process(delta: float) -> void:
 			urgency = 1.0
 		# Players accelerate into space rather than waiting for a scripted event.
 		if attacking and i != owner_id and i != target_id and m.k >= 5:
-			var forward_space := (_world(m.t, Vector2(1.0, 0.5)).x - m.pos.x) * _dir(m.t)
+			var forward_space: float = (_world(m.t, Vector2(1.0, 0.5)).x - m.pos.x) * _dir(m.t)
 			if forward_space > 18.0 and m.pos.distance_to(ball) < 24.0 and randf() < step * 0.08:
 				m.run = maxf(m.run, randf_range(0.8, 1.8))
 		if i == owner_id:
