@@ -53,6 +53,7 @@ Statuses: **Planned**, **In progress**, **Implemented** (code is in the repo), *
 | Live match view with moving players and ball | Implemented, needs play test |
 | Momentum-aware movement and turning | Implemented, needs play test |
 | Animated corner and goal-kick restart setup | Implemented, covered by setup tests; needs play test |
+| Protected goal-kick dead-ball phase and opponent exclusion | Implemented, covered by regression tests; needs play test |
 | Match engine specification ([MATCH_ENGINE.md](MATCH_ENGINE.md)) | Implemented |
 | Player/team statistics | Planned |
 
