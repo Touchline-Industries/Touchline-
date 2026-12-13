@@ -3,6 +3,10 @@
 Newest first. Each pull request that changes the game adds a line under Unreleased (Added, Changed, Fixed or Removed). Version rules: [VERSIONING.md](VERSIONING.md).
 
 ## Unreleased
+- Added: integrated the uploaded 0.20.5 Godot gameplay scripts into the root project, including live 2D match simulation, tactical team sheets and pre-match minigames; existing assets, league data and legacy project remain in place.
+- Fixed: a pass no longer grants possession merely because the ball reaches its predicted endpoint. The receiver must actually be within the 1.8 m control radius, preventing the ball from snapping to a distant player.
+- Added: regression tests for pass-reception control distance.
+- Changed: synchronized source version metadata to 0.20.5.1. This is a source update only; no Windows installer was exported.
 - Added: player-focused Windows installation instructions, separate from developer setup.
 - Changed: NSIS installer script version synchronized with the current project version, 0.20.4.7.
 - Changed: README and roadmap links now point to the Touchline-Industries repository.
