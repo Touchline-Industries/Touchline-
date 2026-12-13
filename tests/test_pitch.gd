@@ -70,10 +70,14 @@ func test_one_thousand_goal_kicks_never_give_dead_ball_to_opponents() -> void:
 		var spot := Vector2(5, 34) if restarting_team == 0 else Vector2(100, 34)
 		pitch._begin_restart("GOAL KICK", restarting_team, spot)
 		pitch.ball = spot
-		# Keep the restart dead while every opponent is outside the exclusion zone.
+		# The ball remains dead and uncontested during the setup delay.
+		pitch._move_ball(0.5, 0)
+		runner.check(pitch.restart_kind == "GOAL KICK", "seed %d: restart must remain dead during setup" % seed)
+		runner.check(pitch.owner_id == -1 and pitch.target_id == -1, "seed %d: no player may control the dead ball" % seed)
+		# Once opponents are legal, the keeper can take the kick after the minimum delay.
 		for i in range(22):
 			if pitch.men[i].t != restarting_team:
 				pitch.men[i].pos = pitch._goal_kick_safe_position(pitch.men[i].t, pitch.men[i].pos)
-		pitch._move_ball(1.1, 0)
+		pitch._move_ball(0.6, 0)
 		runner.check(pitch.restart_kind == "", "seed %d: legal goal kick should leave the dead-ball state" % seed)
 		runner.check(pitch.target_id >= 0 and int(pitch.men[pitch.target_id].t) == restarting_team, "seed %d: opponent must never receive the goal kick" % seed)
