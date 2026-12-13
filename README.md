@@ -4,7 +4,7 @@ Touchline is a football career-management game. You start in a lower-level club 
 
 ## Status
 
-The current source version is **0.20.4.7** (see [VERSIONING.md](VERSIONING.md)). The project is built with Godot 4.5 and uses the Compatibility renderer. The game includes a career hub, a computer-style management interface, job progression, youth football systems and match-day challenges. See the [roadmap](ROADMAP.md) for implementation and verification status.
+The current source version is **0.20.5.1** (see [VERSIONING.md](VERSIONING.md)). The project is built with Godot 4.5 and uses the Compatibility renderer. The game includes a career hub, a computer-style management interface, job progression, youth football systems, pre-match challenges and a live 2D match simulation. See the [roadmap](ROADMAP.md) for implementation and verification status.
 
 ## Play Touchline on Windows
 
