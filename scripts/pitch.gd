@@ -1,6 +1,7 @@
 extends Control
 ## 2D match engine view. Metres on a 105 x 68 pitch; side 0 attacks right.
 signal shot_done
+signal restart_started(kind: String, team: int)
 const SIZE := Vector2(105, 68)
 const BALL_CONTROL_RADIUS := 1.8
 const Tactics := preload("res://scripts/tactics.gd")
@@ -26,6 +27,7 @@ var restart_team := -1
 var restart_spot := Vector2.ZERO
 var restart_taker := -1
 var restart_timer := 0.0
+var shot_speed := 34.0
 
 func setup(sheets: Array) -> void:
 	teams = sheets if sheets.size() == 2 else [Tactics.default_sheet(), Tactics.default_sheet()]
@@ -215,6 +217,11 @@ func _process(delta: float) -> void:
 		elif i == target_id:
 			want = flight
 			urgency = 0.9
+		if shooting >= 0.0 and owner_id < 0 and target_id < 0 and m.t == 1 - shot_side and m.k == 0:
+			# The goalkeeper reads the shot line and shifts across the goal mouth.
+			var keeper_x := 4.0 if m.t == 0 else SIZE.x - 4.0
+			want = Vector2(keeper_x, clampf(flight.y, 8.0, SIZE.y - 8.0))
+			urgency = 1.0
 		if restart_kind != "":
 			if i == restart_taker:
 				want = restart_spot
@@ -268,7 +275,10 @@ func _move_ball(step: float, side: int) -> void:
 				target_id = -1
 				# A wider spread creates occasional shots that miss beyond the goal line,
 				# allowing the replay to distinguish corners from goal kicks.
-				flight = goal + Vector2(0, randf_range(-3.0, 3.0) if scored else randf_range(-45.0, 45.0))
+				shot_speed = randf_range(31.0, 40.0)
+				var accuracy_factor: float = 1.0 - float(me.learn) * 0.3
+				var miss_spread: float = 45.0 * accuracy_factor
+				flight = goal + Vector2(0, randf_range(-3.0, 3.0) if scored else randf_range(-miss_spread, miss_spread))
 			elif think <= 0:
 				var forward := range(me.t * 11 + 7, me.t * 11 + 11).filter(func(i): return i != owner_id)
 				forward.sort_custom(func(a, b): return men[a].pos.distance_to(goal) < men[b].pos.distance_to(goal))
@@ -281,7 +291,8 @@ func _move_ball(step: float, side: int) -> void:
 		elif think <= 0:
 			_decide()
 		return
-	ball = ball.move_toward(flight, step * (34 if target_id < 0 else 24))
+	var travel_speed := shot_speed if shooting >= 0.0 and target_id < 0 else (34.0 if target_id < 0 else 24.0)
+	ball = ball.move_toward(flight, step * travel_speed)
 	if target_id >= 0:
 		var passer_side: int = men[target_id].t
 		var cut := _near(1 - passer_side, ball)
@@ -309,6 +320,8 @@ func _move_ball(step: float, side: int) -> void:
 				var goal_x := 5.0 if defending_team == 0 else SIZE.x - 5.0
 				_begin_restart("GOAL KICK", defending_team, Vector2(goal_x, SIZE.y * 0.5))
 		shot_done.emit()
+		if restart_kind != "":
+			restart_started.emit(restart_kind, restart_team)
 
 
 func _begin_restart(kind: String, team: int, spot: Vector2) -> void:
