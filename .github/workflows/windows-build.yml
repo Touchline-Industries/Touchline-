@@ -62,9 +62,11 @@ jobs:
       - name: Build installer
         shell: pwsh
         run: |
+          $makensis = "C:\Program Files (x86)\NSIS\makensis.exe"
+          if (-not (Test-Path $makensis)) { throw "NSIS compiler not found at $makensis" }
           Push-Location installer
           try {
-            & makensis.exe touchline.nsi
+            & $makensis touchline.nsi
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           } finally {
             Pop-Location
