@@ -18,12 +18,15 @@ var feed := RichTextLabel.new()
 var stats := Label.new()
 var momentum := ProgressBar.new()
 
+func _font(path: String) -> Font:
+	return load(path) as Font if ResourceLoader.exists(path) else ThemeDB.fallback_font
+
 func _ready() -> void:
 	size_flags_vertical = SIZE_EXPAND_FILL
 	add_theme_constant_override("separation", 10)
 	for label in [score, stats]:
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	score.add_theme_font_override("font", load("res://assets/BarlowCondensed-Bold.ttf"))
+	score.add_theme_font_override("font", _font("res://assets/BarlowCondensed-Bold.ttf"))
 	score.add_theme_font_size_override("font_size", 38)
 	clock.max_value = 90
 	clock.show_percentage = false
