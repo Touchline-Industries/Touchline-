@@ -215,6 +215,11 @@ func _process(delta: float) -> void:
 		elif i == target_id:
 			want = flight
 			urgency = 0.9
+		if restart_kind != "":
+			if i == restart_taker:
+				want = restart_spot
+			elif m.t == restart_team:
+				want = _world(m.t, m.slot)
 		var offset: Vector2 = want - m.pos
 		var target_speed: float = m.speed * urgency * minf(1.0, offset.length() / 4.0)
 		var desired_direction := offset.normalized() if offset.length_squared() > 0.01 else Vector2.ZERO
@@ -225,11 +230,6 @@ func _process(delta: float) -> void:
 		var desired: Vector2 = desired_direction * target_speed
 		var acceleration := 10.0 if turn_angle > 1.15 else 15.0
 		m.vel = m.vel.move_toward(desired, step * acceleration)
-		if restart_kind != "":
-			if i == restart_taker:
-				want = restart_spot
-			elif m.t == restart_team:
-				want = _world(m.t, m.slot)
 		for other in men:
 			var away: Vector2 = m.pos - other.pos
 			if other != m and away.length_squared() < 4:
@@ -268,7 +268,7 @@ func _move_ball(step: float, side: int) -> void:
 				target_id = -1
 				# A wider spread creates occasional shots that miss beyond the goal line,
 				# allowing the replay to distinguish corners from goal kicks.
-				flight = goal + Vector2(0, randf_range(-3.0, 3.0) if scored else randf_range(-13.0, 13.0))
+				flight = goal + Vector2(0, randf_range(-3.0, 3.0) if scored else randf_range(-45.0, 45.0))
 			elif think <= 0:
 				var forward := range(me.t * 11 + 7, me.t * 11 + 11).filter(func(i): return i != owner_id)
 				forward.sort_custom(func(a, b): return men[a].pos.distance_to(goal) < men[b].pos.distance_to(goal))
