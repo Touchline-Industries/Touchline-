@@ -8,13 +8,13 @@ Statuses: Planned / In progress / Implemented / Verified. Only mark a feature im
 - [ ] Import existing club/player/league database files.
 - [ ] Verify legacy release and test status from source files.
 
-## Phase 1 — UE 5.5.4 foundation
-- [ ] Create/open a native UE 5.5.4 C++ project.
-- [ ] Build successfully from a clean checkout.
-- [ ] First-person movement and interaction.
-- [ ] Stylized, optimized office.
-- [ ] Interactable laptop and functional UI navigation.
-- [ ] Graphics settings and packaged Windows build.
+## Phase 1 — Godot foundation
+- [x] Godot project that loads.
+- [x] First-person movement and interaction (needs a play test).
+- [x] Basic office (placeholder shapes).
+- [x] Laptop UI navigation (needs a play test).
+- [ ] Full graphics settings (only a shadow toggle so far).
+- [x] Packaged Windows build (needs a run on Windows).
 
 ## Phase 2 — Career loop
 - [ ] Character creation.
@@ -46,5 +46,5 @@ Statuses: Planned / In progress / Implemented / Verified. Only mark a feature im
 
 ## Immediate next actions
 1. Import the actual legacy source and database into this repository.
-2. Inspect the Unreal project currently on the developer's PC and resolve the missing `TouchlineUE5` module error.
-3. Establish a clean UE 5.5.4 build before migrating career systems.
+2. Play-test the Godot prototype on the target laptop.
+3. Build character creation and save slots.

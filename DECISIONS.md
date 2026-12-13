@@ -1,6 +1,6 @@
 # Decisions
 
-- Main target engine: Unreal Engine 5.5.4.
+- Main target engine: Godot 4.5 (replaces Unreal 5.5.4, chosen for Intel UHD performance).
 - Visual direction: stylized 3D.
 - Scope: full career-management game.
 - Preserve the Python/Panda3D game as a legacy reference during migration.

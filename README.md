@@ -3,14 +3,14 @@
 Touchline is a football career-management game. The long-term goal is an immersive career experience: begin in a lower-level club role, build reputation and experience, and progress toward first-team management.
 
 ## Current direction
-- Engine target: Unreal Engine 5.5.4
+- Engine: Godot 4.5 (Compatibility renderer). Open `project.godot` and press F5
 - Visual direction: stylized 3D
 - Scope: full career-management game
 - Performance: scalable settings, with Intel UHD integrated graphics as an important constraint
 - Data: real clubs and players where reliable data is available
 
 ## Current status
-This repository starts with project documentation. The legacy Python/Panda3D project and the actual Unreal source must be imported before their features or data counts can be treated as verified.
+A small Godot prototype exists: a first-person office, a laptop UI and a placeholder job board. The legacy Python/Panda3D project must still be imported.
 
 ## Documents
 - [Project context](PROJECT_CONTEXT.md)

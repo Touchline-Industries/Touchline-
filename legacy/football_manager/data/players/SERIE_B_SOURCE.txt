@@ -1,0 +1,5 @@
+Serie B (Italian second tier) data
+Source: supplied EA SPORTS FC 26 ratings export, EAFC26.csv
+Rows: 428 players across 20 teams.
+Club rating: rounded mean of each club’s top 18 source OVR values.
+Limitations: ratings are EA FC 26 snapshot estimates, not official Football Manager ratings; squad membership may differ from current registrations; source contains no official club badge images or player potential.

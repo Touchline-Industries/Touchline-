@@ -1,0 +1,5 @@
+Source: user-provided EAFC26-Men.csv from archive.zip.
+Filter: League == EFL Championship.
+Rows: 650 players across 24 clubs.
+Player ratings are EA SPORTS FC 26 OVR values; club ratings are rounded means of each club’s top 18 OVRs.
+This is a game-database snapshot, not verified live 2026/27 squad data and not official Football Manager ratings.

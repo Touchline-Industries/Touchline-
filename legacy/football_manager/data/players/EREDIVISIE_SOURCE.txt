@@ -1,0 +1,1 @@
+Source: user-provided archive.zip, EAFC26-Men.csv. Filter: Eredivisie. 458 player records across 18 clubs. Player starting ability uses EA FC 26 OVR; club rating is mean of top 18 OVRs, rounded. This is not an official Football Manager database or a live 2026/27 roster.

@@ -1,0 +1,6 @@
+Source: EA SPORTS FC 26 men ratings export (EAFC26-Men.csv)
+League field: CSL
+Snapshot: EA SPORTS FC 26 ratings snapshot
+Rows: 444
+Clubs: 16
+Ratings: rounded mean of each club top 18 player OVR values. Not official Football Manager ratings.

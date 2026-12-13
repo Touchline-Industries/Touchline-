@@ -17,7 +17,7 @@ Long-term systems include real clubs and players, squad selection, youth teams a
 Youth coaches should have an actual youth squad and youth fixtures. Manager authority and board decisions should depend on context and club performance.
 
 ## Presentation
-- Unreal Engine 5.5.4.
+- Godot 4.5, Compatibility renderer.
 - Stylized 3D.
 - First-person movement around a detailed but optimized office.
 - Interactable laptop, phone, calendar, and career board.
@@ -29,7 +29,7 @@ Youth coaches should have an actual youth squad and youth fixtures. Manager auth
 EA SPORTS FC 26 ratings are not official Football Manager ratings. Any derived club rating must be labeled an estimate and its formula documented. Initials/placeholders are not official club crests. Never claim a club, player, league, logo, or feature is included unless the corresponding files are present.
 
 ## Legacy project
-A Python/Panda3D version existed and is the legacy reference. Preserve it while migrating systems to Unreal. Import the actual legacy source and data before asserting exact release status, counts, or test results.
+A Python/Panda3D version existed and is the legacy reference. Preserve it while migrating systems to Godot. Import the actual legacy source and data before asserting exact release status, counts, or test results.
 
 ## Performance target
 Developer machine: Intel Core i7-13620H, Intel UHD integrated graphics, 16 GB RAM, 1920x1080 60 Hz. Keep the art direction stylized and provide scalable settings. Do not require Lumen/Nanite or expensive effects for core gameplay.
