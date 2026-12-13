@@ -291,7 +291,8 @@ func _desk() -> void:
 	if not page_name in names:
 		page_name = "Central"
 	for n in names:
-		var item := _button(nav, n.to_upper(), _go.bind(n))
+		var nav_text := "TACTICS & XI" if n == "Lineup" else n.to_upper()
+		var item := _button(nav, nav_text, _go.bind(n))
 		item.add_theme_font_override("font", _font("res://assets/BarlowCondensed-Bold.ttf"))
 		item.add_theme_font_size_override("font_size", 19)
 		var tab := _style("1a0f2e", 8)
@@ -363,6 +364,8 @@ func _desk() -> void:
 				var t: Dictionary = d.table[i]
 				return [career.clubs[i].name, int(t.p), int(t.w), int(t.d), int(t.l), int(t.gf - t.ga), int(t.pts)]))
 		"Lineup":
+			_label(page, "TEAM SHEET & TACTICS", 24, "5ef2d6")
+			_label(page, "Set your formation, team instructions and each player's role. Robotic Learning determines how reliably they follow your orders.", 14, "b7a3dd")
 			var senior := career.role() == "Manager"
 			var store: Dictionary = d if senior else y
 			var squad: Array = club.players if senior else y.players.filter(A.available).map(func(p): return {"name": p.name, "position": p.pos, "overall": p.ability})
