@@ -64,7 +64,7 @@ Statuses: **Planned**, **In progress**, **Implemented** (code is in the repo), *
 | Release packaging | In progress (NSIS installer) |
 
 ## Immediate next actions
-1. Play-test the 0.20.5.1 source build and latest available Windows installer on the target laptop. Record match replay issues, crashes, visual issues and performance problems; no new installer is claimed by this source update.
+1. Build 0.20.6 on top of the tested 0.20.5.1 baseline: improve match movement and shooting, implement visible corner and goal-kick restarts, animate the interface and reduce overall UI scale.
 2. Add a save-format version and test compatibility with existing saves before changing save data structures.
 3. Finish character creation (age, country) and difficulty modes.
 
@@ -87,4 +87,4 @@ Statuses: **Planned**, **In progress**, **Implemented** (code is in the repo), *
 - 0.20.5.1: fix pass reception so reaching a predicted pass endpoint does not transfer possession while the receiver is still away from the ball.
 
 ## Next up
-- 0.21.0: match statistics and deeper match outcomes, then play-test and tune the live simulation.
+- 0.20.6: improve match movement and shooting, add visible corner and goal-kick restarts, add subtle UI animations and reduce the overall UI scale; then test and tune the Windows build.
