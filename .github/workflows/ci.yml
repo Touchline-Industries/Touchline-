@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  GODOT_VERSION: "4.5-stable"
+
+jobs:
+  version:
+    name: Version numbers agree
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/ci/check_version.py
+
+  godot:
+    name: Godot tests and smoke run
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cache Godot
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: ~/godot
+          key: godot-${{ env.GODOT_VERSION }}-linux
+      - name: Download Godot
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/godot && cd ~/godot
+          curl -sSLf -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          unzip -q godot.zip && rm godot.zip
+      - name: Import project
+        run: ~/godot/Godot_v${GODOT_VERSION}_linux.x86_64 --headless --import
+      - name: Unit tests
+        run: ~/godot/Godot_v${GODOT_VERSION}_linux.x86_64 --headless --script res://tests/run_tests.gd
+      - name: Main scene smoke run
+        run: tools/ci/godot_smoke.sh ~/godot/Godot_v${GODOT_VERSION}_linux.x86_64
+
+  legacy:
+    name: Legacy Python tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: legacy
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pytest
+      # Panda3D is not installed: the legacy tests check logic and files, not the 3D window.
+      - run: python -m pytest -q
