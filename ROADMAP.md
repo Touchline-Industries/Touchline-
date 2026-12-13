@@ -51,7 +51,7 @@ Statuses: **Planned**, **In progress**, **Implemented** (code is in the repo), *
 |---|---|
 | Simplified league simulation, fixtures, tables, season rollover | Implemented, covered by tests |
 | Live match view with moving players and ball | Implemented, needs play test |
-| Match engine specification (player movement, passing, runs, interceptions, shots, tactics) | Implemented, needs play test |
+| Match engine specification ([MATCH_ENGINE.md](MATCH_ENGINE.md)) | Implemented |
 | Player/team statistics | Planned |
 
 ## Phase 5 — Depth and polish
