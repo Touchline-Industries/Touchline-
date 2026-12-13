@@ -1,7 +1,9 @@
 Unicode true
 !include "MUI2.nsh"
+; Keep in step with the VERSION file (checked by tools/ci/check_version.py).
+!define VERSION "0.17.0.0"
 Name "Touchline"
-OutFile "..\build\Touchline-Setup-0.17.0.exe"
+OutFile "..\build\Touchline-Setup-${VERSION}.exe"
 InstallDir "$LOCALAPPDATA\Programs\Touchline"
 RequestExecutionLevel user
 SetCompressor /SOLID lzma
@@ -21,7 +23,7 @@ Section
   CreateShortcut "$DESKTOP\Touchline.lnk" "$INSTDIR\Touchline.exe"
   CreateShortcut "$SMPROGRAMS\Touchline.lnk" "$INSTDIR\Touchline.exe"
   WriteRegStr HKCU "${KEY}" "DisplayName" "Touchline"
-  WriteRegStr HKCU "${KEY}" "DisplayVersion" "0.17.0"
+  WriteRegStr HKCU "${KEY}" "DisplayVersion" "${VERSION}"
   WriteRegStr HKCU "${KEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
 SectionEnd
 Section "Uninstall"

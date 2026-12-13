@@ -29,10 +29,10 @@ Youth coaches should have an actual youth squad and youth fixtures. Manager auth
 EA SPORTS FC 26 ratings are not official Football Manager ratings. Any derived club rating must be labeled an estimate and its formula documented. Initials/placeholders are not official club crests. Never claim a club, player, league, logo, or feature is included unless the corresponding files are present.
 
 ## Legacy project
-A Python/Panda3D version existed and is the legacy reference. Preserve it while migrating systems to Godot. Import the actual legacy source and data before asserting exact release status, counts, or test results.
+A Python/Panda3D version existed and is the legacy reference. It is kept in `legacy/` (version 0.11.3). Preserve it while migrating systems to Godot, and check claims about legacy counts or results against that source.
 
 ## Performance target
-Developer machine: Intel Core i7-13620H, Intel UHD integrated graphics, 16 GB RAM, 1920x1080 60 Hz. Keep the art direction stylized and provide scalable settings. Do not require Lumen/Nanite or expensive effects for core gameplay.
+Developer machine: Intel Core i7-13620H, Intel UHD integrated graphics, 16 GB RAM, 1920x1080 60 Hz. Keep the art direction stylized and provide scalable settings. Do not require expensive rendering effects (real-time global illumination, heavy post-processing) for core gameplay; the Compatibility renderer is the baseline.
 
 ## Collaboration
-The GitHub repository is the source of truth. Keep roadmap, changelog, decisions, and known issues updated. Never fabricate builds, tests, data counts, or release artifacts.
+The GitHub repository is the source of truth. Keep the roadmap, changelog, decisions log and GitHub issues updated. Working rules are in CONTRIBUTING.md. Never fabricate builds, tests, data counts, or release artifacts.
