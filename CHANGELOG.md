@@ -3,11 +3,17 @@
 Newest first. Each pull request that changes the game adds a line under Unreleased (Added, Changed, Fixed or Removed). Version rules: [VERSIONING.md](VERSIONING.md).
 
 ## Unreleased
+- Added: player-focused Windows installation instructions, separate from developer setup.
+- Changed: NSIS installer script version synchronized with the current project version, 0.20.4.7.
+- Changed: README and roadmap links now point to the Touchline-Industries repository.
+- Changed: roadmap next actions now refer to testing the current source and latest available Windows installer.
 - Changed: source is unpacked in the repository (Godot game at the root, legacy Python game in `legacy/`); source zips removed from the tree.
 - Added: Godot unit tests, main-scene smoke run, CI for Godot and legacy tests, version check.
-- Added: `MAJOR.MINOR.PATCH.BUILD` versioning (`VERSION` file); the imported release is `0.17.0.0`.
+- Added: `MAJOR.MINOR.PATCH.BUILD` versioning (`VERSION` file); the imported release was `0.17.0.0`.
 - Changed: images and audio are stored with Git LFS.
 - Changed: docs updated for Godot; branch/PR rules, dated decisions log, AGENTS.md, PR and issue templates.
+
+**Packaging note:** This change updates the NSIS script only. It does not export the game, compile a new installer, test the installer on Windows, or publish a release.
 
 ## 0.20.4 (BUILD 7) — 2026-12-13
 - The minigame is now a challenge before every match instead of a daily task.
