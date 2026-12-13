@@ -1,0 +1,40 @@
+# Live match engine specification
+
+Status: implemented in `scripts/pitch.gd`, integrated by `scripts/match_view.gd`. The engine is a lightweight 2D tactical visualisation, not a full physics-based football simulator.
+
+## Match setup
+
+- The pitch uses a 105 × 68 metre coordinate space.
+- Each side has eleven players. Team sheets provide formation slots, names, role instructions, tactical settings and a learning/familiarity value.
+- If a match has no team sheets, the pitch uses balanced 4-3-3 defaults so the visual simulation can still run.
+
+## Player movement and shape
+
+- Players blend their formation slot with a ball-relative position.
+- The attacking and defending shapes respond to width, defensive line, pressing and player instructions.
+- Individual instructions include balanced, stay back, get forward, overlap, cut inside, roam and press hard.
+- Players make occasional forward runs, offer passing angles, close down nearby opponents and avoid crowding teammates.
+- Player learning/familiarity controls how closely movement follows the tactical instruction.
+
+## Possession and passing
+
+- A player in possession carries the ball and periodically selects a teammate using forward progress, distance, available space, tactical passing directness and forward runs.
+- A pass travels toward a predicted receiving point. The receiver moves toward that point while the ball travels.
+- Opponents close to the ball can intercept it; close pressure on the carrier can cause a turnover.
+- Possession transfers only when the receiver is physically within the 1.8 metre ball-control radius. Reaching the predicted pass endpoint alone is not enough. If the ball arrives first, it waits at that point while the receiver closes the remaining distance.
+
+## Shots and match events
+
+- The career/league simulation determines the match score and goal events. The replay uses those events as the authoritative result.
+- When a shot event is replayed, the pitch visualises the attacking move and sends the ball toward the goal. A goal restarts from the centre; a saved/missed attempt produces a goal-kick restart.
+- Commentary, score, clock and shot counts are presented by the match view. The skip control reveals the remaining match events without playing the movement simulation.
+
+## Current limitations
+
+- The 2D match is a tactical visualisation layered over the existing result simulation. It does not independently calculate the final score.
+- Goalkeepers are represented as players, but there is no detailed keeper animation, shot selection model, xG, foul/offside adjudication or full referee system.
+- Match movement, interception balance, visual restarts, performance and readability still require play-testing on the target laptop. Headless tests do not verify the feel or appearance of the match.
+
+## Regression covered
+
+A pass must not give possession to a receiver who is still distant just because the ball reached the pass's predicted endpoint. The regression test checks that only a player inside the 1.8 metre control radius can receive possession.
