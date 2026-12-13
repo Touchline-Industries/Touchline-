@@ -79,7 +79,7 @@ func _ready() -> void:
 
 func _restart_commentary(kind: String, team: int) -> void:
 	var team_name: String = live.home if team == 0 else live.away
-	feed.append_text("[color=#fff0a6]%s — %s[/color]\\n" % [team_name, kind])
+	feed.append_text("[color=#fff0a6]%s — %s[/color]\n" % [team_name, kind])
 
 func _show() -> void:
 	score.text = "%s   %d - %d   %s   |   %d'" % [live.home, goals[0], goals[1], live.away, minute]
