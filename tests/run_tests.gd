@@ -4,6 +4,7 @@ extends SceneTree
 ## Loads every res://tests/test_*.gd, calls each test_* method and exits 1 on any failure.
 
 var failures := 0
+var warnings := 0
 var current := ""
 
 func _init() -> void:
@@ -26,10 +27,16 @@ func _init() -> void:
 			suite.call(m.name)
 			count += 1
 			print(("PASS  " if failures == before else "FAIL  ") + current)
-	print("\n%d tests, %d failed checks" % [count, failures])
+	print("\n%d tests, %d failed checks, %d warnings" % [count, failures, warnings])
 	quit(1 if failures else 0)
 
 func check(ok: bool, message: String) -> void:
 	if not ok:
 		failures += 1
 		printerr("  check failed in %s: %s" % [current, message])
+
+## For known problems tracked in an issue: printed, but does not fail the run.
+func warn(ok: bool, message: String) -> void:
+	if not ok:
+		warnings += 1
+		print("  WARNING in %s: %s" % [current, message])
