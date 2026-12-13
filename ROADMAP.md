@@ -51,6 +51,8 @@ Statuses: **Planned**, **In progress**, **Implemented** (code is in the repo), *
 |---|---|
 | Simplified league simulation, fixtures, tables, season rollover | Implemented, covered by tests |
 | Live match view with moving players and ball | Implemented, needs play test |
+| Momentum-aware movement and turning | Implemented, needs play test |
+| Animated corner and goal-kick restart setup | Implemented, covered by setup tests; needs play test |
 | Match engine specification ([MATCH_ENGINE.md](MATCH_ENGINE.md)) | Implemented |
 | Player/team statistics | Planned |
 
@@ -59,12 +61,12 @@ Statuses: **Planned**, **In progress**, **Implemented** (code is in the repo), *
 |---|---|
 | Board expectations and club objectives | Planned |
 | Staff relationships and club atmosphere | Planned |
-| Animations, sound, accessibility, UI polish | In progress (sound effects added) |
+| Animations, sound, accessibility, UI polish | In progress (screen transitions, button hover feedback and card fades added) |
 | Performance profiling on the target laptop | Planned |
 | Release packaging | In progress (NSIS installer) |
 
 ## Immediate next actions
-1. Build 0.20.6 on top of the tested 0.20.5.1 baseline: improve match movement and shooting, implement visible corner and goal-kick restarts, animate the interface and reduce overall UI scale.
+1. Finish and verify 0.20.6: tune match movement and shooting, play-test visible corner and goal-kick restarts, review UI animations and reduced interface scale, then test the Windows build.
 2. Add a save-format version and test compatibility with existing saves before changing save data structures.
 3. Finish character creation (age, country) and difficulty modes.
 
