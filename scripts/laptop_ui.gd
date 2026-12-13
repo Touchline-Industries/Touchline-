@@ -332,7 +332,10 @@ func _desk() -> void:
 					_minigame()
 					return
 				career.advance()
-				if d.live:
+				# Read the current career state after advancing. Do not rely on the
+				# dictionary captured when the Central page was first drawn.
+				var live_match: Dictionary = career.data.get("live", {})
+				if not live_match.is_empty():
 					_match()
 				else:
 					_desk())
