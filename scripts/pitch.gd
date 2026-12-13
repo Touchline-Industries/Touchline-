@@ -83,12 +83,13 @@ func _wanted(i: int, attacking: bool, holder: Dictionary) -> Vector2:
 	var p: Vector2 = m.slot
 	if m.k == 0:
 		return _world(t, Vector2(0.04 + bx * 0.08, 0.5 + (by - 0.5) * 0.2))
-	var basic := p + Vector2((bx - 0.45) * 0.55, (by - p.y) * 0.12)
+	# Players shift as a unit toward the ball, but retain their lane and depth.
+	var basic := p + Vector2((bx - 0.45) * 0.78, (by - p.y) * 0.28)
 	var told := p
 	var width: float = 0.8 + int(plan.width) * 0.2
 	if attacking:
 		told.y = 0.5 + (p.y - 0.5) * width * 1.2
-		told.x += (bx - 0.4) * 0.65 + (int(plan.line) - 1) * 0.03
+		told.x += (bx - 0.4) * 0.82 + (int(plan.line) - 1) * 0.045
 		var wide := absf(p.y - 0.5) > 0.22
 		match m.role:
 			"Stay back": told.x = minf(told.x, p.x + 0.04)
@@ -105,7 +106,7 @@ func _wanted(i: int, attacking: bool, holder: Dictionary) -> Vector2:
 			told = Vector2(minf(0.93, _line(1 - t) + 0.07), lerpf(told.y, 0.5, 0.35))
 	else:
 		told.y = 0.5 + (p.y - 0.5) * width * 0.75 + (by - 0.5) * 0.35
-		told.x = p.x * 0.75 + (bx - 0.5) * 0.5 + (int(plan.line) - 1) * 0.11 + 0.04
+		told.x = p.x * 0.68 + (bx - 0.5) * 0.66 + (int(plan.line) - 1) * 0.14 + 0.04
 		if m.role == "Get forward" or m.role == "Stay back":
 			told.x += 0.09 if m.role == "Get forward" else -0.06
 	var spot: Vector2 = basic.lerp(told, m.learn) + m.lapse * (1.0 - m.learn)
@@ -200,7 +201,7 @@ func _process(delta: float) -> void:
 			m.lapse_time = randf_range(2, 5)
 			m.lapse = Vector2(randf_range(-0.14, 0.14), randf_range(-0.18, 0.18))
 		var attacking: bool = m.t == side
-		if attacking and m.k >= 6 and m.run <= 0 and randf() < step * 0.09 * (1.6 if m.role == "Get forward" else 1.0):
+		if attacking and m.k >= 5 and m.run <= 0 and randf() < step * 0.15 * (1.7 if m.role == "Get forward" else 1.0):
 			m.run = randf_range(1.2, 2.6)
 		var want := _wanted(i, attacking, holder)
 		var urgency := 0.62
@@ -211,6 +212,11 @@ func _process(delta: float) -> void:
 				urgency = 0.95 if press == 2 or m.role == "Press hard" else 0.82
 		if m.run > 0:
 			urgency = 1.0
+		# Players accelerate into space rather than waiting for a scripted event.
+		if attacking and i != owner_id and i != target_id and m.k >= 5:
+			var forward_space := (_world(m.t, Vector2(1.0, 0.5)).x - m.pos.x) * _dir(m.t)
+			if forward_space > 18.0 and m.pos.distance_to(ball) < 24.0 and randf() < step * 0.08:
+				m.run = maxf(m.run, randf_range(0.8, 1.8))
 		if i == owner_id:
 			want = m.pos + (_world(m.t, Vector2(1, 0.5)) - m.pos).normalized() * 8
 			urgency = 0.55
