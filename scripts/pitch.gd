@@ -287,7 +287,7 @@ func _draw() -> void:
 		draw_rect(Rect2(_at(Vector2(x, 13.8)), _at(Vector2(x + 16.5, 54.2)) - _at(Vector2(x, 13.8))), line, false, 2)
 	for x in [0.0, 105.0]:
 		draw_line(_at(Vector2(x, 30.3)), _at(Vector2(x, 37.7)), Color.WHITE, 7)
-	var font := load("res://assets/BarlowCondensed-Bold.ttf") as Font
+	var font: Font = load("res://assets/BarlowCondensed-Bold.ttf") as Font if ResourceLoader.exists("res://assets/BarlowCondensed-Bold.ttf") else ThemeDB.fallback_font
 	for i in men.size():
 		var m: Dictionary = men[i]
 		var p := _at(m.pos)
