@@ -2,7 +2,7 @@ extends RefCounted
 ## Every league file the game ships must load and hold what career.gd reads.
 const Career := preload("res://scripts/career.gd")
 var runner
-const SHORT_SQUADS_ISSUE := "see the short squads issue on GitHub"
+const SHORT_SQUADS_ISSUE := "see https://github.com/Touchline-Industries/Touchline-/issues/1"
 
 func test_league_files_exist() -> void:
 	runner.check(Career.league_files().size() > 0, "no league files in res://data")
