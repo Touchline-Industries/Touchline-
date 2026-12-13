@@ -42,6 +42,7 @@ func _ready() -> void:
 	middle.add_child(pitch)
 	middle.add_child(feed)
 	pitch.shot_done.connect(_reveal)
+	pitch.restart_started.connect(_restart_commentary)
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	var fast := Button.new()
@@ -75,6 +76,10 @@ func _ready() -> void:
 			events[m] = [m, side, ["%s shoot just wide.", "Great save! %s are denied.", "Corner to %s.", "Yellow card for a %s player."][kind] % names[side], kind < 2]
 	sound.emit("whistle")
 	_show()
+
+func _restart_commentary(kind: String, team: int) -> void:
+	var team_name: String = live.home if team == 0 else live.away
+	feed.append_text("[color=#fff0a6]%s — %s[/color]\\n" % [team_name, kind])
 
 func _show() -> void:
 	score.text = "%s   %d - %d   %s   |   %d'" % [live.home, goals[0], goals[1], live.away, minute]
