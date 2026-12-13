@@ -308,13 +308,15 @@ func _move_ball(step: float, side: int) -> void:
 			flash = 1.5
 			_kickoff(1 - side)
 		else:
-			# A wide miss crossing the goal line is a corner; a miss inside
-			# the frame is a goal kick. Animate the ball to the restart spot.
-			var is_corner := flight.y < 0.0 or flight.y > SIZE.y
+			# A shot that misses the frame is a goal kick because the attacker
+			# touched it last. A corner is awarded only when the goalkeeper
+			# gets a hand to an on-target effort and turns it behind.
 			var defending_team := 1 - side
-			var restart_x := 0.0 if side == 1 else SIZE.x
-			var restart_y := 0.0 if flight.y < 0.0 else SIZE.y
-			if is_corner:
+			var on_target := flight.y >= 30.3 and flight.y <= 37.7
+			var keeper_save := on_target and randf() < 0.28
+			if keeper_save:
+				var restart_x := 0.0 if side == 1 else SIZE.x
+				var restart_y := 0.0 if flight.y < SIZE.y * 0.5 else SIZE.y
 				_begin_restart("CORNER", side, Vector2(restart_x, restart_y))
 			else:
 				var goal_x := 5.0 if defending_team == 0 else SIZE.x - 5.0
