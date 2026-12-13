@@ -60,6 +60,7 @@ Older source zips (Godot 0.12.0–0.16.0) were uploaded before the source was un
 
 - [Project context](PROJECT_CONTEXT.md): vision, rules for data and claims, performance target
 - [Roadmap](ROADMAP.md)
+- [Live match engine specification](MATCH_ENGINE.md)
 - [Changelog](CHANGELOG.md)
 - [Decisions log](DECISIONS.md)
 - [Contributing](CONTRIBUTING.md): branches, pull requests, tests, decisions, issues
