@@ -3,6 +3,11 @@
 Newest first. Each pull request that changes the game adds a line under Unreleased (Added, Changed, Fixed or Removed). Version rules: [VERSIONING.md](VERSIONING.md).
 
 ## Unreleased
+- Changed: match players preserve more momentum through turns, reducing abrupt directional changes.
+- Added: visible corner and goal-kick restart sequences; corners go to the attacking side and goal kicks to the defending goalkeeper, with the ball moving to the restart spot.
+- Added: regression tests for corner and goal-kick restart setup.
+- Changed: reduced key interface dimensions and typography by approximately 10–15% in major hub elements.
+- Added: subtle page fade-ins, button hover feedback and dashboard card entrance fades.
 - Added: integrated the uploaded 0.20.5 Godot gameplay scripts into the root project, including live 2D match simulation, tactical team sheets and pre-match minigames; existing assets, league data and legacy project remain in place.
 - Fixed: a pass no longer grants possession merely because the ball reaches its predicted endpoint. The receiver must actually be within the 1.8 m control radius, preventing the ball from snapping to a distant player.
 - Added: regression tests for pass-reception control distance.
