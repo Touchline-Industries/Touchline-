@@ -1,0 +1,84 @@
+name: Windows build
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  GODOT_VERSION: "4.5-stable"
+  GODOT_RELEASE: "4.5.stable"
+
+jobs:
+  windows:
+    name: Export game and create installer
+    runs-on: windows-latest
+    steps:
+      - name: Check out project (including Git LFS assets)
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Download Godot
+        shell: pwsh
+        run: |
+          $url = "https://github.com/godotengine/godot/releases/download/$env:GODOT_VERSION/Godot_v$env:GODOT_VERSION" + "_win64.exe.zip"
+          Invoke-WebRequest -Uri $url -OutFile "$env:RUNNER_TEMP\godot.zip"
+          Expand-Archive -Path "$env:RUNNER_TEMP\godot.zip" -DestinationPath "$env:RUNNER_TEMP\godot"
+          $godot = Get-ChildItem "$env:RUNNER_TEMP\godot" -Filter "*.exe" | Select-Object -First 1
+          if (-not $godot) { throw "Godot executable was not found in the downloaded archive." }
+          "GODOT_EXE=$($godot.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append
+
+      - name: Install Godot export templates
+        shell: pwsh
+        run: |
+          $url = "https://github.com/godotengine/godot/releases/download/$env:GODOT_VERSION/Godot_v$env:GODOT_VERSION" + "_export_templates.tpz"
+          Invoke-WebRequest -Uri $url -OutFile "$env:RUNNER_TEMP\templates.tpz"
+          $templateRoot = "$env:APPDATA\Godot\export_templates\$env:GODOT_RELEASE"
+          New-Item -ItemType Directory -Force -Path $templateRoot | Out-Null
+          Expand-Archive -Path "$env:RUNNER_TEMP\templates.tpz" -DestinationPath "$env:RUNNER_TEMP\templates"
+          Copy-Item "$env:RUNNER_TEMP\templates\templates\*" $templateRoot -Recurse -Force
+
+      - name: Import project resources
+        shell: pwsh
+        run: '& "$env:GODOT_EXE" --headless --editor --path . --import --quit'
+
+      - name: Export Windows game
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path build | Out-Null
+          & "$env:GODOT_EXE" --headless --path . --export-release "Windows" "build/Touchline.exe"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (-not (Test-Path "build/Touchline.exe")) { throw "Godot did not produce build/Touchline.exe" }
+
+      - name: Install NSIS
+        shell: pwsh
+        run: choco install nsis --yes --no-progress
+
+      - name: Build installer
+        shell: pwsh
+        run: |
+          Push-Location installer
+          try {
+            & makensis.exe touchline.nsi
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          } finally {
+            Pop-Location
+          }
+          if (-not (Test-Path "build/Touchline-Setup-0.20.5.1.exe")) {
+            throw "NSIS did not produce build/Touchline-Setup-0.20.5.1.exe"
+          }
+
+      - name: Upload Windows installer and portable executable
+        uses: actions/upload-artifact@v4
+        with:
+          name: Touchline-Windows-0.20.5.1
+          path: |
+            build/Touchline-Setup-0.20.5.1.exe
+            build/Touchline.exe
+          if-no-files-found: error
+          retention-days: 14
