@@ -1,0 +1,6 @@
+2. Bundesliga database mini-update 14
+Source: user-provided EAFC26-Men.csv (EA SPORTS FC 26 men ratings export).
+League filter: Bundesliga 2.
+Player records: 508 across 18 clubs.
+Club strength: rounded mean of each club's top 18 EA FC 26 OVR values.
+This is an EA FC 26 snapshot, not official Football Manager ratings or a verified live 2026/27 roster. Official club crests and player potential are not included in the source.

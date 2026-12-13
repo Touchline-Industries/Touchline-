@@ -1,0 +1,1 @@
+Source: user-provided archive.zip / EAFC26-Men.csv. Filter: League == MLS. Contains 770 player rows across 30 clubs. Player ability uses EA FC 26 OVR; club rating is the rounded mean of each club’s top 18 OVRs. This is a snapshot dataset, not a live roster or official Football Manager rating set.

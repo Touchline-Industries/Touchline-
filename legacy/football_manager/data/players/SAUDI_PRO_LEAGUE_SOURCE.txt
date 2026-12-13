@@ -1,0 +1,8 @@
+Touchline Saudi Pro League mini-update 9
+Source: user-provided archive.zip / EAFC26-Men.csv
+Source league label: ROSHN Saudi League
+Snapshot: EA SPORTS FC 26 database snapshot
+Rows: 414 players across 18 clubs
+Player starting ability: EA FC 26 OVR copied to Touchline's 1-100 starting ability estimate.
+Club strength: rounded mean of each club's top 18 source OVR values.
+Limitations: This is not an official Football Manager/Sports Interactive database and does not verify live 2026/27 squads. Official club crests and player potential were not included in the source.

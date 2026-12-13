@@ -1,0 +1,10 @@
+Serie A mini-update 3
+Source file: user-provided archive.zip / EAFC26-Men.csv
+Source type: EA SPORTS FC 26 men's player ratings data
+Rows selected: League == Serie A Enilive
+Rows: 531 | Clubs: 20
+Player Touchline overall: source OVR, unchanged on 1–100 scale
+Club rating: mean of top 18 source OVR values, rounded
+EA FC licensed-name substitutions mapped: Bergamo Calcio → Atalanta; Latium → Lazio; Lombardia FC → Inter; Milano FC → AC Milan.
+Important: this is not an official Football Manager database and is not a live 2026/27 squad verification.
+Official club crest images and player potential were not included in the source.

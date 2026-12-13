@@ -1,0 +1,8 @@
+EFL LEAGUE ONE DATABASE SOURCE
+
+Source: user-provided EAFC26-Men.csv (EA SPORTS FC 26 men ratings export).
+League filter: EFL League One.
+Rows: 650 players across 24 clubs.
+Player overall: source OVR, unchanged.
+Club rating: rounded mean of each club's top 18 source OVRs.
+This is an EA FC 26 snapshot, not official Football Manager ratings or a live roster. Official badges and potential ratings were not present in the source.

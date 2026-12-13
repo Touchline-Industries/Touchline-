@@ -1,0 +1,8 @@
+Source: supplied EAFC26-Men.csv (EA SPORTS FC 26 men ratings export)
+League field: Brack Super League
+Displayed league name: Swiss Super League
+Rows: 321
+Clubs: 12
+Players: 321
+Club rating: rounded mean of top 18 player OVRs.
+Limitations: not official FM ratings, live rosters, official crests or potential data.
