@@ -21,6 +21,11 @@ var pace := 1.0
 var clock := 0.0
 var passes := 0
 var turnovers := 0
+var restart_kind := ""
+var restart_team := -1
+var restart_spot := Vector2.ZERO
+var restart_taker := -1
+var restart_timer := 0.0
 
 func setup(sheets: Array) -> void:
 	teams = sheets if sheets.size() == 2 else [Tactics.default_sheet(), Tactics.default_sheet()]
@@ -181,7 +186,7 @@ func _process(delta: float) -> void:
 	clock += step
 	flash = maxf(0, flash - delta)
 	var holder: Dictionary = men[owner_id if owner_id >= 0 else target_id] if owner_id >= 0 or target_id >= 0 else men[9]
-	var side: int = shot_side if shooting >= 0 else holder.t
+	var side: int = restart_team if restart_kind != "" else (shot_side if shooting >= 0 else holder.t)
 	var defenders := 1 - side
 	var first := _near(defenders, ball)
 	var second := _near(defenders, ball, first)
@@ -211,8 +216,20 @@ func _process(delta: float) -> void:
 			want = flight
 			urgency = 0.9
 		var offset: Vector2 = want - m.pos
-		var desired: Vector2 = offset.normalized() * m.speed * urgency * minf(1.0, offset.length() / 4.0)
-		m.vel = m.vel.move_toward(desired, step * 11)
+		var target_speed: float = m.speed * urgency * minf(1.0, offset.length() / 4.0)
+		var desired_direction := offset.normalized() if offset.length_squared() > 0.01 else Vector2.ZERO
+		# Players carry momentum through turns instead of snapping instantly onto a new heading.
+		var turn_angle := absf(m.vel.normalized().angle_to(desired_direction)) if m.vel.length() > 0.25 and desired_direction != Vector2.ZERO else 0.0
+		if turn_angle > 1.15:
+			target_speed *= lerpf(0.72, 1.0, 1.0 - turn_angle / PI)
+		var desired: Vector2 = desired_direction * target_speed
+		var acceleration := 10.0 if turn_angle > 1.15 else 15.0
+		m.vel = m.vel.move_toward(desired, step * acceleration)
+		if restart_kind != "":
+			if i == restart_taker:
+				want = restart_spot
+			elif m.t == restart_team:
+				want = _world(m.t, m.slot)
 		for other in men:
 			var away: Vector2 = m.pos - other.pos
 			if other != m and away.length_squared() < 4:
@@ -225,6 +242,17 @@ func _receiver_has_control(receiver_position: Vector2) -> bool:
 	return ball.distance_to(receiver_position) < BALL_CONTROL_RADIUS
 
 func _move_ball(step: float, side: int) -> void:
+	if restart_kind != "":
+		ball = ball.move_toward(restart_spot, step * 22.0)
+		if ball.distance_to(restart_spot) < 0.35:
+			restart_timer -= step
+			if restart_timer <= 0.0:
+				owner_id = restart_taker
+				target_id = -1
+				think = 0.75
+				restart_kind = ""
+				restart_team = -1
+		return
 	if shooting >= 0:
 		shooting += step
 	if owner_id >= 0:
@@ -238,7 +266,9 @@ func _move_ball(step: float, side: int) -> void:
 				# The shot itself.
 				owner_id = -1
 				target_id = -1
-				flight = goal + Vector2(0, randf_range(-3, 3) if scored else [-7.0, 7.0].pick_random())
+				# A wider spread creates occasional shots that miss beyond the goal line,
+				# allowing the replay to distinguish corners from goal kicks.
+				flight = goal + Vector2(0, randf_range(-3.0, 3.0) if scored else randf_range(-13.0, 13.0))
 			elif think <= 0:
 				var forward := range(me.t * 11 + 7, me.t * 11 + 11).filter(func(i): return i != owner_id)
 				forward.sort_custom(func(a, b): return men[a].pos.distance_to(goal) < men[b].pos.distance_to(goal))
@@ -267,11 +297,33 @@ func _move_ball(step: float, side: int) -> void:
 			flash = 1.5
 			_kickoff(1 - side)
 		else:
-			# Goal kick.
-			owner_id = (1 - side) * 11
-			ball = men[owner_id].pos
-			think = 1.0
+			# A wide miss crossing the goal line is a corner; a miss inside
+			# the frame is a goal kick. Animate the ball to the restart spot.
+			var is_corner := flight.y < 0.0 or flight.y > SIZE.y
+			var defending_team := 1 - side
+			var restart_x := 0.0 if side == 1 else SIZE.x
+			var restart_y := 0.0 if flight.y < 0.0 else SIZE.y
+			if is_corner:
+				_begin_restart("CORNER", side, Vector2(restart_x, restart_y))
+			else:
+				var goal_x := 5.0 if defending_team == 0 else SIZE.x - 5.0
+				_begin_restart("GOAL KICK", defending_team, Vector2(goal_x, SIZE.y * 0.5))
 		shot_done.emit()
+
+
+func _begin_restart(kind: String, team: int, spot: Vector2) -> void:
+	restart_kind = kind
+	restart_team = team
+	restart_spot = spot
+	restart_timer = 1.0
+	owner_id = -1
+	target_id = -1
+	shooting = -1.0
+	if kind == "GOAL KICK":
+		restart_taker = team * 11
+	else:
+		restart_taker = _near(team, spot)
+	flight = spot
 
 func _at(p: Vector2) -> Vector2:
 	return Vector2(12, 12) + p / SIZE * (size - Vector2(24, 24))
@@ -298,6 +350,8 @@ func _draw() -> void:
 		draw_string(font, p + Vector2(-10, 5), str(m.k + 1), HORIZONTAL_ALIGNMENT_CENTER, 20, 14, Color("1a0f2e"))
 		if i == owner_id and m.name:
 			draw_string(font, p + Vector2(-60, -16), m.name, HORIZONTAL_ALIGNMENT_CENTER, 120, 15, Color.WHITE)
+	if restart_kind != "":
+		draw_string(font, Vector2(12, 28), restart_kind, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color("fff0a6"))
 	draw_circle(_at(ball), 6, Color.WHITE)
 	draw_arc(_at(ball), 6, 0, TAU, 16, Color.BLACK, 1.5)
 	if flash > 0:
