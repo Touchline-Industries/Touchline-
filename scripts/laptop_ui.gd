@@ -291,7 +291,7 @@ func _desk() -> void:
 	if not page_name in names:
 		page_name = "Central"
 	for n in names:
-		var nav_text := "TACTICS & XI" if n == "Lineup" else n.to_upper()
+		var nav_text: String = "TACTICS & XI" if n == "Lineup" else n.to_upper()
 		var item := _button(nav, nav_text, _go.bind(n))
 		item.add_theme_font_override("font", _font("res://assets/BarlowCondensed-Bold.ttf"))
 		item.add_theme_font_size_override("font_size", 19)
