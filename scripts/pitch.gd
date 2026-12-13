@@ -2,6 +2,7 @@ extends Control
 ## 2D match engine view. Metres on a 105 x 68 pitch; side 0 attacks right.
 signal shot_done
 const SIZE := Vector2(105, 68)
+const BALL_CONTROL_RADIUS := 1.8
 const Tactics := preload("res://scripts/tactics.gd")
 
 var colors := [Color("ff5a4f"), Color("4aa8ff")]
@@ -220,6 +221,9 @@ func _process(delta: float) -> void:
 	_move_ball(step, side)
 	queue_redraw()
 
+func _receiver_has_control(receiver_position: Vector2) -> bool:
+	return ball.distance_to(receiver_position) < BALL_CONTROL_RADIUS
+
 func _move_ball(step: float, side: int) -> void:
 	if shooting >= 0:
 		shooting += step
@@ -253,7 +257,7 @@ func _move_ball(step: float, side: int) -> void:
 		var cut := _near(1 - passer_side, ball)
 		if shooting < 0 and men[cut].pos.distance_to(ball) < 2.2 and randf() < step * 7:
 			_turnover(cut)
-		elif ball.distance_to(men[target_id].pos) < 1.8 or ball.distance_to(flight) < 0.3:
+		elif _receiver_has_control(men[target_id].pos):
 			owner_id = target_id
 			target_id = -1
 			think = maxf(think, 0.25) if shooting < 0 else 0.3
@@ -283,7 +287,7 @@ func _draw() -> void:
 		draw_rect(Rect2(_at(Vector2(x, 13.8)), _at(Vector2(x + 16.5, 54.2)) - _at(Vector2(x, 13.8))), line, false, 2)
 	for x in [0.0, 105.0]:
 		draw_line(_at(Vector2(x, 30.3)), _at(Vector2(x, 37.7)), Color.WHITE, 7)
-	var font := load("res://assets/BarlowCondensed-Bold.ttf") as Font
+	var font: Font = load("res://assets/BarlowCondensed-Bold.ttf") as Font if ResourceLoader.exists("res://assets/BarlowCondensed-Bold.ttf") else ThemeDB.fallback_font
 	for i in men.size():
 		var m: Dictionary = men[i]
 		var p := _at(m.pos)
