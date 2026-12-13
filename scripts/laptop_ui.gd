@@ -23,7 +23,7 @@ func _ready() -> void:
 		add_child(player)
 		audio[n] = player
 	var theme := Theme.new()
-	theme.default_font = load("res://assets/Barlow-Medium.ttf")
+	theme.default_font = _font("res://assets/Barlow-Medium.ttf")
 	theme.default_font_size = 17
 	theme.set_stylebox("panel", "PanelContainer", _style("1a0f2e", 18))
 	for state in [["normal", "2e1c4d"], ["hover", "402a68"], ["pressed", "55388a"], ["disabled", "22143c"]]:
@@ -124,6 +124,9 @@ func _process(_delta: float) -> void:
 func play(n: String) -> void:
 	audio[n].play()
 
+func _font(path: String) -> Font:
+	return load(path) as Font if ResourceLoader.exists(path) else ThemeDB.fallback_font
+
 func _style(color: String, pad: int) -> StyleBoxFlat:
 	var box := StyleBoxFlat.new()
 	box.bg_color = Color(color)
@@ -146,7 +149,7 @@ func _label(parent: Node, text: String, size := 16, color := "e8eef4") -> void:
 	label.add_theme_font_size_override("font_size", size)
 	label.add_theme_color_override("font_color", Color(color))
 	if size >= 22:
-		label.add_theme_font_override("font", load("res://assets/BarlowCondensed-Bold.ttf"))
+		label.add_theme_font_override("font", _font("res://assets/BarlowCondensed-Bold.ttf"))
 	parent.add_child(label)
 
 func _button(parent: Node, text: String, action: Callable, enabled := true) -> Button:
@@ -225,7 +228,7 @@ func _tile(parent: Node, kicker: String, title: String, action: Callable, main :
 	tile.size_flags_stretch_ratio = 1.8 if main else 1.0
 	tile.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	tile.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	tile.add_theme_font_override("font", load("res://assets/BarlowCondensed-Bold.ttf"))
+	tile.add_theme_font_override("font", _font("res://assets/BarlowCondensed-Bold.ttf"))
 	tile.add_theme_font_size_override("font_size", 34 if main else 26)
 	for state in ["normal", "hover", "pressed", "disabled"]:
 		var look := _style({"normal": "28184a", "hover": "432b72", "pressed": "432b72", "disabled": "1d1133"}[state], 22)
@@ -261,7 +264,7 @@ func _desk() -> void:
 	var crest := _style(Color.from_hsv(fposmod(club.name.hash() / 997.0, 1.0), .65, .6).to_html(false), 4)
 	crest.set_corner_radius_all(32)
 	badge.add_theme_stylebox_override("normal", crest)
-	badge.add_theme_font_override("font", load("res://assets/BarlowCondensed-Bold.ttf"))
+	badge.add_theme_font_override("font", _font("res://assets/BarlowCondensed-Bold.ttf"))
 	badge.add_theme_font_size_override("font_size", 24)
 	header.add_child(badge)
 	var title := VBoxContainer.new()
@@ -283,7 +286,7 @@ func _desk() -> void:
 		page_name = "Central"
 	for n in names:
 		var item := _button(nav, n.to_upper(), _go.bind(n))
-		item.add_theme_font_override("font", load("res://assets/BarlowCondensed-Bold.ttf"))
+		item.add_theme_font_override("font", _font("res://assets/BarlowCondensed-Bold.ttf"))
 		item.add_theme_font_size_override("font_size", 21)
 		var tab := _style("1a0f2e", 8)
 		tab.set_corner_radius_all(0)
