@@ -26,7 +26,7 @@ var restart_kind := ""
 var restart_team := -1
 var restart_spot := Vector2.ZERO
 var restart_taker := -1
-var restart_timer := 0.0
+var restart_timer := 0.0 # Elapsed time after the ball reaches the restart spot.
 var shot_speed := 34.0
 
 func setup(sheets: Array) -> void:
@@ -206,7 +206,7 @@ func _process(delta: float) -> void:
 		var want := _wanted(i, attacking, holder)
 		var urgency := 0.62
 		var press := int(teams[m.t].tactic.press)
-		if not attacking and m.k and (i == first or (i == second and (press == 2 or m.role == "Press hard"))):
+		if restart_kind == "" and not attacking and m.k and (i == first or (i == second and (press == 2 or m.role == "Press hard"))):
 			if press > 0 or ball.distance_to(_world(m.t, Vector2(0, 0.5))) < 55:
 				want = ball
 				urgency = 0.95 if press == 2 or m.role == "Press hard" else 0.82
@@ -218,8 +218,13 @@ func _process(delta: float) -> void:
 			if forward_space > 18.0 and m.pos.distance_to(ball) < 24.0 and randf() < step * 0.08:
 				m.run = maxf(m.run, randf_range(0.8, 1.8))
 		if i == owner_id:
-			want = m.pos + (_world(m.t, Vector2(1, 0.5)) - m.pos).normalized() * 8
-			urgency = 0.55
+			if m.k == 0:
+				# Keepers distribute rather than carrying the ball out of their area.
+				want = m.pos
+				urgency = 0.0
+			else:
+				want = m.pos + (_world(m.t, Vector2(1, 0.5)) - m.pos).normalized() * 8
+				urgency = 0.55
 		elif i == target_id:
 			want = flight
 			urgency = 0.9
@@ -233,6 +238,9 @@ func _process(delta: float) -> void:
 				want = restart_spot
 			elif m.t == restart_team:
 				want = _world(m.t, m.slot)
+			elif restart_kind == "GOAL KICK":
+				# Opponents must remain outside the defending team's penalty area.
+				want = _goal_kick_safe_position(m.t, want)
 		var offset: Vector2 = want - m.pos
 		var target_speed: float = m.speed * urgency * minf(1.0, offset.length() / 4.0)
 		var desired_direction := offset.normalized() if offset.length_squared() > 0.01 else Vector2.ZERO
@@ -248,20 +256,55 @@ func _process(delta: float) -> void:
 			if other != m and away.length_squared() < 4:
 				m.vel += away.normalized() * step * 6
 		m.pos = (m.pos + m.vel * step).clamp(Vector2(0.5, 0.5), SIZE - Vector2(0.5, 0.5))
+		if restart_kind == "GOAL KICK" and m.t != restart_team:
+			# Enforce the exclusion zone on actual positions too, not only targets.
+			m.pos = _goal_kick_safe_position(m.t, m.pos)
 	_move_ball(step, side)
 	queue_redraw()
 
 func _receiver_has_control(receiver_position: Vector2) -> bool:
 	return ball.distance_to(receiver_position) < BALL_CONTROL_RADIUS
 
+# Return a legal position outside the penalty area for a goal-kick opponent.
+func _goal_kick_safe_position(team: int, point: Vector2) -> Vector2:
+	var safe := point
+	if restart_team == 0 and team == 1:
+		safe.x = maxf(safe.x, 17.0)
+	elif restart_team == 1 and team == 0:
+		safe.x = minf(safe.x, 88.0)
+	return safe
+
+func _goal_kick_opponents_legal() -> bool:
+	if restart_kind != "GOAL KICK":
+		return true
+	for m in men:
+		if int(m.t) != restart_team:
+			if restart_team == 0 and float(m.pos.x) < 16.5:
+				return false
+			if restart_team == 1 and float(m.pos.x) > 88.5:
+				return false
+	return true
+
 func _move_ball(step: float, side: int) -> void:
 	if restart_kind != "":
+		# A dead ball cannot be contested, intercepted or acted on by either side.
 		ball = ball.move_toward(restart_spot, step * 22.0)
 		if ball.distance_to(restart_spot) < 0.35:
-			restart_timer -= step
-			if restart_timer <= 0.0:
-				owner_id = restart_taker
-				target_id = -1
+			restart_timer += step
+			var ready := restart_kind != "GOAL KICK" or _goal_kick_opponents_legal()
+			if (ready and restart_timer >= 1.0) or restart_timer >= 5.0:
+				if restart_kind == "GOAL KICK":
+					# The keeper puts the ball back into play with a pass; opponents
+					# are released only after the ball has actually been kicked.
+					var receiver := _near(restart_team, restart_spot, restart_taker)
+					if receiver >= 0:
+						_pass_to(receiver)
+					else:
+						owner_id = restart_taker
+						target_id = -1
+				else:
+					owner_id = restart_taker
+					target_id = -1
 				think = 0.75
 				restart_kind = ""
 				restart_team = -1
@@ -336,7 +379,7 @@ func _begin_restart(kind: String, team: int, spot: Vector2) -> void:
 	restart_kind = kind
 	restart_team = team
 	restart_spot = spot
-	restart_timer = 1.0
+	restart_timer = 0.0
 	owner_id = -1
 	target_id = -1
 	shooting = -1.0
