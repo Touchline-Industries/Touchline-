@@ -4,6 +4,7 @@ Newest first. Each pull request that changes the game adds a line under Unreleas
 
 ## Unreleased
 - Changed: match players preserve more momentum through turns, reducing abrupt directional changes.
+- Changed: shots now vary in travel speed and miss spread; opposing goalkeepers anticipate the shot line, and restart events appear in match commentary.
 - Added: visible corner and goal-kick restart sequences; corners go to the attacking side and goal kicks to the defending goalkeeper, with the ball moving to the restart spot.
 - Added: regression tests for corner and goal-kick restart setup.
 - Changed: reduced key interface dimensions and typography by approximately 10–15% in major hub elements.
