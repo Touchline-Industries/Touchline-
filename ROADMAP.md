@@ -1,6 +1,6 @@
 # Roadmap
 
-Statuses: **Planned**, **In progress**, **Implemented** (code is in the repo), **Verified** (play-tested on the target laptop, or covered by tests where marked). Nothing below is Verified by play test yet. Detailed work is tracked in [GitHub milestones](https://github.com/masMandourian/Touchline-/milestones), one per phase.
+Statuses: **Planned**, **In progress**, **Implemented** (code is in the repo), **Verified** (play-tested on the target laptop, or covered by tests where marked). Nothing below is Verified by play test yet. Detailed work is tracked in [GitHub milestones](https://github.com/Touchline-Industries/Touchline-/milestones), one per phase.
 
 ## Phase 0 — Repository foundation
 | Item | Status |
@@ -64,8 +64,8 @@ Statuses: **Planned**, **In progress**, **Implemented** (code is in the repo), *
 | Release packaging | In progress (NSIS installer) |
 
 ## Immediate next actions
-1. Play-test 0.17.0 on the target laptop and file what breaks as issues.
-2. Add a save-format version and test that 0.13–0.17 saves still load.
+1. Play-test the latest available Windows installer and current source build on the target laptop. Record crashes, visual issues and performance problems as GitHub issues; do not treat a source version number as proof that a matching installer has been exported.
+2. Add a save-format version and test compatibility with existing saves before changing save data structures.
 3. Finish character creation (age, country) and difficulty modes.
 
 ## Version history
