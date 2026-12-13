@@ -27,9 +27,9 @@ Status: implemented in `scripts/pitch.gd`, integrated by `scripts/match_view.gd`
 ## Shots and restarts
 
 - The career/league simulation determines the match score and goal events. The replay uses those events as the authoritative result.
-- When a shot event is replayed, the pitch visualises the attacking move and sends the ball toward the goal. A goal restarts from the centre.
+- When a shot event is replayed, the pitch visualises the attacking move and sends the ball toward the goal with varied travel speed and player-familiarity-based miss spread. The opposing goalkeeper anticipates the shot line and shifts across the goal mouth. A goal restarts from the centre.
 - A missed shot that travels beyond the goal-line boundary now produces a corner for the attacking side. A miss that stays within the goal-line boundary produces a goal kick for the defending side.
-- Corner and goal-kick restarts animate the ball to the restart spot, move the designated taker toward it, pause briefly, and then return control to that player.
+- Corner and goal-kick restarts animate the ball to the restart spot, move the designated taker toward it, pause briefly, and then return control to that player. The match commentary also announces the restart.
 - Goal kicks are assigned to the defending goalkeeper; corners are assigned to the nearest eligible outfield player.
 
 ## Current limitations
