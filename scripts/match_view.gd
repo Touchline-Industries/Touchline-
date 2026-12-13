@@ -4,7 +4,10 @@ signal finished
 signal sound(name: String)
 var live: Dictionary
 var minute := 0
-var speed := 0.3
+var speed := 0.65
+const Pitch := preload("res://scripts/pitch.gd")
+var pitch := Pitch.new()
+var pending := []
 var wait := 0.0
 var goals := [0, 0]
 var shots := [0, 0]
@@ -20,23 +23,35 @@ func _ready() -> void:
 	add_theme_constant_override("separation", 10)
 	for label in [score, stats]:
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	score.add_theme_font_size_override("font_size", 30)
+	score.add_theme_font_override("font", load("res://assets/BarlowCondensed-Bold.ttf"))
+	score.add_theme_font_size_override("font_size", 38)
 	clock.max_value = 90
 	clock.show_percentage = false
-	momentum.show_percentage = false
-	momentum.value = 50
-	feed.size_flags_vertical = SIZE_EXPAND_FILL
+	clock.custom_minimum_size.y = 6
+	feed.bbcode_enabled = true
 	feed.scroll_following = true
+	feed.custom_minimum_size.x = 290
+	feed.add_theme_font_size_override("normal_font_size", 15)
+	pitch.setup(live.get("teams", []))
+	var middle := HBoxContainer.new()
+	middle.size_flags_vertical = SIZE_EXPAND_FILL
+	middle.add_theme_constant_override("separation", 14)
+	middle.add_child(pitch)
+	middle.add_child(feed)
+	pitch.shot_done.connect(_reveal)
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	var fast := Button.new()
 	fast.text = "Speed x1"
 	fast.pressed.connect(func():
-		speed = 0.08 if speed > 0.1 else 0.3
-		fast.text = "Speed x4" if speed < 0.1 else "Speed x1")
+		speed = 0.16 if speed > 0.2 else 0.65
+		pitch.pace = 2.5 if speed < 0.2 else 1.0
+		fast.text = "Speed x4" if speed < 0.2 else "Speed x1")
 	var skip := Button.new()
 	skip.text = "Skip to full time"
 	skip.pressed.connect(func():
+		pitch.shooting = -1.0
+		_reveal()
 		while minute < 90:
 			_step(true))
 	var done := Button.new()
@@ -44,9 +59,7 @@ func _ready() -> void:
 	done.pressed.connect(func(): finished.emit())
 	for button in [fast, skip, done]:
 		row.add_child(button)
-	var caption := Label.new()
-	caption.text = "Attacking momentum"
-	for node in [score, clock, caption, momentum, stats, feed, row]:
+	for node in [score, clock, middle, stats, row]:
 		add_child(node)
 	# Goals are fixed by the result; other moments add colour.
 	for e in live.events:
@@ -61,37 +74,52 @@ func _ready() -> void:
 	_show()
 
 func _show() -> void:
-	score.text = "%s   %d - %d   %s\n%d'" % [live.home, goals[0], goals[1], live.away, minute]
+	score.text = "%s   %d - %d   %s   |   %d'" % [live.home, goals[0], goals[1], live.away, minute]
 	clock.value = minute
-	stats.text = "Shots %d - %d     Possession %d%% - %d%%" % [shots[0], shots[1], live.possession, 100 - int(live.possession)]
+	stats.text = "Shots  %d - %d          Possession  %d%% - %d%%" % [shots[0], shots[1], live.possession, 100 - int(live.possession)]
 
 func _step(silent := false) -> void:
 	minute += 1
-	momentum.value = clampf(momentum.value + randf_range(-9, 9) + (live.possession - 50) * 0.08 - (momentum.value - 50) * 0.08, 5, 95)
 	if events.has(minute):
-		var e: Array = events[minute]
-		var goal: bool = e.size() == 3
-		if goal:
-			goals[int(e[1])] += 1
-			momentum.value = 90 if int(e[1]) == 0 else 10
-			if not silent:
-				sound.emit("goal")
-		if goal or e[3]:
-			shots[int(e[1])] += 1
-		feed.append_text("%s%d'  %s%s\n" % ["[color=#5ee08a][b]" if goal else "", minute, e[2], "[/b][/color]" if goal else ""])
+		pending = events[minute]
+		var shot: bool = pending.size() == 3 or pending[3]
+		if shot and not silent:
+			pitch.shoot(int(pending[1]), pending.size() == 3)
+		else:
+			_reveal(silent)
 	if minute == 45:
 		feed.append_text("Half time\n")
-	if minute == 90:
-		feed.append_text("Full time\n")
-		sound.emit("whistle")
 	_show()
+	if minute == 90 and pending.is_empty():
+		_full_time()
 
-func _ready_to_step() -> bool:
-	return minute < 90
+# Score and commentary appear when the ball arrives.
+func _reveal(silent := false) -> void:
+	if pending.is_empty():
+		return
+	var e := pending
+	pending = []
+	var goal: bool = e.size() == 3
+	if goal:
+		goals[int(e[1])] += 1
+		if not silent:
+			sound.emit("goal")
+	if goal or e[3]:
+		shots[int(e[1])] += 1
+	feed.append_text("%s%d'  %s%s\n" % ["[color=#5ef2d6]" if goal else "", e[0], e[2], "[/color]" if goal else ""])
+	_show()
+	if minute == 90:
+		_full_time()
+
+func _full_time() -> void:
+	feed.append_text("Full time\n")
+	sound.emit("whistle")
+	set_process(false)
 
 func _process(delta: float) -> void:
-	feed.bbcode_enabled = true
+	if minute >= 90 or not pending.is_empty():
+		return
 	wait -= delta
-	if wait <= 0 and _ready_to_step():
+	if wait <= 0:
 		wait = speed
 		_step()
