@@ -184,6 +184,8 @@ func _card(parent: Node, title: String, value: String) -> void:
 	card.add_theme_stylebox_override("panel", look)
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	parent.add_child(card)
+	card.modulate.a = 0.0
+	card.create_tween().tween_property(card, "modulate:a", 1.0, 0.22).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	var column := VBoxContainer.new()
 	card.add_child(column)
 	_label(column, title, 13, "8ea0b2")
