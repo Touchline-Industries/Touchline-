@@ -1,13 +1,20 @@
 extends RefCounted
-## Career rules: fixtures, progression, saves and old-save upgrade.
+## Career rules for the unemployed-start career flow, fixtures, saves and upgrades.
 const Career := preload("res://scripts/career.gd")
 const TEST_SLOT := 97
 var runner
 
 func _new_career() -> Career:
 	var c := Career.new()
-	c.start(TEST_SLOT, "Test Manager", Career.league_files()[0], 0)
+	c.start(TEST_SLOT, "Test Manager")
 	return c
+
+func _hire_first_job(c: Career) -> Dictionary:
+	var job: Dictionary = c.data.jobs[0].duplicate(true)
+	c.data.application = job
+	c.data.call = true
+	c.accept_job()
+	return job
 
 func _cleanup() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Career.path(TEST_SLOT)))
@@ -34,35 +41,42 @@ func test_fixtures_even_league_everyone_meets_home_and_away() -> void:
 func test_fixtures_odd_league_everyone_meets_home_and_away() -> void:
 	_check_round_robin(9)
 
-func test_new_career_starts_as_kit_staff() -> void:
+func test_new_career_starts_unemployed() -> void:
 	var c := _new_career()
-	runner.check(c.role() == "Kit Staff", "starts as %s" % c.role())
-	runner.check(c.data.table.size() == c.clubs.size(), "table size differs from club count")
+	runner.check(c.role() == "Unemployed", "starts as %s" % c.role())
+	runner.check(int(c.data.club) == -1, "new career should not start at a club")
+	runner.check(c.clubs.is_empty(), "unemployed career should not load a league")
 	runner.check(c.data.youth.players.size() == 18, "academy should start with 18 players")
+	runner.check(not c.data.jobs.is_empty(), "job centre should offer vacancies")
 	_cleanup()
 
-func test_daily_work_gives_reputation_once_per_day() -> void:
+func test_daily_work_is_once_per_day_after_hiring() -> void:
 	var c := _new_career()
-	c.work()
-	c.work()
-	runner.check(int(c.data.rep) == 3, "rep after two work() calls on one day is %d" % c.data.rep)
+	_hire_first_job(c)
+	runner.check(c.work(), "first daily task attempt refused")
+	runner.check(not c.work(), "second daily task attempt allowed")
 	c.advance()
-	c.work()
-	runner.check(int(c.data.rep) == 6, "rep after work on day 2 is %d" % c.data.rep)
+	runner.check(c.work(), "daily task did not reset on the next day")
 	_cleanup()
 
 func test_application_leads_to_phone_call_two_days_later() -> void:
 	var c := _new_career()
-	runner.check(not c.can_apply(), "can apply for Youth Coach with 0 rep")
-	c.data.rep = 15
-	runner.check(c.can_apply(), "cannot apply with 15 rep")
-	c.apply()
+	var eligible: Array = c.data.jobs.filter(func(job): return int(job.role) == 0)
+	runner.check(not eligible.is_empty(), "job centre did not offer an entry-level job")
+	if eligible.is_empty():
+		_cleanup()
+		return
+	var job: Dictionary = eligible[0].duplicate(true)
+	c.apply(job)
+	runner.check(not c.data.application.is_empty(), "application was not saved")
+	c.data.application.chance = 100
 	c.advance()
 	runner.check(not c.data.call, "call came after one day")
 	c.advance()
 	runner.check(c.data.call, "no call after two days")
 	c.accept_job()
-	runner.check(c.role() == "Youth Coach", "role after accepting is %s" % c.role())
+	runner.check(c.role() == "Kit Staff", "role after accepting is %s" % c.role())
+	runner.check(int(c.data.club) >= 0 and not c.clubs.is_empty(), "accepted job did not assign a club")
 	_cleanup()
 
 func test_save_and_load_round_trip() -> void:
@@ -74,6 +88,7 @@ func test_save_and_load_round_trip() -> void:
 	runner.check(loaded.load_slot(TEST_SLOT), "load_slot returned false")
 	runner.check(int(loaded.data.rep) == 42, "rep not restored")
 	runner.check(loaded.data.inbox[0].ends_with("marker message"), "inbox not restored")
+	runner.check(loaded.role() == "Unemployed", "unemployed role not restored")
 	_cleanup()
 
 func test_save_without_academy_is_upgraded() -> void:
@@ -89,6 +104,7 @@ func test_save_without_academy_is_upgraded() -> void:
 
 func test_full_season_rolls_over() -> void:
 	var c := _new_career()
+	_hire_first_job(c)
 	var rounds := c.season_rounds()
 	for i in (rounds + 1) * 7:
 		c.advance()
