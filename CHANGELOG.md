@@ -3,6 +3,8 @@
 Newest first. Each pull request that changes the game adds a line under Unreleased (Added, Changed, Fixed or Removed). Version rules: [VERSIONING.md](VERSIONING.md).
 
 ## Unreleased
+- Fixed: goal kicks now use a protected dead-ball phase. Opponents are kept outside the penalty area, cannot press or contest the ball, and are released only after the goalkeeper kicks to a teammate (with a five-second setup timeout).
+- Added: regression coverage for goal-kick exclusion zones, dead-ball protection and 1,000 deterministic restart scenarios.
 - Changed: expanded ball-relative off-ball movement and increased the frequency of purposeful attacking runs so players shift and support possession more actively.
 - Fixed: random commentary no longer invents corner kicks; a corner is now awarded only when the goalkeeper saves an on-target shot behind the goal, while an attacker-driven miss results in a goal kick.
 - Added: robotic learning is stored as a persistent player attribute and shown on the team sheet; tactical instructions are more clearly surfaced as Tactics & XI.
