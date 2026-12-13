@@ -67,3 +67,22 @@ Statuses: **Planned**, **In progress**, **Implemented** (code is in the repo), *
 1. Play-test 0.17.0 on the target laptop and file what breaks as issues.
 2. Add a save-format version and test that 0.13–0.17 saves still load.
 3. Finish character creation (age, country) and difficulty modes.
+
+## Version history
+- Prototype: engine moved from Unreal to Godot; first office, laptop and job board.
+- 0.12.0: Windows installer; squads from the legacy data.
+- 0.13.0: textured office; careers, save slots, simple league.
+- 0.14.0: dark candlelit retro style.
+- 0.15.0: youth academy, scouting, U18 league, seasons roll over.
+- 0.16.0: youth tactics, development, injuries, reports, loans, contracts, promotion.
+- 0.17.0: job phone call, own lineups, live match view, sounds.
+- 0.18.0: 2D match pitch, UI redesign, new crowd cheer.
+- 0.19.0: tile menus, job centre with acceptance chances, unemployed start.
+- 0.20.0: computer desktop UI, purple and mint.
+- 0.20.1: four minigames.
+- 0.20.2: twenty minigames.
+- 0.20.3: minigames affect the game; reputation from big moments.
+- 0.20.4: challenge before every match.
+
+## Next up
+- 0.21.0: match simulation. Player runs, movement shaped by formation, mentality and style.

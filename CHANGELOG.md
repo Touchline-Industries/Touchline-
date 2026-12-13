@@ -9,6 +9,27 @@ Newest first. Each pull request that changes the game adds a line under Unreleas
 - Changed: images and audio are stored with Git LFS.
 - Changed: docs updated for Godot; branch/PR rules, dated decisions log, AGENTS.md, PR and issue templates.
 
+## 0.20.4 (BUILD 7) — 2026-12-13
+- The minigame is now a challenge before every match instead of a daily task.
+
+## 0.20.3 (BUILD 6) — 2026-12-13
+- Minigames change the game instead of giving reputation. Reputation comes from breakouts, advice that works and upsets. Sackings can open jobs.
+
+## 0.20.2 (BUILD 5) — 2026-12-13
+- 20 minigames, five per job.
+
+## 0.20.1 (BUILD 4) — 2026-12-13
+- Daily tasks are now four minigames, one per job.
+
+## 0.20.0 (BUILD 3) — 2026-12-13
+- Computer desktop around the game UI, purple and mint colour scheme.
+
+## 0.19.0 (BUILD 2) — 2026-12-13
+- Tile hub UI, create-career menu, job centre with acceptance chances, unemployed start.
+
+## 0.18.0 (BUILD 1) — 2026-12-13
+- 2D match view with players and ball, redesigned laptop UI, new crowd cheer. Barlow fonts (OFL).
+
 ## 0.17.0
 - New laptop UI, sound effects, job applications with a phone call, hand-built lineups, live match view.
 
