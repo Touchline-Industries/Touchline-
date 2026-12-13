@@ -66,6 +66,9 @@ Statuses: **Planned**, **In progress**, **Implemented** (code is in the repo), *
 | Release packaging | In progress (NSIS installer) |
 
 ## Immediate next actions
+1. Rework the live match engine beyond its current event-led replay: continuous possession phases, purposeful passing lanes, pressing, defensive shape, shot selection and live score events. The current match timeline still contains pre-generated events and is not yet a full autonomous football simulation.
+2. Play-test tactical adherence, robotic learning, keeper saves, corners and goal kicks on Windows; tune the match engine from observed behaviour.
+3. Tune the minigames and overall match pacing after the next Windows play-test.
 1. Finish and verify 0.20.6: tune match movement and shooting, play-test visible corner and goal-kick restarts, review UI animations and reduced interface scale, then test the Windows build.
 2. Add a save-format version and test compatibility with existing saves before changing save data structures.
 3. Finish character creation (age, country) and difficulty modes.
