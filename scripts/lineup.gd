@@ -53,7 +53,7 @@ func _ready() -> void:
 	list.size_flags_vertical = SIZE_EXPAND_FILL
 	list.item_selected.connect(_choose)
 	list.add_item("Click a shirt. Drag it to move him.")
-	list.add_item("RL = robotic learning (follows orders).")
+	list.add_item("Robotic Learning (RL) = how reliably this player follows your instructions.")
 	list.add_item("Practice with this plan: %d/10" % store.familiar)
 	side.add_child(list)
 	pitch.resized.connect(_draw_shirts)
@@ -72,7 +72,7 @@ func _draw_shirts() -> void:
 		var clean := name.trim_suffix(" Jr")
 		var shirt := Button.new()
 		var role: String = store.roles[k]
-		shirt.text = "%s\n%s" % [clean.get_slice(" ", clean.get_slice_count(" ") - 1) if name else Academy.FORMATIONS[store.formation][k], role if role != "Balanced" else ("RL %d" % Tactics.follow(name, int(store.familiar)) if name else "+")]
+		shirt.text = "%s\n%s" % [clean.get_slice(" ", clean.get_slice_count(" ") - 1) if name else Academy.FORMATIONS[store.formation][k], role if role != "Balanced" else ("RL %d" % Tactics.follow(name, int(store.familiar), Tactics.base_learning(store, name)) if name else "+")]
 		shirt.clip_text = true
 		shirt.add_theme_font_size_override("font_size", 12)
 		shirt.size = Vector2(92, 42)
@@ -107,7 +107,7 @@ func _pick(k: int) -> void:
 	list.add_item("(leave empty)")
 	list.set_item_metadata(0, "")
 	for p in players:
-		var i := list.add_item("%s  %s  %d   RL %d%s" % [p.position, p.name, p.overall, Tactics.follow(p.name, int(store.familiar)), "  (in)" if p.name in store.xi else ""])
+		var i := list.add_item("%s  %s  %d   RL %d%s" % [p.position, p.name, p.overall, Tactics.follow(p.name, int(store.familiar), Tactics.base_learning(store, p.name)), "  (in)" if p.name in store.xi else ""])
 		list.set_item_metadata(i, p.name)
 
 func _choose(i: int) -> void:

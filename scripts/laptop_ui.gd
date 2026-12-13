@@ -24,7 +24,7 @@ func _ready() -> void:
 		audio[n] = player
 	var theme := Theme.new()
 	theme.default_font = _font("res://assets/Barlow-Medium.ttf")
-	theme.default_font_size = 17
+	theme.default_font_size = 15
 	theme.set_stylebox("panel", "PanelContainer", _style("1a0f2e", 18))
 	for state in [["normal", "2e1c4d"], ["hover", "402a68"], ["pressed", "55388a"], ["disabled", "22143c"]]:
 		theme.set_stylebox(state[0], "Button", _style(state[1], 10))
@@ -69,7 +69,7 @@ func _computer(theme: Theme) -> void:
 	var margin := MarginContainer.new()
 	margin.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	for side in ["left", "right", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 10)
+		margin.add_theme_constant_override("margin_" + side, 9)
 	screen.add_child(margin)
 	var desk := HBoxContainer.new()
 	desk.add_theme_constant_override("separation", 10)
@@ -139,8 +139,10 @@ func _clear() -> void:
 		root.remove_child(body)
 		body.queue_free()
 	body = VBoxContainer.new()
-	body.add_theme_constant_override("separation", 12)
+	body.add_theme_constant_override("separation", 10)
 	root.add_child(body)
+	body.modulate.a = 0.0
+	create_tween().tween_property(body, "modulate:a", 1.0, 0.18).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 func _label(parent: Node, text: String, size := 16, color := "e8eef4") -> void:
 	var label := Label.new()
@@ -158,6 +160,8 @@ func _button(parent: Node, text: String, action: Callable, enabled := true) -> B
 	button.disabled = not enabled
 	button.pressed.connect(func(): play("click"))
 	button.pressed.connect(action)
+	button.mouse_entered.connect(func(): create_tween().tween_property(button, "modulate", Color(1.08, 1.08, 1.08, 1.0), 0.10))
+	button.mouse_exited.connect(func(): create_tween().tween_property(button, "modulate", Color.WHITE, 0.12))
 	parent.add_child(button)
 	return button
 
@@ -174,12 +178,14 @@ func _column(parent: Node) -> VBoxContainer:
 
 func _card(parent: Node, title: String, value: String) -> void:
 	var card := PanelContainer.new()
-	var look := _style("28184a", 16)
+	var look := _style("28184a", 14)
 	look.border_width_top = 3
 	look.border_color = Color("5ef2d6")
 	card.add_theme_stylebox_override("panel", look)
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	parent.add_child(card)
+	card.modulate.a = 0.0
+	card.create_tween().tween_property(card, "modulate:a", 1.0, 0.22).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	var column := VBoxContainer.new()
 	card.add_child(column)
 	_label(column, title, 13, "8ea0b2")
@@ -187,8 +193,8 @@ func _card(parent: Node, title: String, value: String) -> void:
 
 func _menu() -> void:
 	_clear()
-	_label(body, "TOUCHLINE", 80, "5ef2d6")
-	_label(body, "FROM THE KIT ROOM TO THE DUGOUT", 24, "b7a3dd")
+	_label(body, "TOUCHLINE", 70, "5ef2d6")
+	_label(body, "FROM THE KIT ROOM TO THE DUGOUT", 21, "b7a3dd")
 	var space := Control.new()
 	space.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_child(space)
@@ -223,15 +229,15 @@ func _menu() -> void:
 # Large hub tile, lime when it is the main action.
 func _tile(parent: Node, kicker: String, title: String, action: Callable, main := false, enabled := true) -> Button:
 	var tile := _button(parent, kicker + "\n" + title, action, enabled)
-	tile.custom_minimum_size = Vector2(0, 170 if main else 120)
+	tile.custom_minimum_size = Vector2(0, 150 if main else 108)
 	tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tile.size_flags_stretch_ratio = 1.8 if main else 1.0
 	tile.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	tile.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	tile.add_theme_font_override("font", _font("res://assets/BarlowCondensed-Bold.ttf"))
-	tile.add_theme_font_size_override("font_size", 34 if main else 26)
+	tile.add_theme_font_size_override("font_size", 30 if main else 23)
 	for state in ["normal", "hover", "pressed", "disabled"]:
-		var look := _style({"normal": "28184a", "hover": "432b72", "pressed": "432b72", "disabled": "1d1133"}[state], 22)
+		var look := _style({"normal": "28184a", "hover": "432b72", "pressed": "432b72", "disabled": "1d1133"}[state], 19)
 		look.border_width_left = 6
 		look.border_color = Color("5ef2d6")
 		if main and state != "disabled":
@@ -258,7 +264,7 @@ func _desk() -> void:
 	var words: Array = Array(club.name.split(" "))
 	words.sort_custom(func(a, b): return a.length() > b.length())
 	badge.text = words[0].left(3).to_upper() if hired else "YOU"
-	badge.custom_minimum_size = Vector2(64, 64)
+	badge.custom_minimum_size = Vector2(58, 58)
 	badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	var crest := _style(Color.from_hsv(fposmod(club.name.hash() / 997.0, 1.0), .65, .6).to_html(false), 4)
@@ -270,7 +276,7 @@ func _desk() -> void:
 	var title := VBoxContainer.new()
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(title)
-	_label(title, club.name.to_upper(), 30)
+	_label(title, club.name.to_upper(), 27)
 	_label(title, "%s  •  %s" % [d.name, career.role()], 15, "b7a3dd")
 	var date := Label.new()
 	date.text = "SEASON %d  •  DAY %d" % [d.season, d.day]
@@ -285,9 +291,10 @@ func _desk() -> void:
 	if not page_name in names:
 		page_name = "Central"
 	for n in names:
-		var item := _button(nav, n.to_upper(), _go.bind(n))
+		var nav_text: String = "TACTICS & XI" if n == "Lineup" else n.to_upper()
+		var item := _button(nav, nav_text, _go.bind(n))
 		item.add_theme_font_override("font", _font("res://assets/BarlowCondensed-Bold.ttf"))
-		item.add_theme_font_size_override("font_size", 21)
+		item.add_theme_font_size_override("font_size", 19)
 		var tab := _style("1a0f2e", 8)
 		tab.set_corner_radius_all(0)
 		tab.border_width_bottom = 4
@@ -357,6 +364,8 @@ func _desk() -> void:
 				var t: Dictionary = d.table[i]
 				return [career.clubs[i].name, int(t.p), int(t.w), int(t.d), int(t.l), int(t.gf - t.ga), int(t.pts)]))
 		"Lineup":
+			_label(page, "TEAM SHEET & TACTICS", 24, "5ef2d6")
+			_label(page, "Set your formation, team instructions and each player's role. Robotic Learning determines how reliably they follow your orders.", 14, "b7a3dd")
 			var senior := career.role() == "Manager"
 			var store: Dictionary = d if senior else y
 			var squad: Array = club.players if senior else y.players.filter(A.available).map(func(p): return {"name": p.name, "position": p.pos, "overall": p.ability})
@@ -374,7 +383,7 @@ func _desk() -> void:
 			row.add_child(picked_label)
 			var board := Lineup.new()
 			board.setup(store, squad)
-			board.custom_minimum_size.y = 320
+			board.custom_minimum_size.y = 288
 			board.changed.connect(func():
 				A.sync(y)
 				done.call(), CONNECT_DEFERRED)
@@ -467,7 +476,7 @@ func _table(page: VBoxContainer, titles: Array, rows: Array) -> void:
 	tree.columns = titles.size()
 	tree.hide_root = true
 	tree.column_titles_visible = true
-	tree.custom_minimum_size.y = 430
+	tree.custom_minimum_size.y = 390
 	for i in titles.size():
 		tree.set_column_title(i, titles[i])
 		tree.set_column_expand_ratio(i, 4 if i == 0 else 1)
