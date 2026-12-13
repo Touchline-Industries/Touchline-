@@ -5,6 +5,8 @@ const TASKS := {"Kit Staff": "Prepare the match kit", "Youth Coach": "Run youth 
 const MENTALITY := ["Defensive", "Balanced", "Attacking"]
 
 const Academy := preload("res://scripts/academy.gd")
+const Tactics := preload("res://scripts/tactics.gd")
+var Events = load("res://scripts/events.gd")
 var data := {}
 var slot := 1
 var clubs: Array = []
@@ -18,16 +20,12 @@ static func league_files() -> Array:
 static func load_clubs(file: String) -> Array:
 	return JSON.parse_string(FileAccess.get_file_as_string("res://data/" + file)).clubs
 
-func start(n: int, manager: String, file: String, club: int) -> void:
+# A new career begins unemployed.
+func start(n: int, manager: String) -> void:
 	slot = n
-	clubs = load_clubs(file)
-	var table := []
-	for c in clubs:
-		table.append({"p": 0, "w": 0, "d": 0, "l": 0, "gf": 0, "ga": 0, "pts": 0})
-	data = {"name": manager, "league": file, "club": club, "day": 1, "rep": 0, "role": 0, "worked": false, "mentality": 1, "round": 0, "table": table, "inbox": ["Welcome to %s. You start as kit staff. Do your daily task to earn reputation." % clubs[club].name]}
-	data.youth = Academy.create()
-	data.season = 1
-	data.merge({"xi": ["", "", "", "", "", "", "", "", "", "", ""], "formation": "4-3-3", "application": 0, "call": false, "live": {}})
+	clubs = []
+	data = {"name": manager, "league": "", "club": -1, "day": 1, "season": 1, "rep": 0, "role": -1, "worked": false, "mentality": 1, "round": 0, "table": [], "youth": Academy.create(), "xi": ["", "", "", "", "", "", "", "", "", "", ""], "formation": "4-3-3", "application": {}, "call": false, "live": {}, "jobs": [], "boost": 0.0, "insight": {}, "inbox": ["You are out of work. Open JOBS and apply. Smaller clubs and jobs are more likely to say yes."]}
+	refresh_jobs()
 	save()
 
 func load_slot(n: int) -> bool:
@@ -38,18 +36,32 @@ func load_slot(n: int) -> bool:
 		return false
 	slot = n
 	data = parsed
-	clubs = load_clubs(data.league)
+	clubs = load_clubs(data.league) if int(data.club) >= 0 else []
+	if not data.get("application") is Dictionary:
+		data.application = {}
+	if data.get("jobs", []).is_empty():
+		data.jobs = []
+		refresh_jobs()
 	# Saves from 0.13 and 0.14 have no academy yet.
 	if not data.has("youth"):
 		data.youth = Academy.create()
 		data.season = 1
 	Academy.upgrade(data.youth)
-	data.merge({"xi": ["", "", "", "", "", "", "", "", "", "", ""], "formation": "4-3-3", "application": 0, "call": false, "live": {}})
+	data.merge({"boost": 0.0, "insight": {}})
+	_sheets()
+	data.merge({"xi": ["", "", "", "", "", "", "", "", "", "", ""], "formation": "4-3-3", "application": {}, "jobs": [], "call": false, "live": {}})
 	for p in data.get("promoted", []):
 		_add_senior(p)
 	return true
 
+# Both team sheets, for saves and careers that do not have them yet.
+func _sheets() -> void:
+	Tactics.ensure(data)
+	if data.has("youth"):
+		Tactics.ensure(data.youth)
+
 func save() -> void:
+	_sheets()
 	var file := FileAccess.open(path(slot), FileAccess.WRITE)
 	if file:
 		file.store_string(JSON.stringify(data))
@@ -67,6 +79,8 @@ func promote_youth(p: Dictionary) -> bool:
 	if p.age < 16 or p.ability < 55 or not Academy.available(p):
 		return false
 	data.youth.players.erase(p)
+	if role() == "Youth Coach" or p.get("by_you", false):
+		Events.breakout(self, p, 12, "%s reached the first team thanks to your work" % p.name)
 	var senior := {"name": p.name, "position": p.pos, "age": p.age, "overall": p.ability}
 	if not data.has("promoted"):
 		data.promoted = []
@@ -77,41 +91,99 @@ func promote_youth(p: Dictionary) -> bool:
 	return true
 
 func role() -> String:
-	return ROLES[int(data.role)][0]
+	return ROLES[int(data.role)][0] if int(data.role) >= 0 else "Unemployed"
 
 func mail(text: String) -> void:
 	data.inbox.push_front("Day %d: %s" % [data.day, text])
 	data.inbox.resize(mini(data.inbox.size(), 30))
 
-func work() -> void:
-	if data.worked:
-		return
+# Starting the task uses up today's attempt, so quitting cannot reroll it.
+func work() -> bool:
+	if data.worked or int(data.club) < 0:
+		return false
 	data.worked = true
-	data.rep = mini(100, int(data.rep) + 3)
+	save()
+	return true
+
+func reward(amount: int) -> void:
+	data.rep = mini(100, int(data.rep) + amount)
 	save()
 
-func can_apply() -> bool:
-	return int(data.role) < ROLES.size() - 1 and int(data.rep) >= ROLES[int(data.role) + 1][1]
+# Vacancies change every week. Small clubs are always among them.
+func refresh_jobs() -> void:
+	var files := league_files()
+	files.shuffle()
+	var offers := []
+	for f in files.slice(0, 3):
+		var list := load_clubs(f)
+		var ids := range(list.size())
+		ids.sort_custom(func(a, b): return list[a].club_rating < list[b].club_rating)
+		for pick in [[ids[0], 0], [ids[randi_range(1, 4)], 1], [ids[randi_range(5, ids.size() - 1)], randi_range(0, 3)]]:
+			offers.append({"file": f, "club": pick[0], "name": list[pick[0]].name, "rating": list[pick[0]].club_rating, "role": pick[1]})
+	# Promotion at your own club.
+	if int(data.club) >= 0 and int(data.role) < 3:
+		offers.push_front({"file": data.league, "club": data.club, "name": clubs[int(data.club)].name, "rating": clubs[int(data.club)].club_rating, "role": int(data.role) + 1})
+	data.jobs = offers
 
-# Apply now; the club phones two days later.
-func apply() -> void:
-	if can_apply() and not data.application and not data.call:
-		data.application = int(data.day) + 2
-		mail("Application sent for %s. The club will phone you." % ROLES[int(data.role) + 1][0])
-		save()
+func chance(job: Dictionary) -> int:
+	var role_index := int(job.role)
+	var value: float = [0.92, 0.7, 0.55, 0.4][role_index] - maxf(0, float(job.rating) - 62) * 0.028 + (int(data.rep) - ROLES[role_index][1]) * 0.006
+	return roundi(clampf(value, 0.03, 0.95) * 100)
+
+func apply(job: Dictionary) -> void:
+	if data.application or data.call or int(data.rep) < ROLES[int(job.role)][1]:
+		return
+	data.application = job.duplicate()
+	data.application.due = int(data.day) + 2
+	data.application.chance = chance(job)
+	mail("Application sent to %s. You will hear back in two days." % job.name)
+	save()
+
+func _answer() -> void:
+	var job: Dictionary = data.application
+	if randi() % 100 < int(job.chance):
+		data.call = true
+		mail("Your phone is ringing. %s want to talk." % job.name)
+	else:
+		mail("%s rejected your application." % job.name)
+		data.application = {}
+
+func decline_job() -> void:
+	data.call = false
+	data.application = {}
+	save()
 
 func accept_job() -> void:
+	var job: Dictionary = data.application
+	var moving: bool = int(data.club) < 0 or job.file != data.league or int(job.club) != int(data.club)
 	data.call = false
-	data.role = int(data.role) + 1
-	mail("You are now %s." % role())
+	data.role = int(job.role)
+	if moving:
+		data.league = job.file
+		data.club = int(job.club)
+		clubs = load_clubs(job.file)
+		data.table = []
+		for i in clubs.size():
+			data.table.append({"p": 0, "w": 0, "d": 0, "l": 0, "gf": 0, "ga": 0, "pts": 0})
+		data.round = 0
+		data.youth = Academy.create()
+		data.xi.fill("")
+		data.promoted = []
+	data.application = {}
+	mail("You are now %s at %s." % [role(), clubs[int(data.club)].name])
+	refresh_jobs()
 	save()
+
+# The challenge is due on the eve of every first-team match.
+func needs_challenge() -> bool:
+	return int(data.club) >= 0 and (int(data.day) + 1) % 7 == 0 and int(data.round) < season_rounds() and not data.worked
 
 # True when tomorrow is your team's match and the XI is incomplete.
 func needs_lineup() -> bool:
-	if (int(data.day) + 1) % 7 != 0 or int(data.round) >= season_rounds() or int(data.role) == 0:
+	if (int(data.day) + 1) % 7 != 0 or int(data.round) >= season_rounds() or int(data.role) <= 0:
 		return false
 	if role() == "Manager":
-		return data.xi.count("") > 0
+		return 11 - data.xi.count("") < mini(11, clubs[int(data.club)].players.size())
 	Academy.sync(data.youth)
 	return int(data.youth.round) < 14 and Academy.eleven(data.youth).size() < 11
 
@@ -148,12 +220,21 @@ func advance() -> void:
 	data.day = int(data.day) + 1
 	data.worked = false
 	data.live = {}
-	if data.application and int(data.day) >= int(data.application):
-		data.application = 0
-		data.call = true
-		mail("Your phone is ringing. Answer it at your desk.")
+	if data.application and not data.call and int(data.day) >= int(data.application.due):
+		_answer()
+	if int(data.day) % 7 == 1:
+		refresh_jobs()
+	if int(data.club) < 0:
+		save()
+		return
 	for message in Academy.daily(data.youth, int(data.day)):
 		mail(message)
+	Events.discoveries(self)
+	if int(data.day) % 7 == 3 and int(data.round) < season_rounds():
+		Events.sacking(self)
+	if int(data.day) % 7 == 4 and int(data.round) < season_rounds() and not data.insight and randf() < 0.2:
+		Events.ask(self)
+		mail("The manager wants your view. Open Central.")
 	if int(data.day) % 7 == 0:
 		if int(data.round) >= season_rounds():
 			_new_season()
@@ -161,7 +242,11 @@ func advance() -> void:
 			for game in fixtures(int(data.round)):
 				_play(game[0], game[1])
 			data.round = int(data.round) + 1
+			var goals := {}
+			for p in data.youth.players:
+				goals[p.name] = p.goals
 			_youth_round()
+			Events.after_youth_match(self, goals)
 			if int(data.round) == season_rounds():
 				mail("Season %d is over. Final position: %d." % [data.season, standings().find(int(data.club)) + 1])
 	save()
@@ -178,7 +263,15 @@ func _youth_round() -> void:
 		var score := []
 		if 0 in game:
 			var other: int = game[1] if game[0] == 0 else game[0]
-			var result := Academy.play(y, int(data.day), 48.0 + (other * 3) % 8, youth_team(other), game[0] == 0)
+			# Another coach picks the U18s unless that is your job.
+			var own: Array = y.xi.duplicate()
+			if not int(data.role) in [1, 2]:
+				var best: Array = y.players.filter(Academy.available)
+				best.sort_custom(func(p, q): return p.ability > q.ability)
+				for i in 11:
+					y.xi[i] = best[i].name if i < best.size() else ""
+			var result := Academy.play(y, int(data.day), 48.0 + (other * 3) % 8 - (Tactics.edge(y) if int(data.role) in [1, 2] else 0.0), youth_team(other), game[0] == 0)
+			y.xi = own
 			mail("U18 full time: %s %d-%d %s" % [youth_team(0), result[0], result[1], youth_team(other)])
 			score = result if game[0] == 0 else [result[1], result[0]]
 			if int(data.role) in [1, 2]:
@@ -195,7 +288,10 @@ func _youth_round() -> void:
 						m = randi_range(3, 89)
 					used.append(m)
 					events.append([m, 1 - ours, "GOAL! %s find the net." % names[1 - ours]])
-				data.live = {"home": names[0], "away": names[1], "events": events, "possession": 50 + randi_range(-8, 8)}
+				var sheets := [Tactics.default_sheet(), Tactics.default_sheet()]
+				sheets[ours] = Tactics.sheet(y)
+				y.familiar = mini(10, int(y.familiar) + 1)
+				data.live = {"teams": sheets, "home": names[0], "away": names[1], "events": events, "possession": 50 + randi_range(-8, 8)}
 		else:
 			score = [_goals((game[0] * 3) % 8 - (game[1] * 3) % 8 + 2), _goals((game[1] * 3) % 8 - (game[0] * 3) % 8)]
 		for side in 2:
@@ -226,7 +322,11 @@ func _play(h: int, a: int) -> void:
 		for p in picked:
 			total += p.overall
 		var edge: float = total / 11.0 - float(clubs[mine].club_rating)
+		edge += Tactics.edge(data)
 		diff += edge if mine == h else -edge
+		data.familiar = mini(10, int(data.familiar) + 1)
+	if mine in [h, a]:
+		diff += float(data.boost) * (1 if mine == h else -1)
 	var hg := _goals(diff + 3 + bonus * 5)
 	var ag := _goals(-diff + bonus * 5)
 	for side in [[h, hg, ag], [a, ag, hg]]:
@@ -239,6 +339,8 @@ func _play(h: int, a: int) -> void:
 		row.pts += 3 if key == "w" else (1 if key == "d" else 0)
 	if mine in [h, a]:
 		mail("Full time: %s %d-%d %s" % [clubs[h].name, hg, ag, clubs[a].name])
+		var other: int = a if mine == h else h
+		Events.after_match(self, hg > ag if mine == h else ag > hg, int(clubs[other].club_rating) >= int(clubs[mine].club_rating) + 3)
 		if role() in ["Kit Staff", "Manager"]:
 			var events := []
 			var used := []
@@ -253,7 +355,10 @@ func _play(h: int, a: int) -> void:
 						m = randi_range(3, 89)
 					used.append(m)
 					events.append([m, side, "GOAL! %s scores for %s." % [scorers.pick_random().name if scorers else "A player", club.name]])
-			data.live = {"home": clubs[h].name, "away": clubs[a].name, "events": events, "possession": clampi(50 + int(diff * 2), 30, 70)}
+			var sheets := [Tactics.default_sheet(), Tactics.default_sheet()]
+			if role() == "Manager":
+				sheets[0 if mine == h else 1] = Tactics.sheet(data)
+			data.live = {"teams": sheets, "home": clubs[h].name, "away": clubs[a].name, "events": events, "possession": clampi(50 + int(diff * 2), 30, 70)}
 
 func standings() -> Array:
 	var order := range(clubs.size())
