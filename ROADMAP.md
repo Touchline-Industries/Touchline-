@@ -50,8 +50,8 @@ Statuses: **Planned**, **In progress**, **Implemented** (code is in the repo), *
 | Item | Status |
 |---|---|
 | Simplified league simulation, fixtures, tables, season rollover | Implemented, covered by tests |
-| Live match view | Implemented, needs play test |
-| Match engine specification | Planned |
+| Live match view with moving players and ball | Implemented, needs play test |
+| Match engine specification (player movement, passing, runs, interceptions, shots, tactics) | Implemented, needs play test |
 | Player/team statistics | Planned |
 
 ## Phase 5 — Depth and polish
@@ -64,7 +64,7 @@ Statuses: **Planned**, **In progress**, **Implemented** (code is in the repo), *
 | Release packaging | In progress (NSIS installer) |
 
 ## Immediate next actions
-1. Play-test the latest available Windows installer and current source build on the target laptop. Record crashes, visual issues and performance problems as GitHub issues; do not treat a source version number as proof that a matching installer has been exported.
+1. Play-test the 0.20.5.1 source build and latest available Windows installer on the target laptop. Record match replay issues, crashes, visual issues and performance problems; no new installer is claimed by this source update.
 2. Add a save-format version and test compatibility with existing saves before changing save data structures.
 3. Finish character creation (age, country) and difficulty modes.
 
@@ -83,6 +83,8 @@ Statuses: **Planned**, **In progress**, **Implemented** (code is in the repo), *
 - 0.20.2: twenty minigames.
 - 0.20.3: minigames affect the game; reputation from big moments.
 - 0.20.4: challenge before every match.
+- 0.20.5.0: live 2D match simulation with player movement, passing, runs, interceptions, shots and tactical instructions.
+- 0.20.5.1: fix pass reception so reaching a predicted pass endpoint does not transfer possession while the receiver is still away from the ball.
 
 ## Next up
-- 0.21.0: match simulation. Player runs, movement shaped by formation, mentality and style.
+- 0.21.0: match statistics and deeper match outcomes, then play-test and tune the live simulation.
