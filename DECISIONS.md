@@ -6,6 +6,7 @@ Format: `date | decision | why | who agreed`. Use `YYYY-MM-DD`. If the exact dat
 
 | Date | Decision | Why | Who agreed |
 |---|---|---|---|
+| 2026-12-13 | Images and audio are stored with Git LFS (`.gitattributes`). Files already in history stay as they were. League JSON is not in LFS. | Assets change often; normal git would grow with every change. | Shadow |
 | 2026-12-13 | Short squads in the league data (fewer than 11 players) are tracked as an issue; the data test warns instead of failing. | Keeps CI green while the data source question is open. | Shadow |
 | 2026-12-13 | Versions use `MAJOR.MINOR.PATCH.BUILD`; rules in VERSIONING.md. | One unique number per exported build. | Shadow |
 | 2026-12-13 | Work goes through branches and pull requests with green CI; rules in CONTRIBUTING.md. Open work is tracked as GitHub issues and milestones. | All earlier changes were uploads straight to `main`. | Shadow |

@@ -8,8 +8,9 @@ Version **0.17.0.0** (see [VERSIONING.md](VERSIONING.md)). A Godot 4.5 prototype
 
 ## Run the game
 
-1. Install [Godot 4.5](https://godotengine.org/download) (standard build).
-2. Open `project.godot` in Godot and press **F5**.
+1. Install [Git LFS](https://git-lfs.com) and run `git lfs install` once before cloning: images and audio are stored with LFS. Without it the assets are small pointer files and the game shows no textures or sound.
+2. Install [Godot 4.5](https://godotengine.org/download) (standard build).
+3. Open `project.godot` in Godot and press **F5**.
 
 Controls: WASD move, mouse look, E to use the laptop, F1 toggles shadows, Esc frees the mouse.
 

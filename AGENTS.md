@@ -13,6 +13,7 @@ This file is for AI assistants (Claude, Codex, Copilot and others) working in th
 - Game logic: `scripts/career.gd` (career, saves, league simulation) and `scripts/academy.gd` (youth academy). UI: `scripts/laptop_ui.gd`, `scripts/lineup.gd`, `scripts/match_view.gd`. Scene building: `scripts/main.gd`.
 - `legacy/` is the old Python/Panda3D game (0.11.3). Read it for reference; do not change it unless asked.
 - `data/*.json` is an EA SPORTS FC 26 snapshot. Do not edit, add or remove player data unless asked.
+- Images and audio are in Git LFS. If `assets/*.png` are tiny text files, run `git lfs pull`.
 - Target machine: Intel UHD integrated graphics. Avoid heavy rendering features.
 
 ## Rules

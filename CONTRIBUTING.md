@@ -10,6 +10,7 @@ Read [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md), [ROADMAP.md](ROADMAP.md) and the 
 - Fill in the pull request template: why, which issue or roadmap item it serves, how it was tested, what was not tested.
 - **Merge only when every CI check is green.** A check that is still running counts as red. Never skip, weaken or delete a failing test to get green; if a known problem has to be tolerated, that is a decision (see below) with an issue.
 - Squash merge, then delete the branch.
+- Images and audio (`.png`, `.jpg`, `.webp`, `.wav`, `.ogg`, `.mp3`) go through Git LFS (see `.gitattributes`). Add a new binary type to `.gitattributes` before committing it.
 - Do not commit generated folders (`.godot/`, `build/`), secrets, personal data, save files or source zips.
 
 ## Commit and PR titles

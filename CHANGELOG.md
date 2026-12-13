@@ -6,6 +6,7 @@ Newest first. Each pull request that changes the game adds a line under Unreleas
 - Changed: source is unpacked in the repository (Godot game at the root, legacy Python game in `legacy/`); source zips removed from the tree.
 - Added: Godot unit tests, main-scene smoke run, CI for Godot and legacy tests, version check.
 - Added: `MAJOR.MINOR.PATCH.BUILD` versioning (`VERSION` file); the imported release is `0.17.0.0`.
+- Changed: images and audio are stored with Git LFS.
 - Changed: docs updated for Godot; branch/PR rules, dated decisions log, AGENTS.md, PR and issue templates.
 
 ## 0.17.0
