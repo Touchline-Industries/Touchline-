@@ -288,3 +288,12 @@ func test_team_brain_and_simulation_are_deterministic() -> void:
 		second.step()
 	runner.check(first.snapshot() == second.snapshot(), "team intelligence must preserve seeded simulation determinism")
 	runner.check(first.snapshot().has("offside_lines"), "simulation snapshots should expose offside-line data")
+
+
+func test_active_carrier_keeps_an_attacking_run_target() -> void:
+	var players := _team_brain_players()
+	var carrier_index := 9
+	players[carrier_index].position = Vector2(45.0, 34.0)
+	players[carrier_index].home_position = Vector2(45.0, 34.0)
+	var brain: Dictionary = TeamBrain.calculate(players, {"position": Vector2(45.75, 34.0)}, 0, [])
+	runner.check(Vector2(brain.targets[carrier_index]).x > 50.0, "the ball carrier should continue moving toward the attacking goal")

@@ -29,6 +29,9 @@ static func calculate(players: Array, ball: Dictionary, possession_team: int, te
 			target.x += horizontal_shift
 			target.y = CENTER.y + (home.y - CENTER.y) * width_factor + vertical_shift
 			if has_ball:
+				var carrier_index := _carrier_index(players, team, possession_team, ball_position)
+				if i == carrier_index:
+					target = Vector2(player.get("position", CENTER)) + Vector2(direction * 12.0, 0.0)
 				var role := str(player.get("role", "Balanced")).to_lower()
 				var forward_push := 2.0
 				if "attack" in role or "forward" in role or "wing" in role:
