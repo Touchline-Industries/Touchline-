@@ -187,6 +187,7 @@ func test_sustained_possession_uses_a_genuinely_viable_pass() -> void:
 func test_carrier_keeps_dribbling_when_no_viable_pass_exists() -> void:
 	var players := _passing_test_players()
 	players[9].position = Vector2(28.0, 10.0)
+	players[0].position = Vector2(75.0, 10.0)
 	for index in range(1, 11):
 		players[index].position = Vector2(75.0 + float(index % 3), 10.0 + float(index))
 	for index in range(11, 22):
