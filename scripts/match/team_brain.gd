@@ -98,7 +98,7 @@ static func detect_offside(players: Array, ball_position: Vector2) -> Dictionary
 		var direction := 1.0 if attacking_team == 0 else -1.0
 		var defender_x: Array[float] = []
 		for player in players:
-			if int(player.get("team", -1)) == defending_team and not bool(player.get("is_goalkeeper", false)):
+			if int(player.get("team", -1)) == defending_team:
 				defender_x.append(float(Vector2(player.get("position", CENTER)).x))
 		defender_x.sort()
 		var second_last := 0.0

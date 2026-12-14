@@ -45,7 +45,7 @@ Implemented in `scripts/match/team_brain.gd`:
 - Three nearest teammates become support runners when their team has possession, creating forward and lateral passing options.
 - The nearest two to four outfield defenders press according to the team's press instruction rather than sending the whole team toward the ball.
 - Remaining defenders receive goal-side marking targets against nearby opponents, with one-to-one assignments where possible.
-- Offside-position detection compares attackers with the ball and second-last outfield defender in both attack directions. The detected team, player indices and lines are included in snapshots.
+- Offside-position detection compares attackers with the ball and second-last defender in both attack directions. The detected team, player indices and lines are included in snapshots.
 - Movement follows the team-brain targets while retaining pace-based speed limits and acceleration.
 
 Offside is currently detected and exposed as state; the whistle/restart is added with the match-laws phase. Tactical calculations are deterministic and do not use random numbers.
