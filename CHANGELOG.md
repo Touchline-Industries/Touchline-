@@ -3,6 +3,8 @@
 Newest first. Each pull request that changes the game adds a line under Unreleased (Added, Changed, Fixed or Removed). Version rules: [VERSIONING.md](VERSIONING.md).
 
 ## Unreleased
+- Added: Phase 1 match-engine foundation with normalized 22-player setups, player profiles, isolated ball/state models, seeded simulation instances, fixed 100 ms ticks and validated phase commands.
+- Added: deterministic headless tests for match setup, fixed-step timing, command handling and full-time state.
 - Fixed: goal kicks now use a protected dead-ball phase. Opponents are kept outside the penalty area, cannot press or contest the ball, and are released only after the goalkeeper kicks to a teammate (with a five-second setup timeout).
 - Added: regression coverage for goal-kick exclusion zones, dead-ball protection and 1,000 deterministic restart scenarios.
 - Changed: expanded ball-relative off-ball movement and increased the frequency of purposeful attacking runs so players shift and support possession more actively.

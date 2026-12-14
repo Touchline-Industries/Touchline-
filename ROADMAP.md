@@ -56,6 +56,10 @@ Statuses: **Planned**, **In progress**, **Implemented** (code is in the repo), *
 | Protected goal-kick dead-ball phase and opponent exclusion | Implemented, covered by regression tests; needs play test |
 | Match engine specification ([MATCH_ENGINE.md](MATCH_ENGINE.md)) | Implemented |
 | Player/team statistics | Planned |
+| Deterministic match-engine foundation | Implemented in Phase 1; CI verification pending |
+| Autonomous player movement and ball control | Planned |
+| Continuous possession, passing and interceptions | Planned |
+| Tactical team behaviour and match laws | Planned |
 
 ## Phase 5 — Depth and polish
 | Item | Status |
@@ -67,12 +71,10 @@ Statuses: **Planned**, **In progress**, **Implemented** (code is in the repo), *
 | Release packaging | In progress (NSIS installer) |
 
 ## Immediate next actions
-1. Rework the live match engine beyond its current event-led replay: continuous possession phases, purposeful passing lanes, pressing, defensive shape, shot selection and live score events. The current match timeline still contains pre-generated events and is not yet a full autonomous football simulation.
-2. Play-test tactical adherence, robotic learning, keeper saves, corners and goal kicks on Windows; tune the match engine from observed behaviour.
-3. Tune the minigames and overall match pacing after the next Windows play-test.
-1. Finish and verify 0.20.6: tune match movement and shooting, play-test visible corner and goal-kick restarts, review UI animations and reduced interface scale, then test the Windows build.
-2. Add a save-format version and test compatibility with existing saves before changing save data structures.
-3. Finish character creation (age, country) and difficulty modes.
+1. Complete Phase 1 CI verification and publish a Windows preview build of the isolated engine foundation.
+2. Implement Phase 2 movement and ball control as a separate pull request.
+3. Keep the current event-led match view in place until the new simulation can produce complete, testable matches.
+4. Revisit the older 0.20.6 UI and minigame changes separately; do not merge the abandoned match-movement branch wholesale.
 
 ## Version history
 - Prototype: engine moved from Unreal to Godot; first office, laptop and job board.
@@ -93,4 +95,4 @@ Statuses: **Planned**, **In progress**, **Implemented** (code is in the repo), *
 - 0.20.5.1: fix pass reception so reaching a predicted pass endpoint does not transfer possession while the receiver is still away from the ball.
 
 ## Next up
-- 0.20.6: improve match movement and shooting, add visible corner and goal-kick restarts, add subtle UI animations and reduce the overall UI scale; then test and tune the Windows build.
+- 0.21.0: build the autonomous match engine in verified phases, beginning with the deterministic simulation foundation.

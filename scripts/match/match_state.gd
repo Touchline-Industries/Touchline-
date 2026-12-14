@@ -1,0 +1,23 @@
+extends RefCounted
+## Mutable match state kept separate from the renderer.
+var seed_value: int = 1
+var tick: int = 0
+var elapsed_seconds: float = 0.0
+var phase: String = "kickoff"
+var players: Array = []
+var ball: Dictionary = {}
+var possession_team: int = 0
+var possession_player: int = 9
+var pending_commands: Array = []
+
+func snapshot() -> Dictionary:
+	return {
+		"seed": seed_value,
+		"tick": tick,
+		"elapsed_seconds": elapsed_seconds,
+		"phase": phase,
+		"players": players.duplicate(true),
+		"ball": ball.duplicate(true),
+		"possession_team": possession_team,
+		"possession_player": possession_player
+	}
