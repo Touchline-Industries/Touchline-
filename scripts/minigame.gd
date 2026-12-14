@@ -111,8 +111,11 @@ func _clear() -> void:
 		child.queue_free()
 
 func _time(seconds: float) -> void:
-	time_total = seconds
-	time_left = seconds
+	# Give the player a little more thinking time without slowing memory/show
+	# animations or the visual rhythm of the minigames.
+	var adjusted := seconds * (1.15 if phase == "play" else 1.0)
+	time_total = adjusted
+	time_left = adjusted
 
 # Display something for a while, then carry on.
 func _show(seconds: float, next: Callable) -> void:
@@ -144,7 +147,7 @@ func _setup() -> void:
 
 func _status() -> void:
 	if phase != "done":
-		status.text = "%d / %d     Mistakes %d / %d" % [round_no, GAMES[id][3], mistakes, GAMES[id][4]]
+		status.text = "%d / %d     Mistakes %d / %d" % [round_no, GAMES[id][3], mistakes, GAMES[id][4] + 1]
 
 func _next() -> void:
 	_clear()
@@ -399,7 +402,7 @@ func _hit() -> void:
 func _miss() -> void:
 	mistakes += 1
 	sound.emit("whistle")
-	if mistakes > GAMES[id][4] or (id in ["pairs", "hunt", "press"] and time_left <= 0):
+	if mistakes > GAMES[id][4] + 1 or (id in ["pairs", "hunt", "press"] and time_left <= 0):
 		_end(false)
 	elif id in ["pairs", "hunt"]:
 		_status()

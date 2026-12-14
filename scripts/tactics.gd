@@ -14,15 +14,29 @@ static func slots(formation: String) -> Array:
 	return out
 
 static func ensure(store: Dictionary) -> void:
-	store.merge({"tactic": {"width": 1, "line": 1, "press": 1, "tempo": 1, "passing": 1}, "slots": slots(store.get("formation", "4-3-3")), "roles": ["Balanced", "Balanced", "Balanced", "Balanced", "Balanced", "Balanced", "Balanced", "Balanced", "Balanced", "Balanced", "Balanced"], "familiar": 0})
+	store.merge({"tactic": {"width": 1, "line": 1, "press": 1, "tempo": 1, "passing": 1}, "slots": slots(store.get("formation", "4-3-3")), "roles": ["Balanced", "Balanced", "Balanced", "Balanced", "Balanced", "Balanced", "Balanced", "Balanced", "Balanced", "Balanced", "Balanced"], "familiar": 0, "learning_stats": {}})
+	if not store.learning_stats is Dictionary:
+		store.learning_stats = {}
+	for name in store.get("xi", []):
+		if name and not store.learning_stats.has(name):
+			store.learning_stats[name] = learning(name)
+
+# Persistent player attribute, initialized once and saved with the career.
+static func base_learning(store: Dictionary, name: String) -> int:
+	if not store.has("learning_stats") or not store.learning_stats is Dictionary:
+		store.learning_stats = {}
+	if not store.learning_stats.has(name):
+		store.learning_stats[name] = learning(name)
+	return int(store.learning_stats[name])
 
 # Robotic learning is a game stat made from the player's name; it is not EA data.
 static func learning(name: String) -> int:
 	return 35 + absi(name.hash()) % 61
 
 # Practice with the same plan adds up to 15.
-static func follow(name: String, familiar: int) -> int:
-	return mini(99, learning(name) + int(familiar * 1.5))
+static func follow(name: String, familiar: int, base := -1) -> int:
+	var rating := learning(name) if base < 0 else base
+	return mini(99, rating + int(familiar * 1.5))
 
 # A demanding plan helps a side that can follow it and hurts one that cannot.
 static func edge(store: Dictionary) -> float:
@@ -42,7 +56,7 @@ static func edge(store: Dictionary) -> float:
 
 # What the match view needs to know about one side.
 static func sheet(store: Dictionary) -> Dictionary:
-	return {"slots": store.slots.duplicate(true), "roles": store.roles.duplicate(), "names": store.xi.duplicate(), "learn": store.xi.map(func(n): return follow(n, int(store.familiar)) if n else 60), "tactic": store.tactic.duplicate()}
+	return {"slots": store.slots.duplicate(true), "roles": store.roles.duplicate(), "names": store.xi.duplicate(), "learn": store.xi.map(func(n): return follow(n, int(store.familiar), base_learning(store, n)) if n else 60), "tactic": store.tactic.duplicate()}
 
 static func default_sheet() -> Dictionary:
 	var names := []

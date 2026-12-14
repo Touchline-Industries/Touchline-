@@ -282,7 +282,7 @@ func _youth_round() -> void:
 					if "' Goal: " in line:
 						events.append([int(line.get_slice("'", 0)), ours, "GOAL! %s scores for %s." % [line.get_slice("Goal: ", 1), names[ours]]])
 				var used := events.map(func(e): return e[0])
-				for n in result[1]:
+				for n in range(int(result[1])):
 					var m := randi_range(3, 89)
 					while m in used or m == 45:
 						m = randi_range(3, 89)

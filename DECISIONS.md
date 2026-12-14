@@ -6,6 +6,7 @@ Format: `date | decision | why | who agreed`. Use `YYYY-MM-DD`. If the exact dat
 
 | Date | Decision | Why | Who agreed |
 |---|---|---|---|
+| 2026-12-13 | Goal kicks use a protected dead-ball phase: opponents stay outside the penalty area until the keeper kicks, with a five-second maximum setup delay. | Prevents immediate keeper dispossession and enforces the restart exclusion zone. | Project owner (approved match-engine rebuild plan) |
 | 2026-12-13 | Images and audio are stored with Git LFS (`.gitattributes`). Files already in history stay as they were. League JSON is not in LFS. | Assets change often; normal git would grow with every change. | Shadow |
 | 2026-12-13 | Short squads in the league data (fewer than 11 players) are tracked as an issue; the data test warns instead of failing. | Keeps CI green while the data source question is open. | Shadow |
 | 2026-12-13 | Versions use `MAJOR.MINOR.PATCH.BUILD`; rules in VERSIONING.md. | One unique number per exported build. | Shadow |

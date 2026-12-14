@@ -51,6 +51,9 @@ Statuses: **Planned**, **In progress**, **Implemented** (code is in the repo), *
 |---|---|
 | Simplified league simulation, fixtures, tables, season rollover | Implemented, covered by tests |
 | Live match view with moving players and ball | Implemented, needs play test |
+| Momentum-aware movement and turning | Implemented, needs play test |
+| Animated corner and goal-kick restart setup | Implemented, covered by setup tests; needs play test |
+| Protected goal-kick dead-ball phase and opponent exclusion | Implemented, covered by regression tests; needs play test |
 | Match engine specification ([MATCH_ENGINE.md](MATCH_ENGINE.md)) | Implemented |
 | Player/team statistics | Planned |
 
@@ -59,12 +62,15 @@ Statuses: **Planned**, **In progress**, **Implemented** (code is in the repo), *
 |---|---|
 | Board expectations and club objectives | Planned |
 | Staff relationships and club atmosphere | Planned |
-| Animations, sound, accessibility, UI polish | In progress (sound effects added) |
+| Animations, sound, accessibility, UI polish | In progress (screen transitions, button hover feedback and card fades added) |
 | Performance profiling on the target laptop | Planned |
 | Release packaging | In progress (NSIS installer) |
 
 ## Immediate next actions
-1. Play-test the 0.20.5.1 source build and latest available Windows installer on the target laptop. Record match replay issues, crashes, visual issues and performance problems; no new installer is claimed by this source update.
+1. Rework the live match engine beyond its current event-led replay: continuous possession phases, purposeful passing lanes, pressing, defensive shape, shot selection and live score events. The current match timeline still contains pre-generated events and is not yet a full autonomous football simulation.
+2. Play-test tactical adherence, robotic learning, keeper saves, corners and goal kicks on Windows; tune the match engine from observed behaviour.
+3. Tune the minigames and overall match pacing after the next Windows play-test.
+1. Finish and verify 0.20.6: tune match movement and shooting, play-test visible corner and goal-kick restarts, review UI animations and reduced interface scale, then test the Windows build.
 2. Add a save-format version and test compatibility with existing saves before changing save data structures.
 3. Finish character creation (age, country) and difficulty modes.
 
@@ -87,4 +93,4 @@ Statuses: **Planned**, **In progress**, **Implemented** (code is in the repo), *
 - 0.20.5.1: fix pass reception so reaching a predicted pass endpoint does not transfer possession while the receiver is still away from the ball.
 
 ## Next up
-- 0.21.0: match statistics and deeper match outcomes, then play-test and tune the live simulation.
+- 0.20.6: improve match movement and shooting, add visible corner and goal-kick restarts, add subtle UI animations and reduce the overall UI scale; then test and tune the Windows build.
