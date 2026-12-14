@@ -102,8 +102,12 @@ static func select_pass(players: Array, carrier_index: int) -> Dictionary:
 		var predicted_target := receiver_position + Vector2(receiver.get("velocity", Vector2.ZERO)) * travel_time
 		predicted_target = predicted_target.clamp(Vector2(0.5, 0.5), FIELD - Vector2(0.5, 0.5))
 		var arrival_time := receiver_position.distance_to(predicted_target) / maxf(receiver_speed, 0.1)
+		# A receiver who cannot reach the projected lead point should still be
+		# considered for a pass to their current position. Rejecting every such
+		# option can leave the integrated match stuck dribbling indefinitely.
 		if arrival_time > travel_time + 1.0:
-			continue
+			predicted_target = receiver_position
+			arrival_time = 0.0
 		var forward_gain := (predicted_target.x - origin.x) * direction
 		var lane_clearance := _lane_clearance(players, team, origin, predicted_target)
 		var passing_rating := float(carrier.get("passing", 50))
