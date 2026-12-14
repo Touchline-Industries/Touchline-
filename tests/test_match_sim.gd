@@ -268,8 +268,8 @@ func test_offside_detection_works_in_both_attack_directions() -> void:
 	runner.check(home_attack.players.has(9) or home_attack.players.has(10), "home attacker beyond ball and second-last defender should be offside")
 	players[9].position = Vector2(9.0, 30.0)
 	players[10].position = Vector2(13.0, 38.0)
-	players[11 + 9].position = Vector2(25.0, 20.0)
-	players[11 + 10].position = Vector2(21.0, 44.0)
+	players[11 + 9].position = Vector2(9.0, 20.0)
+	players[11 + 10].position = Vector2(11.0, 44.0)
 	var away_attack: Dictionary = TeamBrain.detect_offside(players, Vector2(35.0, 34.0))
 	var away_flagged := false
 	for index in away_attack.players:
