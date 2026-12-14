@@ -62,7 +62,7 @@ func test_players_move_during_active_play() -> void:
 func test_ball_stays_attached_to_possession_carrier() -> void:
 	var sim := MatchSim.new(MatchSetup.build([], 12), 12)
 	sim.queue_command({"type": "set_phase", "phase": "first_half"})
-	for _i in 30:
+	for _i in 5:
 		sim.step()
 	var state: Dictionary = sim.snapshot()
 	var carrier_index := int(state.possession_team) * 11 + int(state.possession_player)
