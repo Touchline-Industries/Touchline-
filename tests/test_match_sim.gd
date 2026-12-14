@@ -189,3 +189,102 @@ func test_nearby_player_recovers_a_loose_ball() -> void:
 	var result: Dictionary = Possession.advance(players, ball, -1, -1, 0.0, 0.1)
 	runner.check(int(result.possession_team) == 0, "nearest player should recover a loose ball inside control radius")
 	runner.check(int(result.possession_player) == 9, "the closest teammate should become the carrier")
+
+
+const TeamBrain := preload("res://scripts/match/team_brain.gd")
+
+func _team_brain_players() -> Array:
+	var players: Array = []
+	for team in 2:
+		for shirt in 11:
+			var x := 12.0 + shirt * 7.0 if team == 0 else 93.0 - shirt * 7.0
+			var y := 8.0 + (shirt % 5) * 12.0
+			players.append({
+				"team": team, "shirt": shirt + 1, "position": Vector2(x, y),
+				"home_position": Vector2(x, y), "velocity": Vector2.ZERO,
+				"pace": 65, "role": "Balanced", "is_goalkeeper": shirt == 0
+			})
+	return players
+
+func test_team_brain_targets_stay_inside_field_and_keep_goalkeepers_home() -> void:
+	var players := _team_brain_players()
+	var brain: Dictionary = TeamBrain.calculate(players, {"position": Vector2(54.0, 30.0)}, 0, [])
+	runner.check(brain.targets.size() == 22, "team brain should return one target per player")
+	var all_inside := true
+	for target in brain.targets:
+		var point: Vector2 = target
+		if point.x < 0.5 or point.x > 104.5 or point.y < 0.5 or point.y > 67.5:
+			all_inside = false
+	runner.check(all_inside, "all tactical targets must stay inside the field")
+	runner.check(absf(Vector2(brain.targets[0]).x - 4.0) < 0.01, "home goalkeeper should retain a goal-side home target")
+
+func test_support_runs_create_forward_passing_options() -> void:
+	var players := _team_brain_players()
+	var ball_position := Vector2(42.0, 34.0)
+	var brain: Dictionary = TeamBrain.calculate(players, {"position": ball_position}, 0, [])
+	var advanced_support := 0
+	for index in range(1, 11):
+		if Vector2(brain.targets[index]).x > ball_position.x + 3.0:
+			advanced_support += 1
+	runner.check(advanced_support >= 2, "several teammates should offer forward support runs")
+
+func test_pressing_selects_only_nearest_defenders() -> void:
+	var players := _team_brain_players()
+	var ball_position := Vector2(50.0, 34.0)
+	var brain: Dictionary = TeamBrain.calculate(players, {"position": ball_position}, 0, [])
+	var selected: Array = brain.pressers[1]
+	runner.check(selected.size() == 2, "default press instruction should select two primary pressers")
+	var nearest_distance := INF
+	for index in range(11, 22):
+		if not bool(players[index].is_goalkeeper):
+			nearest_distance = minf(nearest_distance, Vector2(players[index].position).distance_to(ball_position))
+	var selected_nearest := true
+	for index in selected:
+		if Vector2(players[int(index)].position).distance_to(ball_position) > nearest_distance + 25.0:
+			selected_nearest = false
+	runner.check(selected_nearest, "pressers should be selected from the nearest outfield defenders")
+
+func test_marking_assigns_goal_side_targets_to_non_pressing_defenders() -> void:
+	var players := _team_brain_players()
+	var brain: Dictionary = TeamBrain.calculate(players, {"position": Vector2(50.0, 34.0)}, 0, [])
+	var assignments: Dictionary = TeamBrain._assign_marks(players, 1, brain.pressers[1], Vector2(50.0, 34.0))
+	var valid := true
+	for defender_index in assignments:
+		var opponent_index := int(assignments[defender_index])
+		var target: Vector2 = brain.targets[int(defender_index)]
+		var opponent: Vector2 = players[opponent_index].position
+		if target.distance_to(opponent) > Vector2(players[int(defender_index)].position).distance_to(opponent) + 5.0:
+			valid = false
+	runner.check(not assignments.is_empty(), "non-pressing defenders should receive marking assignments")
+	runner.check(valid, "marking targets should close space to assigned opponents")
+
+func test_offside_detection_works_in_both_attack_directions() -> void:
+	var players := _team_brain_players()
+	players[9].position = Vector2(96.0, 30.0)
+	players[10].position = Vector2(92.0, 38.0)
+	players[11 + 9].position = Vector2(80.0, 20.0)
+	players[11 + 10].position = Vector2(84.0, 44.0)
+	var home_attack: Dictionary = TeamBrain.detect_offside(players, Vector2(70.0, 34.0))
+	runner.check(home_attack.players.has(9) or home_attack.players.has(10), "home attacker beyond ball and second-last defender should be offside")
+	players[9].position = Vector2(9.0, 30.0)
+	players[10].position = Vector2(13.0, 38.0)
+	players[11 + 9].position = Vector2(25.0, 20.0)
+	players[11 + 10].position = Vector2(21.0, 44.0)
+	var away_attack: Dictionary = TeamBrain.detect_offside(players, Vector2(35.0, 34.0))
+	var away_flagged := false
+	for index in away_attack.players:
+		if int(index) >= 11:
+			away_flagged = true
+	runner.check(away_flagged, "away attacker beyond ball and second-last defender should be offside")
+
+func test_team_brain_and_simulation_are_deterministic() -> void:
+	var setup := MatchSetup.build([], 8801)
+	var first := MatchSim.new(setup, 8801)
+	var second := MatchSim.new(setup, 8801)
+	first.queue_command({"type": "set_phase", "phase": "first_half"})
+	second.queue_command({"type": "set_phase", "phase": "first_half"})
+	for _i in 250:
+		first.step()
+		second.step()
+	runner.check(first.snapshot() == second.snapshot(), "team intelligence must preserve seeded simulation determinism")
+	runner.check(first.snapshot().has("offside_lines"), "simulation snapshots should expose offside-line data")

@@ -58,8 +58,8 @@ Statuses: **Planned**, **In progress**, **Implemented** (code is in the repo), *
 | Player/team statistics | Planned |
 | Deterministic match-engine foundation | Implemented; CI passed |
 | Deterministic player movement, carrying and ball control | Implemented in Phase 2; CI passed |
-| Continuous possession, passing and interceptions | Implemented in Phase 3; CI pending |
-| Tactical team behaviour and match laws | Planned |
+| Continuous possession, passing and interceptions | Implemented in Phase 3; CI passed |
+| Tactical shapes, support runs, pressing, marking and offside detection | Implemented in Phase 4; CI pending |
 
 ## Phase 5 — Depth and polish
 | Item | Status |
@@ -71,7 +71,7 @@ Statuses: **Planned**, **In progress**, **Implemented** (code is in the repo), *
 | Release packaging | In progress (NSIS installer) |
 
 ## Immediate next actions
-1. Complete Phase 3 CI verification; continue with Phase 4 tactical team behaviour, support runs, pressing, marking and offside.
+1. Complete Phase 4 CI verification; then implement shooting, goalkeeper behaviour, tackles and fouls in Phase 5.
 2. Keep the current event-led match view in place until the new simulation can produce complete, testable matches.
 3. Revisit older 0.20.6 UI and minigame changes separately; do not merge the abandoned match-movement branch wholesale.
 
@@ -92,6 +92,10 @@ Statuses: **Planned**, **In progress**, **Implemented** (code is in the repo), *
 - 0.20.4: challenge before every match.
 - 0.20.5.0: live 2D match simulation with player movement, passing, runs, interceptions, shots and tactical instructions.
 - 0.20.5.1: fix pass reception so reaching a predicted pass endpoint does not transfer possession while the receiver is still away from the ball.
+- 0.20.5.2: deterministic match-engine foundation.
+- 0.20.5.3: player movement and ball control.
+- 0.20.5.4: possession, passing and interceptions.
+- 0.20.5.5: tactical team shapes, support runs, pressing, marking and offside-position detection.
 
 ## Next up
-- 0.20.5.4: deterministic possession, passing, interceptions and loose-ball recovery added; tactical decision-making and match presentation integration remain in development.
+- 0.20.5.5: Phase 4 tactical intelligence is implemented; automated verification is pending.

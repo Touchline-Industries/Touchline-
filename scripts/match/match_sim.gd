@@ -5,6 +5,7 @@ const MatchState := preload("res://scripts/match/match_state.gd")
 const BallModel := preload("res://scripts/match/ball.gd")
 const Movement := preload("res://scripts/match/movement.gd")
 const Possession := preload("res://scripts/match/possession.gd")
+const TeamBrain := preload("res://scripts/match/team_brain.gd")
 const STEP_SECONDS := 0.1
 const VALID_PHASES := ["kickoff", "first_half", "half_time", "second_half", "full_time"]
 
@@ -20,6 +21,7 @@ func _init(setup: Dictionary = {}, seed_value: int = 1) -> void:
 	if not prepared.has("players"):
 		prepared = MatchSetup.build(setup.get("teams", []), seed_value)
 	_state.players = prepared.get("players", []).duplicate(true)
+	_state.teams = prepared.get("teams", []).duplicate(true)
 	for player in _state.players:
 		player["home_position"] = player.get("position", Vector2(52.5, 34.0))
 	_state.ball = BallModel.create()
@@ -36,7 +38,11 @@ func step() -> Dictionary:
 	_state.tick += 1
 	_state.elapsed_seconds = float(_state.tick) * STEP_SECONDS
 	if _state.phase == "first_half" or _state.phase == "second_half":
-		var moved: Dictionary = Movement.advance(_state.players, _state.ball, _state.possession_team, _state.possession_player, STEP_SECONDS)
+		var brain: Dictionary = TeamBrain.calculate(_state.players, _state.ball, _state.possession_team, _state.teams)
+		_state.offside_team = int(brain.offside_team)
+		_state.offside_players = brain.offside_players.duplicate()
+		_state.offside_lines = brain.offside_lines.duplicate(true)
+		var moved: Dictionary = Movement.advance(_state.players, _state.ball, _state.possession_team, _state.possession_player, STEP_SECONDS, brain.targets)
 		_state.players = moved.players
 		_state.ball = moved.ball
 		var possession: Dictionary = Possession.advance(_state.players, _state.ball, _state.possession_team, _state.possession_player, _state.possession_elapsed, STEP_SECONDS)

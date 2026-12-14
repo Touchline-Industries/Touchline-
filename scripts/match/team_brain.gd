@@ -1,0 +1,177 @@
+extends RefCounted
+## Formation-aware team behaviour: support, pressing, marking and offside-line reads.
+const FIELD := Vector2(105.0, 68.0)
+const CENTER := Vector2(52.5, 34.0)
+
+static func calculate(players: Array, ball: Dictionary, possession_team: int, team_sheets: Array) -> Dictionary:
+	var ball_position: Vector2 = ball.get("position", CENTER)
+	var targets: Array = []
+	for player in players:
+		targets.append(Vector2(player.get("position", CENTER)))
+	var pressers := {0: [], 1: []}
+	var marked := {0: [], 1: []}
+	for team in 2:
+		var direction := 1.0 if team == 0 else -1.0
+		var has_ball := team == possession_team
+		var tactic := _tactics_for(team_sheets, team)
+		var width_level := clampf(float(tactic.get("width", 1)), 1.0, 3.0)
+		var line_level := clampf(float(tactic.get("line", 1)), 1.0, 3.0)
+		var press_level := clampi(int(tactic.get("press", 1)), 1, 3)
+		var width_factor := 0.78 + width_level * 0.12
+		for i in players.size():
+			var player: Dictionary = players[i]
+			if int(player.get("team", -1)) != team:
+				continue
+			var home: Vector2 = player.get("home_position", player.get("position", CENTER))
+			var target := home
+			var horizontal_shift := clampf((ball_position.x - CENTER.x) * 0.18, -8.0, 8.0)
+			var vertical_shift := clampf((ball_position.y - CENTER.y) * 0.20, -7.0, 7.0)
+			target.x += horizontal_shift
+			target.y = CENTER.y + (home.y - CENTER.y) * width_factor + vertical_shift
+			if has_ball:
+				var role := str(player.get("role", "Balanced")).to_lower()
+				var forward_push := 2.0
+				if "attack" in role or "forward" in role or "wing" in role:
+					forward_push = 6.0
+				elif "defend" in role or "back" in role:
+					forward_push = 1.0
+				else:
+					forward_push = 3.8
+				target.x += direction * (forward_push + (line_level - 2.0) * 1.5)
+			else:
+				target.x += direction * ((line_level - 2.0) * 2.0)
+			targets[i] = _inside_field(target)
+			if bool(player.get("is_goalkeeper", false)):
+				var keeper_target: Vector2 = targets[i]
+				keeper_target.x = 4.0 if team == 0 else FIELD.x - 4.0
+				keeper_target.y = lerpf(CENTER.y, ball_position.y, 0.16)
+				targets[i] = _inside_field(keeper_target)
+		if not has_ball:
+			var selected_pressers := _nearest_outfield(players, team, ball_position, 1 + press_level)
+			pressers[team] = selected_pressers
+			for rank in selected_pressers.size():
+				var index := int(selected_pressers[rank])
+				var player_position: Vector2 = players[index].get("position", CENTER)
+				var side := -1.0 if player_position.y < ball_position.y else 1.0
+				var approach_distance := 1.8 + float(rank) * 1.6
+				var press_target := ball_position - Vector2(direction * approach_distance, side * (1.2 + rank * 0.5))
+				targets[index] = _inside_field(press_target)
+			var mark_assignments := _assign_marks(players, team, selected_pressers, ball_position)
+			marked[team] = mark_assignments.keys()
+			for defender_index in mark_assignments:
+				var opponent_index := int(mark_assignments[defender_index])
+				var opponent_position: Vector2 = players[opponent_index].get("position", CENTER)
+				var goal_side := opponent_position - Vector2(direction * 2.2, 0.0)
+				var home_position: Vector2 = players[defender_index].get("home_position", CENTER)
+				var mark_target := goal_side.lerp(home_position, 0.18)
+				targets[int(defender_index)] = _inside_field(mark_target)
+		else:
+			var carrier_index := _carrier_index(players, team, possession_team, ball_position)
+			var support_indices := _nearest_supporters(players, team, carrier_index, ball_position, 3)
+			for rank in support_indices.size():
+				var index := int(support_indices[rank])
+				var player: Dictionary = players[index]
+				var home: Vector2 = player.get("home_position", CENTER)
+				var lane := -1.0 if home.y < CENTER.y else 1.0
+				var run_target := ball_position + Vector2(direction * (5.0 + rank * 3.0), lane * (4.0 + rank * 2.5))
+				if rank == 0:
+					run_target.y = lerpf(home.y, ball_position.y, 0.35)
+				targets[index] = _inside_field(run_target)
+	var offside := detect_offside(players, ball_position)
+	return {
+		"targets": targets,
+		"pressers": pressers,
+		"marked": marked,
+		"offside_team": int(offside.team),
+		"offside_players": offside.players,
+		"offside_lines": offside.lines
+	}
+
+static func detect_offside(players: Array, ball_position: Vector2) -> Dictionary:
+	var offenders: Array = []
+	var lines := {0: 0.0, 1: 0.0}
+	for attacking_team in 2:
+		var defending_team := 1 - attacking_team
+		var direction := 1.0 if attacking_team == 0 else -1.0
+		var defender_x: Array[float] = []
+		for player in players:
+			if int(player.get("team", -1)) == defending_team and not bool(player.get("is_goalkeeper", false)):
+				defender_x.append(float(Vector2(player.get("position", CENTER)).x))
+		defender_x.sort()
+		var second_last := 0.0
+		if defender_x.size() >= 2:
+			second_last = defender_x[defender_x.size() - 2] if attacking_team == 0 else defender_x[1]
+		elif defender_x.size() == 1:
+			second_last = defender_x[0]
+		else:
+			second_last = CENTER.x
+		var line := maxf(ball_position.x, second_last) if attacking_team == 0 else minf(ball_position.x, second_last)
+		lines[attacking_team] = line
+		for i in players.size():
+			var player: Dictionary = players[i]
+			if int(player.get("team", -1)) != attacking_team or bool(player.get("is_goalkeeper", false)):
+				continue
+			var x := float(Vector2(player.get("position", CENTER)).x)
+			var in_opponent_half := x > CENTER.x if attacking_team == 0 else x < CENTER.x
+			var beyond_line := x > line + 0.2 if attacking_team == 0 else x < line - 0.2
+			if in_opponent_half and beyond_line:
+				offenders.append(i)
+	return {"team": -1 if offenders.is_empty() else (0 if float(Vector2(players[int(offenders[0])].position).x) > CENTER.x else 1), "players": offenders, "lines": lines}
+
+static func _tactics_for(team_sheets: Array, team: int) -> Dictionary:
+	if team >= team_sheets.size() or not (team_sheets[team] is Dictionary):
+		return {}
+	var sheet: Dictionary = team_sheets[team]
+	var tactics: Variant = sheet.get("tactics", sheet.get("tactic", {}))
+	return tactics if tactics is Dictionary else {}
+
+static func _nearest_outfield(players: Array, team: int, point: Vector2, count: int) -> Array:
+	var candidates: Array = []
+	for i in players.size():
+		if int(players[i].get("team", -1)) == team and not bool(players[i].get("is_goalkeeper", false)):
+			candidates.append({"index": i, "distance": Vector2(players[i].get("position", CENTER)).distance_to(point)})
+	candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.distance) < float(b.distance))
+	var result: Array = []
+	for i in mini(count, candidates.size()):
+		result.append(int(candidates[i].index))
+	return result
+
+static func _nearest_supporters(players: Array, team: int, carrier_index: int, point: Vector2, count: int) -> Array:
+	var result: Array = []
+	for index in _nearest_outfield(players, team, point, 11):
+		if int(index) != carrier_index:
+			result.append(index)
+			if result.size() >= count:
+				break
+	return result
+
+static func _assign_marks(players: Array, team: int, pressers: Array, ball_position: Vector2) -> Dictionary:
+	var assignments := {}
+	var used_opponents: Array = []
+	var defenders := _nearest_outfield(players, team, ball_position, 11)
+	for defender_index in defenders:
+		if pressers.has(defender_index):
+			continue
+		var best_index := -1
+		var best_distance := INF
+		for opponent_index in players.size():
+			if int(players[opponent_index].get("team", -1)) == team or bool(players[opponent_index].get("is_goalkeeper", false)) or used_opponents.has(opponent_index):
+				continue
+			var distance := Vector2(players[defender_index].get("position", CENTER)).distance_to(Vector2(players[opponent_index].get("position", CENTER)))
+			if distance < best_distance and distance <= 22.0:
+				best_distance = distance
+				best_index = opponent_index
+		if best_index >= 0:
+			assignments[defender_index] = best_index
+			used_opponents.append(best_index)
+	return assignments
+
+static func _carrier_index(players: Array, team: int, possession_team: int, ball_position: Vector2) -> int:
+	if possession_team == team:
+		for i in players.size():
+			if int(players[i].get("team", -1)) == team and Vector2(players[i].get("position", CENTER)).distance_to(ball_position) <= 2.5:
+				return i
+	return -1
+
+static func _inside_field(position: Vector2) -> Vector2:
+	return position.clamp(Vector2(0.5, 0.5), FIELD - Vector2(0.5, 0.5))

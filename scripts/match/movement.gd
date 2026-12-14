@@ -1,9 +1,9 @@
 extends RefCounted
-## Deterministic player locomotion, formation support and close ball control.
+## Deterministic player locomotion, tactical target following and close ball control.
 const FIELD := Vector2(105.0, 68.0)
 const CENTER := Vector2(52.5, 34.0)
 
-static func advance(players: Array, ball: Dictionary, possession_team: int, possession_player: int, delta: float) -> Dictionary:
+static func advance(players: Array, ball: Dictionary, possession_team: int, possession_player: int, delta: float, tactical_targets: Array = []) -> Dictionary:
 	var next_players: Array = players.duplicate(true)
 	var ball_state: Dictionary = ball.duplicate(true)
 	var carrier_index := possession_team * 11 + possession_player
@@ -16,7 +16,7 @@ static func advance(players: Array, ball: Dictionary, possession_team: int, poss
 		var velocity: Vector2 = player.get("velocity", Vector2.ZERO)
 		var team := int(player.get("team", 0))
 		var direction := 1.0 if team == 0 else -1.0
-		var target := _support_target(player, ball_position, direction, i == carrier_index)
+		var target: Vector2 = tactical_targets[i] if i < tactical_targets.size() and tactical_targets[i] is Vector2 else _support_target(player, ball_position, direction, i == carrier_index)
 		var pace := float(player.get("pace", 50))
 		var max_speed := lerpf(3.2, 7.0, pace / 99.0)
 		if i == carrier_index:
