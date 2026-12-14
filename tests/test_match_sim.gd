@@ -171,3 +171,21 @@ func test_same_seed_pass_sequences_are_reproducible() -> void:
 		first.step()
 		second.step()
 	runner.check(first.snapshot() == second.snapshot(), "possession and pass sequences must remain deterministic")
+
+func test_active_match_automatically_attempts_a_pass() -> void:
+	var sim := MatchSim.new(MatchSetup.build([], 5150), 5150)
+	sim.queue_command({"type": "set_phase", "phase": "first_half"})
+	var observed_pass := false
+	for _i in 1200:
+		var state: Dictionary = sim.step()
+		if state.ball.has("pass"):
+			observed_pass = true
+			break
+	runner.check(observed_pass, "a player should attempt a pass after sustained possession when a teammate is available")
+
+func test_nearby_player_recovers_a_loose_ball() -> void:
+	var players := _passing_test_players()
+	var ball := {"position": Vector2(28.0, 10.0), "velocity": Vector2.ZERO, "in_play": true}
+	var result: Dictionary = Possession.advance(players, ball, -1, -1, 0.0, 0.1)
+	runner.check(int(result.possession_team) == 0, "nearest player should recover a loose ball inside control radius")
+	runner.check(int(result.possession_player) == 9, "the closest teammate should become the carrier")

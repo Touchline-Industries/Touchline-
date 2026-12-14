@@ -56,10 +56,10 @@ This phase does not yet implement tactical team shapes, shooting, tackling or se
 
 1. **Possession:** passing lanes, receiver arrival times, interceptions, loose balls and turnovers.
 3. **Team intelligence:** formations in and out of possession, support runs, pressing, marking, offside and tactical instructions.
-4. **Finishing and defending:** shot selection, goalkeeper positioning/saves, rebounds, tackles, fouls and cards.
-5. **Match laws and endurance:** throw-ins, corners, goal kicks, free kicks, penalties, fatigue, composure and substitutions.
-6. **Calibration:** tactical sensitivity, attribute influence, match balance and performance profiling.
-7. **Presentation and career integration:** snapshots to the match viewer, key moments, commentary, live tactical changes and replacing pre-generated score events.
+5. **Finishing and defending:** shot selection, goalkeeper positioning/saves, rebounds, tackles, fouls and cards.
+6. **Match laws and endurance:** throw-ins, corners, goal kicks, free kicks, penalties, fatigue, composure and substitutions.
+7. **Calibration:** tactical sensitivity, attribute influence, match balance and performance profiling.
+8. **Presentation and career integration:** snapshots to the match viewer, key moments, commentary, live tactical changes and replacing pre-generated score events.
 
 ## Legacy match presentation
 
