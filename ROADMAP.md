@@ -95,4 +95,4 @@ Statuses: **Planned**, **In progress**, **Implemented** (code is in the repo), *
 - 0.20.5.1: fix pass reception so reaching a predicted pass endpoint does not transfer possession while the receiver is still away from the ball.
 
 ## Next up
-- 0.21.0: build the autonomous match engine in verified phases, beginning with the deterministic simulation foundation.
+- 0.20.5.2: build the autonomous match engine in verified phases, beginning with the deterministic simulation foundation.
