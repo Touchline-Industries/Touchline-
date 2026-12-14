@@ -172,16 +172,29 @@ func test_same_seed_pass_sequences_are_reproducible() -> void:
 		second.step()
 	runner.check(first.snapshot() == second.snapshot(), "possession and pass sequences must remain deterministic")
 
-func test_active_match_automatically_attempts_a_pass() -> void:
-	var sim := MatchSim.new(MatchSetup.build([], 5150), 5150)
-	sim.queue_command({"type": "set_phase", "phase": "first_half"})
-	var observed_pass := false
-	for _i in 1200:
-		var state: Dictionary = sim.step()
-		if state.ball.has("pass"):
-			observed_pass = true
-			break
-	runner.check(observed_pass, "a player should attempt a pass after sustained possession when a teammate is available")
+func test_sustained_possession_uses_a_genuinely_viable_pass() -> void:
+	var players := _passing_test_players()
+	players[9].position = Vector2(28.0, 10.0)
+	players[10].position = Vector2(42.0, 10.0)
+	for index in range(11, 22):
+		players[index].position = Vector2(85.0 + float(index % 3), 55.0)
+	var ball := {"position": Vector2(28.0, 10.0), "velocity": Vector2.ZERO, "in_play": true}
+	var result: Dictionary = Possession.advance(players, ball, 0, 9, 5.4, 0.1)
+	runner.check(result.ball.has("pass"), "sustained possession should trigger a pass when a teammate is reachable and the lane is clear")
+	if result.ball.has("pass"):
+		runner.check(int(result.ball.pass.receiver_index) == 10, "the viable nearby teammate should receive the pass")
+
+func test_carrier_keeps_dribbling_when_no_viable_pass_exists() -> void:
+	var players := _passing_test_players()
+	players[9].position = Vector2(28.0, 10.0)
+	for index in range(1, 11):
+		players[index].position = Vector2(75.0 + float(index % 3), 10.0 + float(index))
+	for index in range(11, 22):
+		players[index].position = Vector2(85.0 + float(index % 3), 55.0)
+	var ball := {"position": Vector2(28.0, 10.0), "velocity": Vector2.ZERO, "in_play": true}
+	var result: Dictionary = Possession.advance(players, ball, 0, 9, 5.4, 0.1)
+	runner.check(not result.ball.has("pass"), "the carrier should retain possession rather than force a pass when no teammate is reachable")
+	runner.check(int(result.possession_team) == 0 and int(result.possession_player) == 9, "the carrier should keep the ball and continue dribbling")
 
 func test_nearby_player_recovers_a_loose_ball() -> void:
 	var players := _passing_test_players()
