@@ -43,7 +43,9 @@ static func advance(players: Array, ball: Dictionary, team: int, shirt: int, ela
 	var tackler_index := _nearest_opponent(players, team, p)
 	if tackler_index >= 0:
 		var tackler: Dictionary = players[tackler_index]
-		if Vector2(tackler.position).distance_to(p) <= 1.35 and rng.randf() < clampf(float(tackler.get("defending", 50)) / 180.0, 0.08, 0.48):
+		var tackle_distance := Vector2(tackler.position).distance_to(p)
+		# Do not consume RNG for defenders who are nowhere near a legal challenge.
+		if tackle_distance <= 1.35 and rng.randf() < clampf(float(tackler.get("defending", 50)) / 180.0, 0.08, 0.48):
 			b.erase("pass")
 			b["position"] = p.lerp(Vector2(tackler.position), 0.5)
 			b["velocity"] = (Vector2(tackler.position) - p).normalized() * 1.8
