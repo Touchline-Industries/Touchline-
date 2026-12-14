@@ -98,3 +98,76 @@ func test_same_seed_active_movement_is_reproducible() -> void:
 		first.step()
 		second.step()
 	runner.check(first.snapshot() == second.snapshot(), "active movement must remain deterministic for equal seeds")
+
+const Possession := preload("res://scripts/match/possession.gd")
+
+func _passing_test_players() -> Array:
+	var players: Array = []
+	for team in 2:
+		for shirt in 11:
+			var position := Vector2(10.0 + shirt * 2.0, 10.0) if team == 0 else Vector2(75.0 + shirt * 0.5, 55.0)
+			players.append({
+				"team": team, "shirt": shirt + 1, "position": position,
+				"velocity": Vector2.ZERO, "pace": 70, "passing": 80,
+				"defending": 65, "is_goalkeeper": shirt == 0
+			})
+	return players
+
+func test_pass_selection_prefers_a_teammate_and_records_arrival_data() -> void:
+	var players := _passing_test_players()
+	var choice: Dictionary = Possession.select_pass(players, 9)
+	runner.check(not choice.is_empty(), "a viable teammate should be selected for a pass")
+	runner.check(int(players[choice.receiver_index].team) == int(players[9].team), "pass receiver must be a teammate")
+	runner.check(float(choice.duration) > 0.0, "pass must have a positive flight duration")
+	runner.check(float(choice.lane_clearance) > 0.0, "pass should report defensive lane clearance")
+
+func test_pass_flight_moves_the_ball_and_can_be_intercepted() -> void:
+	var players := _passing_test_players()
+	var flight := {
+		"team": 0, "passer_index": 9, "receiver_index": 10, "receiver_shirt": 11,
+		"start": Vector2(10.0, 10.0), "target": Vector2(30.0, 10.0),
+		"elapsed": 0.0, "duration": 1.0, "arrival_time": 0.0, "lane_clearance": 0.0
+	}
+	players[11]["position"] = Vector2(20.0, 10.0)
+	var ball := {"position": Vector2(10.0, 10.0), "velocity": Vector2.ZERO, "in_play": true, "pass": flight}
+	var result: Dictionary = Possession.advance(players, ball, -1, -1, 0.0, 0.5)
+	runner.check(int(result.possession_team) == 1, "defender on the passing lane should intercept the ball")
+	runner.check(not result.ball.has("pass"), "intercepted pass must leave flight state")
+	runner.check(Vector2(result.ball.position).distance_to(Vector2(20.0, 10.0)) < 0.001, "interception should put the ball at the defender")
+
+func test_pass_reaches_receiver_when_inside_control_radius() -> void:
+	var players := _passing_test_players()
+	players[10]["position"] = Vector2(30.0, 10.0)
+	var flight := {
+		"team": 0, "passer_index": 9, "receiver_index": 10, "receiver_shirt": 11,
+		"start": Vector2(10.0, 10.0), "target": Vector2(30.0, 10.0),
+		"elapsed": 0.9, "duration": 1.0, "arrival_time": 0.0, "lane_clearance": 0.0
+	}
+	var ball := {"position": Vector2(28.0, 10.0), "velocity": Vector2(19.0, 0.0), "in_play": true, "pass": flight}
+	var result: Dictionary = Possession.advance(players, ball, -1, -1, 0.0, 0.1)
+	runner.check(int(result.possession_team) == 0, "receiver inside control radius should take possession")
+	runner.check(int(result.possession_player) == 10, "the intended receiver should control the completed pass")
+
+func test_pass_does_not_give_distant_receiver_possession() -> void:
+	var players := _passing_test_players()
+	players[10]["position"] = Vector2(50.0, 10.0)
+	var flight := {
+		"team": 0, "passer_index": 9, "receiver_index": 10, "receiver_shirt": 11,
+		"start": Vector2(10.0, 10.0), "target": Vector2(30.0, 10.0),
+		"elapsed": 0.9, "duration": 1.0, "arrival_time": 0.0, "lane_clearance": 0.0
+	}
+	var ball := {"position": Vector2(28.0, 10.0), "velocity": Vector2(19.0, 0.0), "in_play": true, "pass": flight}
+	var result: Dictionary = Possession.advance(players, ball, -1, -1, 0.0, 0.1)
+	runner.check(int(result.possession_team) == -1, "distant receiver must not receive a completed pass")
+	runner.check(not result.ball.has("pass"), "missed pass should become a loose ball")
+
+func test_same_seed_pass_sequences_are_reproducible() -> void:
+	var setup := MatchSetup.build([], 909)
+	var first := MatchSim.new(setup, 909)
+	var second := MatchSim.new(setup, 909)
+	first.queue_command({"type": "set_phase", "phase": "first_half"})
+	second.queue_command({"type": "set_phase", "phase": "first_half"})
+	for _i in 800:
+		first.step()
+		second.step()
+	runner.check(first.snapshot() == second.snapshot(), "possession and pass sequences must remain deterministic")

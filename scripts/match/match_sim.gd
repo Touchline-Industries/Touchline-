@@ -4,6 +4,7 @@ const MatchSetup := preload("res://scripts/match/match_setup.gd")
 const MatchState := preload("res://scripts/match/match_state.gd")
 const BallModel := preload("res://scripts/match/ball.gd")
 const Movement := preload("res://scripts/match/movement.gd")
+const Possession := preload("res://scripts/match/possession.gd")
 const STEP_SECONDS := 0.1
 const VALID_PHASES := ["kickoff", "first_half", "half_time", "second_half", "full_time"]
 
@@ -24,17 +25,25 @@ func _init(setup: Dictionary = {}, seed_value: int = 1) -> void:
 	_state.ball = BallModel.create()
 	_state.possession_team = 0
 	_state.possession_player = 9
+	_state.possession_elapsed = 0.0
 
 func step() -> Dictionary:
 	if _completed:
 		return snapshot()
 	_apply_commands()
+	if _completed:
+		return snapshot()
 	_state.tick += 1
 	_state.elapsed_seconds = float(_state.tick) * STEP_SECONDS
 	if _state.phase == "first_half" or _state.phase == "second_half":
 		var moved: Dictionary = Movement.advance(_state.players, _state.ball, _state.possession_team, _state.possession_player, STEP_SECONDS)
 		_state.players = moved.players
 		_state.ball = moved.ball
+		var possession: Dictionary = Possession.advance(_state.players, _state.ball, _state.possession_team, _state.possession_player, _state.possession_elapsed, STEP_SECONDS)
+		_state.ball = possession.ball
+		_state.possession_team = int(possession.possession_team)
+		_state.possession_player = int(possession.possession_player)
+		_state.possession_elapsed = float(possession.possession_elapsed)
 	return snapshot()
 
 func queue_command(command: Dictionary) -> bool:

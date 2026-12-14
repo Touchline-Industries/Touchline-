@@ -8,6 +8,7 @@ var players: Array = []
 var ball: Dictionary = {}
 var possession_team: int = 0
 var possession_player: int = 9
+var possession_elapsed: float = 0.0
 var pending_commands: Array = []
 
 func snapshot() -> Dictionary:
@@ -19,5 +20,6 @@ func snapshot() -> Dictionary:
 		"players": players.duplicate(true),
 		"ball": ball.duplicate(true),
 		"possession_team": possession_team,
-		"possession_player": possession_player
+		"possession_player": possession_player,
+		"possession_elapsed": possession_elapsed
 	}

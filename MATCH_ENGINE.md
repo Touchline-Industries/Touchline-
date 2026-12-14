@@ -2,7 +2,7 @@
 
 ## Rebuild status
 
-The new engine is being introduced alongside the existing event-led match presentation. Phases 1–2 establish a deterministic simulation core with player locomotion and close ball control; it does not yet replace the current match shown to players.
+The new engine is being introduced alongside the existing event-led match presentation. Phases 1–3 establish a deterministic simulation core with player locomotion, close ball control, possession, passing and interceptions; it does not yet replace the current match shown to players.
 
 ## Simulation contract
 
@@ -38,6 +38,19 @@ Implemented in `scripts/match/movement.gd`:
 - Movement runs only during first-half and second-half play; stoppages leave the simulation frozen.
 
 This phase intentionally does not add passing, tackles, possession changes or shooting.
+
+## Phase 3 — Possession and passing
+
+Implemented in `scripts/match/possession.gd`:
+
+- Pressure-aware passing decisions after sustained possession or close defensive pressure.
+- Teammate selection using forward progress, distance, passer passing rating, defensive lane clearance and receiver arrival-time estimates.
+- Ball flight represented as a timed trajectory with predicted receiver position.
+- Opponents can intercept by occupying the flight lane; completed passes require the receiver to be within the control radius.
+- Incomplete passes become loose balls and nearby players can recover them.
+- Possession and pass flight are deterministic and run on the fixed simulation tick.
+
+This phase does not yet implement tactical team shapes, shooting, tackling or set pieces.
 
 ## Next phases
 

@@ -3,6 +3,8 @@
 Newest first. Each pull request that changes the game adds a line under Unreleased (Added, Changed, Fixed or Removed). Version rules: [VERSIONING.md](VERSIONING.md).
 
 ## Unreleased
+- Added: Phase 3 possession model with pressure-aware pass selection, receiver arrival-time estimates, moving pass trajectories, interception lanes and loose-ball recovery.
+- Added: regression tests for pass selection, completed and missed receptions, interceptions and deterministic possession sequences.
 - Added: Phase 2 deterministic player locomotion, ball-carrier dribbling, formation-relative support positioning, free-ball friction and field-boundary handling.
 - Added: headless regression tests for active movement, ball attachment, speed limits, field bounds and seeded movement determinism.
 - Added: Phase 1 match-engine foundation with normalized 22-player setups, player profiles, isolated ball/state models, seeded simulation instances, fixed 100 ms ticks and validated phase commands.
