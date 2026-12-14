@@ -44,3 +44,57 @@ func test_full_time_stops_advancing() -> void:
 	var later_state := sim.step()
 	runner.check(final_state.tick == later_state.tick, "full-time simulation must not advance further")
 	runner.check(bool(sim.result().completed), "full-time result should be marked completed")
+
+func test_players_move_during_active_play() -> void:
+	var sim := MatchSim.new(MatchSetup.build([], 11), 11)
+	sim.queue_command({"type": "set_phase", "phase": "first_half"})
+	var before: Dictionary = sim.snapshot()
+	for _i in 20:
+		sim.step()
+	var after: Dictionary = sim.snapshot()
+	var moved := false
+	for i in after.players.size():
+		if Vector2(before.players[i].position).distance_to(Vector2(after.players[i].position)) > 0.01:
+			moved = true
+			break
+	runner.check(moved, "players should move during active play")
+
+func test_ball_stays_attached_to_possession_carrier() -> void:
+	var sim := MatchSim.new(MatchSetup.build([], 12), 12)
+	sim.queue_command({"type": "set_phase", "phase": "first_half"})
+	for _i in 30:
+		sim.step()
+	var state: Dictionary = sim.snapshot()
+	var carrier_index := int(state.possession_team) * 11 + int(state.possession_player)
+	var carrier: Dictionary = state.players[carrier_index]
+	var expected: Vector2 = carrier.position + Vector2(0.75, 0.0)
+	runner.check(Vector2(state.ball.position).distance_to(expected) < 0.001, "ball should remain at the carrier's dribbling offset")
+
+func test_movement_respects_field_boundaries_and_speed() -> void:
+	var sim := MatchSim.new(MatchSetup.build([], 13), 13)
+	sim.queue_command({"type": "set_phase", "phase": "second_half"})
+	for _i in 1000:
+		sim.step()
+	var state: Dictionary = sim.snapshot()
+	var all_inside := true
+	var all_speed_limited := true
+	for player in state.players:
+		var position: Vector2 = player.position
+		var velocity: Vector2 = player.velocity
+		if position.x < 0.5 or position.x > 104.5 or position.y < 0.5 or position.y > 67.5:
+			all_inside = false
+		if velocity.length() > 7.01:
+			all_speed_limited = false
+	runner.check(all_inside, "players must remain inside the playable field")
+	runner.check(all_speed_limited, "player velocity must respect the pace-based speed cap")
+
+func test_same_seed_active_movement_is_reproducible() -> void:
+	var setup := MatchSetup.build([], 77)
+	var first := MatchSim.new(setup, 77)
+	var second := MatchSim.new(setup, 77)
+	first.queue_command({"type": "set_phase", "phase": "first_half"})
+	second.queue_command({"type": "set_phase", "phase": "first_half"})
+	for _i in 150:
+		first.step()
+		second.step()
+	runner.check(first.snapshot() == second.snapshot(), "active movement must remain deterministic for equal seeds")

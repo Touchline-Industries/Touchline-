@@ -56,8 +56,8 @@ Statuses: **Planned**, **In progress**, **Implemented** (code is in the repo), *
 | Protected goal-kick dead-ball phase and opponent exclusion | Implemented, covered by regression tests; needs play test |
 | Match engine specification ([MATCH_ENGINE.md](MATCH_ENGINE.md)) | Implemented |
 | Player/team statistics | Planned |
-| Deterministic match-engine foundation | Implemented in Phase 1; CI verification pending |
-| Autonomous player movement and ball control | Planned |
+| Deterministic match-engine foundation | Implemented; CI passed |
+| Deterministic player movement, carrying and ball control | Implemented in Phase 2; CI pending |
 | Continuous possession, passing and interceptions | Planned |
 | Tactical team behaviour and match laws | Planned |
 
@@ -71,10 +71,9 @@ Statuses: **Planned**, **In progress**, **Implemented** (code is in the repo), *
 | Release packaging | In progress (NSIS installer) |
 
 ## Immediate next actions
-1. Complete Phase 1 CI verification and publish a Windows preview build of the isolated engine foundation.
-2. Implement Phase 2 movement and ball control as a separate pull request.
-3. Keep the current event-led match view in place until the new simulation can produce complete, testable matches.
-4. Revisit the older 0.20.6 UI and minigame changes separately; do not merge the abandoned match-movement branch wholesale.
+1. Complete Phase 2 CI verification; continue with Phase 3 possession, passing lanes, receiver arrival times and interceptions.
+2. Keep the current event-led match view in place until the new simulation can produce complete, testable matches.
+3. Revisit older 0.20.6 UI and minigame changes separately; do not merge the abandoned match-movement branch wholesale.
 
 ## Version history
 - Prototype: engine moved from Unreal to Godot; first office, laptop and job board.
@@ -95,4 +94,4 @@ Statuses: **Planned**, **In progress**, **Implemented** (code is in the repo), *
 - 0.20.5.1: fix pass reception so reaching a predicted pass endpoint does not transfer possession while the receiver is still away from the ball.
 
 ## Next up
-- 0.20.5.2: build the autonomous match engine in verified phases, beginning with the deterministic simulation foundation.
+- 0.20.5.3: deterministic match-engine foundation and player movement/ball-control layers; autonomous possession and tactical decisions are still in development.

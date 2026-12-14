@@ -71,16 +71,16 @@ jobs:
           } finally {
             Pop-Location
           }
-          if (-not (Test-Path "build/Touchline-Setup-0.20.5.2.exe")) {
-            throw "NSIS did not produce build/Touchline-Setup-0.20.5.2.exe"
+          if (-not (Test-Path "build/Touchline-Setup-0.20.5.3.exe")) {
+            throw "NSIS did not produce build/Touchline-Setup-0.20.5.3.exe"
           }
 
       - name: Upload Windows installer and portable executable
         uses: actions/upload-artifact@v4
         with:
-          name: Touchline-Windows-0.20.5.2
+          name: Touchline-Windows-0.20.5.3
           path: |
-            build/Touchline-Setup-0.20.5.2.exe
+            build/Touchline-Setup-0.20.5.3.exe
             build/Touchline.exe
           if-no-files-found: error
           retention-days: 14

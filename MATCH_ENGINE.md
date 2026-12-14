@@ -2,7 +2,7 @@
 
 ## Rebuild status
 
-The new engine is being introduced alongside the existing event-led match presentation. Phase 1 establishes the deterministic simulation core; it does not yet replace the current match shown to players.
+The new engine is being introduced alongside the existing event-led match presentation. Phases 1–2 establish a deterministic simulation core with player locomotion and close ball control; it does not yet replace the current match shown to players.
 
 ## Simulation contract
 
@@ -26,10 +26,22 @@ Implemented in `scripts/match/`:
 
 Phase 1 deliberately contains no autonomous football decisions yet. The existing match view remains unchanged while the engine is built and tested in layers.
 
+## Phase 2 — Movement and ball control
+
+Implemented in `scripts/match/movement.gd`:
+
+- Pace-derived speed caps and acceleration-limited movement on a 105 × 68 metre pitch.
+- Formation-relative support positioning that shifts with the ball's location.
+- Goalkeeper home positioning with a limited lateral response to the ball.
+- Ball-carrier dribbling with a stable close-control offset and movement-linked ball velocity.
+- Free-ball linear movement with deterministic rolling friction and out-of-field detection.
+- Movement runs only during first-half and second-half play; stoppages leave the simulation frozen.
+
+This phase intentionally does not add passing, tackles, possession changes or shooting.
+
 ## Next phases
 
-1. **Movement and ball control:** acceleration, player movement, ball attachment, carrying and deterministic spatial queries.
-2. **Possession:** passing lanes, receiver arrival times, interceptions, loose balls and turnovers.
+1. **Possession:** passing lanes, receiver arrival times, interceptions, loose balls and turnovers.
 3. **Team intelligence:** formations in and out of possession, support runs, pressing, marking, offside and tactical instructions.
 4. **Finishing and defending:** shot selection, goalkeeper positioning/saves, rebounds, tackles, fouls and cards.
 5. **Match laws and endurance:** throw-ins, corners, goal kicks, free kicks, penalties, fatigue, composure and substitutions.
