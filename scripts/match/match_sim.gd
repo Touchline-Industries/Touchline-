@@ -1,14 +1,13 @@
 extends RefCounted
-## Deterministic, renderer-independent match simulation foundation.
 const MatchSetup := preload("res://scripts/match/match_setup.gd")
 const MatchState := preload("res://scripts/match/match_state.gd")
 const BallModel := preload("res://scripts/match/ball.gd")
 const Movement := preload("res://scripts/match/movement.gd")
 const Possession := preload("res://scripts/match/possession.gd")
 const TeamBrain := preload("res://scripts/match/team_brain.gd")
+const Finishing := preload("res://scripts/match/finishing.gd")
 const STEP_SECONDS := 0.1
 const VALID_PHASES := ["kickoff", "first_half", "half_time", "second_half", "full_time"]
-
 var _rng := RandomNumberGenerator.new()
 var _state: MatchState
 var _completed := false
@@ -25,9 +24,6 @@ func _init(setup: Dictionary = {}, seed_value: int = 1) -> void:
 	for player in _state.players:
 		player["home_position"] = player.get("position", Vector2(52.5, 34.0))
 	_state.ball = BallModel.create()
-	_state.possession_team = 0
-	_state.possession_player = 9
-	_state.possession_elapsed = 0.0
 
 func step() -> Dictionary:
 	if _completed:
@@ -50,12 +46,18 @@ func step() -> Dictionary:
 		_state.possession_team = int(possession.possession_team)
 		_state.possession_player = int(possession.possession_player)
 		_state.possession_elapsed = float(possession.possession_elapsed)
+		var action: Dictionary = Finishing.advance(_state.players, _state.ball, _state.possession_team, _state.possession_player, _state.possession_elapsed, _rng)
+		_state.ball = action.ball
+		_state.possession_team = int(action.possession_team)
+		_state.possession_player = int(action.possession_player)
+		_state.possession_elapsed = float(action.possession_elapsed)
+		_state.last_event = str(action.event)
+		for scoring_team in action.goals:
+			_state.goals[int(scoring_team)] = int(_state.goals.get(int(scoring_team), 0)) + int(action.goals[scoring_team])
 	return snapshot()
 
 func queue_command(command: Dictionary) -> bool:
-	if str(command.get("type", "")) != "set_phase":
-		return false
-	if str(command.get("phase", "")) not in VALID_PHASES:
+	if str(command.get("type", "")) != "set_phase" or str(command.get("phase", "")) not in VALID_PHASES:
 		return false
 	_state.pending_commands.append(command.duplicate(true))
 	return true
@@ -71,4 +73,4 @@ func snapshot() -> Dictionary:
 	return _state.snapshot()
 
 func result() -> Dictionary:
-	return {"completed": _completed, "phase": _state.phase, "elapsed_seconds": _state.elapsed_seconds, "home_goals": 0, "away_goals": 0}
+	return {"completed": _completed, "phase": _state.phase, "elapsed_seconds": _state.elapsed_seconds, "home_goals": int(_state.goals.get(0, 0)), "away_goals": int(_state.goals.get(1, 0))}

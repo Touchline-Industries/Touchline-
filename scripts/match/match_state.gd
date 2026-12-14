@@ -1,5 +1,4 @@
 extends RefCounted
-## Mutable match state kept separate from the renderer.
 var seed_value: int = 1
 var tick: int = 0
 var elapsed_seconds: float = 0.0
@@ -13,20 +12,9 @@ var possession_elapsed: float = 0.0
 var offside_team: int = -1
 var offside_players: Array = []
 var offside_lines: Dictionary = {0: 0.0, 1: 0.0}
+var goals: Dictionary = {0: 0, 1: 0}
+var last_event: String = ""
 var pending_commands: Array = []
 
 func snapshot() -> Dictionary:
-	return {
-		"seed": seed_value,
-		"tick": tick,
-		"elapsed_seconds": elapsed_seconds,
-		"phase": phase,
-		"players": players.duplicate(true),
-		"ball": ball.duplicate(true),
-		"possession_team": possession_team,
-		"possession_player": possession_player,
-		"possession_elapsed": possession_elapsed,
-		"offside_team": offside_team,
-		"offside_players": offside_players.duplicate(),
-		"offside_lines": offside_lines.duplicate(true)
-	}
+	return {"seed": seed_value, "tick": tick, "elapsed_seconds": elapsed_seconds, "phase": phase, "players": players.duplicate(true), "ball": ball.duplicate(true), "possession_team": possession_team, "possession_player": possession_player, "possession_elapsed": possession_elapsed, "offside_team": offside_team, "offside_players": offside_players.duplicate(), "offside_lines": offside_lines.duplicate(true), "goals": goals.duplicate(true), "last_event": last_event}

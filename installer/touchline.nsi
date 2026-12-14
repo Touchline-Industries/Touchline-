@@ -1,7 +1,6 @@
 Unicode true
 !include "MUI2.nsh"
-; Keep in step with the VERSION file (checked by tools/ci/check_version.py).
-!define VERSION "0.20.5.5"
+!define VERSION "0.20.5.6"
 Name "Touchline"
 OutFile "..\build\Touchline-Setup-${VERSION}.exe"
 InstallDir "$LOCALAPPDATA\Programs\Touchline"

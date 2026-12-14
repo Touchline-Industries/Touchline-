@@ -22,7 +22,6 @@ jobs:
         uses: actions/checkout@v4
         with:
           lfs: true
-
       - name: Download Godot
         shell: pwsh
         run: |
@@ -30,9 +29,8 @@ jobs:
           Invoke-WebRequest -Uri $url -OutFile "$env:RUNNER_TEMP\godot.zip"
           Expand-Archive -Path "$env:RUNNER_TEMP\godot.zip" -DestinationPath "$env:RUNNER_TEMP\godot"
           $godot = Get-ChildItem "$env:RUNNER_TEMP\godot" -Filter "*.exe" | Select-Object -First 1
-          if (-not $godot) { throw "Godot executable was not found in the downloaded archive." }
+          if (-not $godot) { throw "Godot executable was not found." }
           "GODOT_EXE=$($godot.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append
-
       - name: Install Godot export templates
         shell: pwsh
         run: |
@@ -42,45 +40,33 @@ jobs:
           New-Item -ItemType Directory -Force -Path $templateRoot | Out-Null
           Expand-Archive -Path "$env:RUNNER_TEMP\templates.tpz" -DestinationPath "$env:RUNNER_TEMP\templates"
           Copy-Item "$env:RUNNER_TEMP\templates\templates\*" $templateRoot -Recurse -Force
-
       - name: Import project resources
         shell: pwsh
         run: '& "$env:GODOT_EXE" --headless --editor --path . --import --quit'
-
       - name: Export Windows game
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path build | Out-Null
           & "$env:GODOT_EXE" --headless --path . --export-release "Windows" "build/Touchline.exe"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          if (-not (Test-Path "build/Touchline.exe")) { throw "Godot did not produce build/Touchline.exe" }
-
+          if (-not (Test-Path "build/Touchline.exe")) { throw "Export failed." }
       - name: Install NSIS
         shell: pwsh
         run: choco install nsis --yes --no-progress
-
       - name: Build installer
         shell: pwsh
         run: |
           $makensis = "C:\Program Files (x86)\NSIS\makensis.exe"
-          if (-not (Test-Path $makensis)) { throw "NSIS compiler not found at $makensis" }
+          if (-not (Test-Path $makensis)) { throw "NSIS compiler not found." }
           Push-Location installer
-          try {
-            & $makensis touchline.nsi
-            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          } finally {
-            Pop-Location
-          }
-          if (-not (Test-Path "build/Touchline-Setup-0.20.5.5.exe")) {
-            throw "NSIS did not produce build/Touchline-Setup-0.20.5.5.exe"
-          }
-
+          try { & $makensis touchline.nsi; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE } } finally { Pop-Location }
+          if (-not (Test-Path "build/Touchline-Setup-0.20.5.6.exe")) { throw "Installer missing." }
       - name: Upload Windows installer and portable executable
         uses: actions/upload-artifact@v4
         with:
-          name: Touchline-Windows-0.20.5.5
+          name: Touchline-Windows-0.20.5.6
           path: |
-            build/Touchline-Setup-0.20.5.5.exe
+            build/Touchline-Setup-0.20.5.6.exe
             build/Touchline.exe
           if-no-files-found: error
           retention-days: 14
