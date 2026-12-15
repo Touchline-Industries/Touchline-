@@ -154,20 +154,21 @@ func _tick_once(fast := false) -> void:
 	if event in ["goal", "save", "miss"] and previous_team in [0, 1] and event != _last_event:
 		_shots[previous_team] += 1
 	if not event.is_empty() and event != _last_event:
-		_comment_event(event, snapshot, previous_team)
+		_comment_event(event, snapshot, previous_team, not fast)
 	_last_event = event
 	if not fast:
 		pitch.set_snapshot(snapshot)
 		_show()
 
-func _comment_event(event: String, snapshot: Dictionary, previous_team: int) -> void:
+func _comment_event(event: String, snapshot: Dictionary, previous_team: int, play_sound := true) -> void:
 	var team := previous_team if previous_team in [0, 1] else int(snapshot.get("restart_team", 0))
 	var name: String = str(live.get("home", "Home")) if team == 0 else str(live.get("away", "Away"))
 	var clock_minute := mini(90, int(float(_play_ticks) / 600.0))
 	match event:
 		"goal":
 			feed.append_text("[color=#5ef2d6]%d' GOAL! %s score![/color]\n" % [clock_minute, name])
-			sound.emit("goal")
+			if play_sound:
+				sound.emit("goal")
 		"save":
 			feed.append_text("%d' A good save keeps %s out.\n" % [clock_minute, name])
 		"miss":
@@ -217,3 +218,5 @@ func _process(delta: float) -> void:
 		_tick_once()
 		_accumulator -= 1.0
 		steps += 1
+		if _half_time_wait >= 0.0:
+			break
