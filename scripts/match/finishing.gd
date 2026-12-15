@@ -40,7 +40,7 @@ static func advance(players: Array, ball: Dictionary, team: int, shirt: int, ela
 		b["shot_decision_cooldown"] = 2.0
 		if rng.randf() < Calibration.shot_decision_chance(carrier):
 			var keeper: Dictionary = players[11 if team == 0 else 0]
-		var kp: Vector2 = keeper.get("position", Vector2(goal_x - direction * 3.0, GOAL_Y))
+			var kp: Vector2 = keeper.get("position", Vector2(goal_x - direction * 3.0, GOAL_Y))
 			var angle_quality := clampf(1.0 - absf(p.y - GOAL_Y) / 42.0, 0.35, 1.0)
 			var distance_quality := clampf(1.0 - distance / 38.0, 0.2, 0.95)
 			var composure_factor := clampf(0.85 + Endurance.effective_rating(carrier, "composure") * 0.003, 0.85, 1.15)
