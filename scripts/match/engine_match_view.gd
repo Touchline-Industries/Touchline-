@@ -22,6 +22,8 @@ var _user_team := 0
 var _tempo := 1
 var _passing := 1
 var _press := 1
+var _width := 1
+var _line := 1
 var score := Label.new()
 var clock := ProgressBar.new()
 var feed := RichTextLabel.new()
@@ -46,6 +48,8 @@ func _ready() -> void:
 	_tempo = clampi(int(tactic.get("tempo", 1)), 1, 3)
 	_passing = clampi(int(tactic.get("passing", 1)), 1, 3)
 	_press = clampi(int(tactic.get("press", 1)), 1, 3)
+	_width = clampi(int(tactic.get("width", 1)), 1, 3)
+	_line = clampi(int(tactic.get("line", 1)), 1, 3)
 	_build_ui()
 	_show()
 	sound.emit("whistle")
@@ -107,7 +111,7 @@ func _build_ui() -> void:
 		add_child(node)
 
 func _apply_tactics() -> void:
-	var tactics := {"tempo": _tempo, "passing": _passing, "press": _press, "width": 1, "line": 1}
+	var tactics := {"tempo": _tempo, "passing": _passing, "press": _press, "width": _width, "line": _line}
 	simulation.queue_command({"type": "set_tactics", "team": _user_team, "tactics": tactics})
 	tactics_label.text = "Your instructions updated"
 
