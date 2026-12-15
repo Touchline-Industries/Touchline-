@@ -220,6 +220,7 @@ func _comment_event(event: String, snapshot: Dictionary, previous_team: int, pla
 
 func _show() -> void:
 	var state: Dictionary = simulation.snapshot()
+	var minute := mini(90, int(float(_play_ticks) / 600.0))
 	var substitutions: Dictionary = state.get("substitutions", {0: 0, 1: 0})
 	var current_subs := int(substitutions.get(_user_team, 0))
 	if current_subs != _displayed_sub_count:
@@ -228,9 +229,9 @@ func _show() -> void:
 		var sub_log: Array = state.get("substitution_log", [])
 		if not sub_log.is_empty():
 			var last_sub: Dictionary = sub_log[sub_log.size() - 1]
-			feed.append_text("%d' Substitution: %s on for %s. (%d/5 used)\\n" % [int(last_sub.get("minute", minute)), str(last_sub.get("incoming_name", "Substitute")), str(last_sub.get("outgoing_name", "Player")), current_subs])
+			feed.append_text("%d' Substitution: %s on for %s. (%d/5 used)\n" % [int(last_sub.get("minute", minute)), str(last_sub.get("incoming_name", "Substitute")), str(last_sub.get("outgoing_name", "Player")), current_subs])
 		else:
-			feed.append_text("%d' Substitution made. (%d/5 used)\\n" % [mini(90, int(float(_play_ticks) / 600.0)), current_subs])
+			feed.append_text("%d' Substitution made. (%d/5 used)\n" % [mini(90, int(float(_play_ticks) / 600.0)), current_subs])
 	var cards: Array = state.get("cards", [])
 	while _displayed_card_count < cards.size():
 		var card: Dictionary = cards[_displayed_card_count]
