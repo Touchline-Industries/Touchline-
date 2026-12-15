@@ -106,7 +106,7 @@ func test_full_season_rolls_over() -> void:
 	var c := _new_career()
 	_hire_first_job(c)
 	# This test covers season progression, not the live first-team match path.
-	c.data.role = 2
+	c.data.role = -1
 	var rounds := c.season_rounds()
 	for i in (rounds + 1) * 7:
 		c.advance()
