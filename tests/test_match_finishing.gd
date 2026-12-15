@@ -37,7 +37,25 @@ func test_shot_outcome_and_keeper_influence() -> void:
 			break
 	runner.check(found, "an eligible attacker should eventually take a shot across seeded trials")
 
-func test_close_defender_can_tackle_and_create_loose_ball() -> void:
+func test_saved_or_missed_shot_has_rebound_cooldown() -> void:
+	var players := _players()
+	players[9].position = Vector2(88.0, 34.0)
+	players[11].position = Vector2(101.0, 34.0)
+	var found := false
+	for seed_value in range(1, 100):
+		var rng := RandomNumberGenerator.new()
+		rng.seed = seed_value
+		var first := Finishing.advance(players, {"position": players[9].position}, 0, 9, 2.0, rng)
+		if str(first.event) not in ["save", "miss"]:
+			continue
+		found = true
+		var second := Finishing.advance(players, first.ball, 0, 9, 8.0, rng)
+		runner.check(str(second.event) == "", "a rebound cooldown must prevent an immediate repeat shot")
+		runner.check(float(second.ball.get("shot_cooldown", 0.0)) > 0.0, "the rebound cooldown must persist across simulation ticks")
+		break
+	runner.check(found, "a saved or missed shot should be available across deterministic seeds")
+
+func test_close_defender_can_tackle_and_win_possession() -> void:
 	var players := _players()
 	players[9].position = Vector2(50.0, 34.0)
 	players[20].position = Vector2(50.5, 34.0)
@@ -48,7 +66,9 @@ func test_close_defender_can_tackle_and_create_loose_ball() -> void:
 		var result := Finishing.advance(players, {"position": Vector2(50.0, 34.0)}, 0, 9, 2.0, rng)
 		if result.event == "tackle":
 			found = true
-			runner.check(int(result.possession_team) == -1, "tackle should produce a loose ball")
+			runner.check(int(result.possession_team) == 1, "a clean tackle should transfer possession to the defending team")
+			runner.check(int(result.possession_player) == 9, "the tackling player should become the carrier")
+			runner.check(Vector2(result.ball.position).distance_to(Vector2(players[20].position)) < 0.001, "the ball should be at the tackler's feet")
 			break
 	runner.check(found, "a close defender should win a tackle across seeded trials")
 
