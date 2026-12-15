@@ -412,7 +412,7 @@ func test_same_team_players_separate_when_targets_overlap() -> void:
 	var players: Array = []
 	for team in 2:
 		for shirt in 11:
-			var position := Vector2(20.0, 20.0) if team == 0 else Vector2(80.0 + float(shirt), 50.0)
+			var position := Vector2(20.0, 20.0) if team == 0 and shirt in [1, 2] else (Vector2(5.0, 5.0) if team == 0 and shirt == 0 else (Vector2(10.0 + float(shirt) * 5.0, 45.0) if team == 0 else Vector2(80.0 + float(shirt), 50.0)))
 			players.append({"team": team, "shirt": shirt + 1, "position": position, "velocity": Vector2.ZERO, "pace": 60, "stamina": 90, "stamina_current": 90, "is_goalkeeper": shirt == 0})
 	var targets: Array = []
 	for player in players:
