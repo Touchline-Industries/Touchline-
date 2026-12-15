@@ -152,3 +152,28 @@ func test_skipped_first_team_fixture_is_resolved_before_advancing() -> void:
 	runner.check(c.data.live.is_empty(), "advancing should clear the completed live fixture")
 	runner.check(int(c.data.table[home].p) == 1, "skipped engine fixture should still be recorded in the table")
 	_cleanup()
+
+func test_youth_coach_fixture_uses_engine_and_updates_academy_table_on_completion() -> void:
+	var c := _new_career()
+	c.data.role = 1
+	var y: Dictionary = c.data.youth
+	for i in 11:
+		y.xi[i] = y.players[i].name
+	var before_played := int(y.table[0].p)
+	var before_goal_difference := int(y.table[0].gd)
+	c._youth_round()
+	runner.check(bool(c.data.live.get("engine_match", false)), "youth coach fixture should use the replacement match engine")
+	runner.check(bool(c.data.live.get("youth_match", false)), "youth fixture should be marked for Academy result handoff")
+	runner.check(bool(c.data.live.get("pending_result", false)), "youth engine result should remain pending until full time")
+	runner.check(c.data.live.teams.size() == 2, "youth engine match should include both sides")
+	var user_side := int(c.data.live.user_team)
+	runner.check(c.data.live.teams[user_side].attributes.size() == 11, "youth XI should map player attributes into the engine")
+	runner.check(c.data.live.teams[user_side].bench.size() > 0, "youth match should include substitute players")
+	runner.check(int(y.table[0].p) == before_played, "youth standings must wait for the engine result")
+	var home_goals := 2 if user_side == 0 else 1
+	var away_goals := 1 if user_side == 0 else 2
+	runner.check(c.complete_live_match(home_goals, away_goals), "completed youth engine result should be accepted")
+	runner.check(int(y.table[0].p) == before_played + 1, "completed youth result should update the academy table")
+	runner.check(int(y.table[0].gd) == before_goal_difference + 1, "academy goal difference should use the engine score")
+	runner.check(y.players.any(func(p): return int(p.apps) > 0), "youth appearances should be recorded from the engine result")
+	_cleanup()
