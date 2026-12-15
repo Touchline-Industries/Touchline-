@@ -462,10 +462,11 @@ func _match() -> void:
 		var view := EngineMatchView.new()
 		view.live = career.data.live
 		view.sound.connect(play)
-		view.finished.connect(func():
+		var on_finished := func() -> void:
 			var result: Dictionary = view.simulation.result()
 			career.complete_live_match(int(result.get("home_goals", 0)), int(result.get("away_goals", 0)))
-			_desk(), CONNECT_DEFERRED)
+			_desk()
+		view.finished.connect(on_finished, CONNECT_DEFERRED)
 		body.add_child(view)
 	else:
 		var view := MatchView.new()
