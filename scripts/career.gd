@@ -396,16 +396,16 @@ func _resolve_pending_live_match() -> void:
 	var setup := {"teams": data.live.get("teams", [])}
 	var sim := MatchSim.new(setup, int(data.live.get("seed", 1)))
 	sim.queue_command({"type": "set_phase", "phase": "first_half"})
-	sim.step()
+	sim.step(false)
 	for tick in range(1, 27000):
-		sim.step()
+		sim.step(false)
 	sim.queue_command({"type": "set_phase", "phase": "half_time"})
-	sim.step()
-	sim.step()
+	sim.step(false)
+	sim.step(false)
 	for tick in range(27000, 54000):
-		sim.step()
+		sim.step(false)
 	sim.queue_command({"type": "set_phase", "phase": "full_time"})
-	sim.step()
+	sim.step(false)
 	var result: Dictionary = sim.result()
 	complete_live_match(int(result.home_goals), int(result.away_goals))
 
