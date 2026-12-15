@@ -23,7 +23,22 @@ static func advance(players: Array, ball: Dictionary, possession_team: int, poss
 		var max_speed := lerpf(3.2, 7.0, pace / 99.0) * fatigue_factor
 		if i == carrier_index:
 			max_speed = lerpf(2.4, 5.0, pace / 99.0) * fatigue_factor
-		var desired_velocity := (target - current).normalized() * max_speed
+		var desired_direction := (target - current).normalized()
+		# Prevent same-team players from stacking on one coordinate while
+		# preserving natural opponent contact around the ball.
+		var separation := Vector2.ZERO
+		if i != carrier_index:
+			for other_index in next_players.size():
+				if other_index == i or int(next_players[other_index].get("team", -1)) != team:
+					continue
+				var other_position: Vector2 = next_players[other_index].get("position", CENTER)
+				var offset := current - other_position
+				var separation_distance := offset.length()
+				if separation_distance > 0.01 and separation_distance < 2.4:
+					separation += offset.normalized() * ((2.4 - separation_distance) / 2.4)
+		if separation.length_squared() > 0.001:
+			desired_direction = (desired_direction + separation * 0.85).normalized()
+		var desired_velocity := desired_direction * max_speed
 		var acceleration := 12.0 if i == carrier_index else 16.0
 		velocity = velocity.move_toward(desired_velocity, acceleration * delta)
 		var updated_position := current + velocity * delta
