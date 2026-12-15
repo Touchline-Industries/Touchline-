@@ -92,9 +92,9 @@ func test_pass_selection_rejects_offside_receiver_at_kick_moment() -> void:
 	runner.check(not pass_choice.is_empty() and int(pass_choice.receiver_index) != 2, "pass selection must not target an offside teammate")
 
 func test_restart_stages_the_restart_taker_at_the_ball() -> void:
-	var players := _restart_test_players()
+	var players := _players()
 	var restart := {"type": "throw_in", "team": 0, "position": Vector2(40.0, 0.5)}
-	var staged := MatchLaws.stage_restart(players, restart)
+	var staged := Laws.stage_restart(players, restart)
 	var taker := -1
 	var nearest := INF
 	for i in staged.size():
@@ -107,9 +107,9 @@ func test_restart_stages_the_restart_taker_at_the_ball() -> void:
 	runner.check(Vector2(staged[taker].velocity).length() < 0.001, "restart taker should be stationary before the restart")
 
 func test_goal_kick_uses_goalkeeper_as_restart_taker() -> void:
-	var players := _restart_test_players()
+	var players := _players()
 	players[0].position = Vector2(4.0, 34.0)
 	players[1].position = Vector2(5.0, 34.0)
-	var staged := MatchLaws.stage_restart(players, {"type": "goal_kick", "team": 0, "position": Vector2(5.5, 34.0)})
+	var staged := Laws.stage_restart(players, {"type": "goal_kick", "team": 0, "position": Vector2(5.5, 34.0)})
 	runner.check(Vector2(staged[0].position).distance_to(Vector2(5.5, 34.0)) < 0.01, "goalkeeper should take a goal kick")
 	runner.check(Vector2(staged[1].position).distance_to(Vector2(5.5, 34.0)) > 0.1, "outfield players should not replace the goalkeeper as goal-kick taker")
