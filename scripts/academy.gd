@@ -124,6 +124,42 @@ static func play(y: Dictionary, day: int, rival: float, opponent: String, home: 
 	y.reports.resize(mini(y.reports.size(), 10))
 	return [mine, theirs]
 
+
+# Applies academy development/reporting from a completed MatchSim score.
+# The seeded report keeps scorer, rating, fitness and injury updates reproducible.
+static func record_engine_match(y: Dictionary, day: int, mine: int, theirs: int, opponent: String, home: bool, seed_value: int) -> Array:
+	sync(y)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	var side := eleven(y)
+	var possession := clampi(50 + (mine - theirs) * 3 + rng.randi_range(-4, 4), 25, 75)
+	var lines := ["%s: %d-%d %s" % ["Home" if home else "Away", mine, theirs, opponent], "Engine match | Possession %d%%" % possession]
+	var scorers: Dictionary = {}
+	var minutes: Array = []
+	for _i in mine:
+		minutes.append(rng.randi_range(1, 90))
+	minutes.sort()
+	for minute in minutes:
+		var forwards := side.filter(func(p): return p.pos in ["ST", "LW", "RW", "CAM"])
+		var pool: Array = forwards if forwards and rng.randf() < 0.75 else side
+		if pool:
+			var p: Dictionary = pool[rng.randi_range(0, pool.size() - 1)]
+			p.goals += 1
+			scorers[p.name] = int(scorers.get(p.name, 0)) + 1
+			lines.append("%d' Goal: %s" % [minute, p.name])
+	for p in side:
+		p.apps += 1
+		var rating := clampf(6.4 + (mine - theirs) * 0.2 + int(scorers.get(p.name, 0)) * 0.8 + rng.randf_range(-0.5, 0.5), 4.0, 10.0)
+		lines.append("%s (%s)  %.1f" % [p.name, p.pos, rating])
+		p.fitness = maxi(40, int(p.fitness) - 10)
+		if rng.randf() < (0.12 if p.fitness < 65 else 0.025) + (0.02 if p.plan == 1 else 0.0):
+			p.injury = rng.randi_range(7, 35)
+			note(p, day, "Injured for %d days" % p.injury)
+			lines.append("Injury: %s, %d days" % [p.name, p.injury])
+	y.reports.push_front(lines)
+	y.reports.resize(mini(y.reports.size(), 10))
+	return lines
+
 # Runs once per new day. Returns inbox messages.
 static func daily(y: Dictionary, day: int) -> Array:
 	var messages := []
