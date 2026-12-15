@@ -364,7 +364,7 @@ func _generated_youth_sheet(club_index: int) -> Dictionary:
 		"bench": bench
 	}
 
-func _complete_live_youth_match(home_goals: int, away_goals: int) -> bool:
+func _complete_live_youth_match(home_goals: int, away_goals: int, goal_scorers: Array = []) -> bool:
 	var opponent := int(data.live.get("youth_opponent_index", -1))
 	var user_side := int(data.live.get("user_team", 0))
 	var y: Dictionary = data.youth
@@ -380,7 +380,8 @@ func _complete_live_youth_match(home_goals: int, away_goals: int) -> bool:
 		row.p += 1
 		row.gd += difference
 		row.pts += 3 if difference > 0 else (1 if difference == 0 else 0)
-	Academy.record_engine_match(y, int(data.day), ours, theirs, youth_team(opponent), user_side == 0, int(data.live.get("seed", 1)))
+	var youth_scorers: Array = goal_scorers.filter(func(scorer): return int(scorer.get("team", -1)) == user_side)
+	Academy.record_engine_match(y, int(data.day), ours, theirs, youth_team(opponent), user_side == 0, int(data.live.get("seed", 1)), youth_scorers)
 	data.live["pending_result"] = false
 	data.live["result"] = {"home_goals": home_goals, "away_goals": away_goals}
 	mail("U18 full time: %s %d-%d %s" % [youth_team(0), ours, theirs, youth_team(opponent)])
@@ -529,11 +530,11 @@ func _record_fixture(home: int, away: int, home_goals: int, away_goals: int) -> 
 		row.ga += int(side[2])
 		row.pts += 3 if key == "w" else (1 if key == "d" else 0)
 
-func complete_live_match(home_goals: int, away_goals: int) -> bool:
+func complete_live_match(home_goals: int, away_goals: int, goal_scorers: Array = []) -> bool:
 	if not data.live is Dictionary or not bool(data.live.get("engine_match", false)) or not bool(data.live.get("pending_result", false)):
 		return false
 	if bool(data.live.get("youth_match", false)):
-		return _complete_live_youth_match(home_goals, away_goals)
+		return _complete_live_youth_match(home_goals, away_goals, goal_scorers)
 	var home := int(data.live.get("home_index", -1))
 	var away := int(data.live.get("away_index", -1))
 	if home < 0 or away < 0 or home >= data.table.size() or away >= data.table.size():
@@ -563,7 +564,7 @@ func _resolve_pending_live_match() -> void:
 	sim.queue_command({"type": "set_phase", "phase": "full_time"})
 	sim.step(false)
 	var result: Dictionary = sim.result()
-	complete_live_match(int(result.home_goals), int(result.away_goals))
+	complete_live_match(int(result.home_goals), int(result.away_goals), result.get("goal_scorers", []))
 
 func _play(h: int, a: int) -> void:
 	var diff := float(clubs[h].club_rating) - float(clubs[a].club_rating)

@@ -127,7 +127,7 @@ static func play(y: Dictionary, day: int, rival: float, opponent: String, home: 
 
 # Applies academy development/reporting from a completed MatchSim score.
 # The seeded report keeps scorer, rating, fitness and injury updates reproducible.
-static func record_engine_match(y: Dictionary, day: int, mine: int, theirs: int, opponent: String, home: bool, seed_value: int) -> Array:
+static func record_engine_match(y: Dictionary, day: int, mine: int, theirs: int, opponent: String, home: bool, seed_value: int, goal_scorers: Array = []) -> Array:
 	sync(y)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
@@ -135,18 +135,27 @@ static func record_engine_match(y: Dictionary, day: int, mine: int, theirs: int,
 	var possession := clampi(50 + (mine - theirs) * 3 + rng.randi_range(-4, 4), 25, 75)
 	var lines := ["%s: %d-%d %s" % ["Home" if home else "Away", mine, theirs, opponent], "Engine match | Possession %d%%" % possession]
 	var scorers: Dictionary = {}
-	var minutes: Array = []
-	for _i in mine:
-		minutes.append(rng.randi_range(1, 90))
-	minutes.sort()
-	for minute in minutes:
+	var recorded_goals := 0
+	for scorer in goal_scorers:
+		var scorer_name := str(scorer.get("name", ""))
+		var found: Dictionary = {}
+		for player in y.players:
+			if str(player.get("name", "")) == scorer_name:
+				found = player
+				break
+		if not found.is_empty():
+			found.goals += 1
+			scorers[scorer_name] = int(scorers.get(scorer_name, 0)) + 1
+			recorded_goals += 1
+			lines.append("%d' Goal: %s" % [int(scorer.get("minute", 0)), scorer_name])
+	for _i in maxi(0, mine - recorded_goals):
 		var forwards := side.filter(func(p): return p.pos in ["ST", "LW", "RW", "CAM"])
 		var pool: Array = forwards if forwards and rng.randf() < 0.75 else side
 		if pool:
 			var p: Dictionary = pool[rng.randi_range(0, pool.size() - 1)]
 			p.goals += 1
 			scorers[p.name] = int(scorers.get(p.name, 0)) + 1
-			lines.append("%d' Goal: %s" % [minute, p.name])
+			lines.append("%d' Goal: %s" % [rng.randi_range(1, 90), p.name])
 	for p in side:
 		p.apps += 1
 		var rating := clampf(6.4 + (mine - theirs) * 0.2 + int(scorers.get(p.name, 0)) * 0.8 + rng.randf_range(-0.5, 0.5), 4.0, 10.0)
