@@ -84,10 +84,13 @@ func step() -> Dictionary:
 		_state.possession_player = int(action.possession_player)
 		_state.possession_elapsed = float(action.possession_elapsed)
 		_state.last_event = str(action.event)
+		var scoring_team_for_kickoff := 0
 		for scoring_team in action.goals:
 			_state.goals[int(scoring_team)] = int(_state.goals.get(int(scoring_team), 0)) + int(action.goals[scoring_team])
+			if int(action.goals[scoring_team]) > 0:
+				scoring_team_for_kickoff = int(scoring_team)
 		if str(action.event) == "goal":
-			var kickoff_team := 1 - int(_state.possession_team if _state.possession_team >= 0 else 0)
+			var kickoff_team := 1 - scoring_team_for_kickoff
 			_state.ball = MatchLaws.restart_ball({"type": "kickoff", "team": kickoff_team, "position": Vector2(52.5, 34.0)})
 			_state.restart_timer = 2.0
 			_state.restart_team = kickoff_team
