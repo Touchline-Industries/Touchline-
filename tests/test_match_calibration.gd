@@ -2,6 +2,7 @@ extends RefCounted
 const Calibration := preload("res://scripts/match/calibration.gd")
 const MatchSetup := preload("res://scripts/match/match_setup.gd")
 const MatchSim := preload("res://scripts/match/match_sim.gd")
+const Possession := preload("res://scripts/match/possession.gd")
 var runner
 
 func test_attributes_influence_shot_and_tackle_decisions() -> void:
@@ -32,3 +33,20 @@ func test_profiler_handles_zero_ticks() -> void:
 	var profile := Calibration.profile_steps(sim, 0)
 	runner.check(int(profile.ticks) == 0 and float(profile.average_ms_per_tick) == 0.0, "zero-tick profile should be safe")
 	runner.check(int(sim.snapshot().tick) == 0, "zero-tick profile must not advance simulation")
+
+func test_tactical_passing_style_changes_available_passes() -> void:
+	var players: Array = []
+	for team in 2:
+		for shirt in 11:
+			var position := Vector2(10.0, 10.0) if team == 0 else Vector2(85.0, 10.0 + float(shirt) * 3.0)
+			players.append({"team": team, "shirt": shirt + 1, "position": position, "velocity": Vector2.ZERO, "pace": 55, "passing": 70, "is_goalkeeper": shirt == 0})
+	players[9].position = Vector2(20.0, 30.0)
+	players[10].position = Vector2(54.0, 30.0)
+	var conservative := Possession.select_pass(players, 9, [{"tactics": {"passing": 1}}, {}])
+	var direct := Possession.select_pass(players, 9, [{"tactics": {"passing": 3}}, {}])
+	runner.check(conservative.get("receiver_index", -1) != 10, "conservative style must not select a 34m pass")
+	runner.check(direct.get("receiver_index", -1) == 10, "direct style should allow the 34m forward pass")
+
+func test_tempo_changes_possession_decision_interval() -> void:
+	runner.check(Calibration.pass_delay_seconds(3) < Calibration.pass_delay_seconds(1), "higher tempo should shorten the pass decision interval")
+	runner.check(Calibration.pass_range(3) > Calibration.pass_range(1), "direct style should increase maximum pass range")

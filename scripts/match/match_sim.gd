@@ -59,7 +59,7 @@ func step() -> Dictionary:
 		var moved: Dictionary = Movement.advance(_state.players, _state.ball, _state.possession_team, _state.possession_player, STEP_SECONDS, brain.targets)
 		_state.players = moved.players
 		_state.ball = moved.ball
-		var possession: Dictionary = Possession.advance(_state.players, _state.ball, _state.possession_team, _state.possession_player, _state.possession_elapsed, STEP_SECONDS)
+		var possession: Dictionary = Possession.advance(_state.players, _state.ball, _state.possession_team, _state.possession_player, _state.possession_elapsed, STEP_SECONDS, _state.teams)
 		_state.ball = possession.ball
 		_state.possession_team = int(possession.possession_team)
 		_state.possession_player = int(possession.possession_player)

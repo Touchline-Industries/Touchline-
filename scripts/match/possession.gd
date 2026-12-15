@@ -6,8 +6,9 @@ const CONTROL_RADIUS := 1.8
 const INTERCEPTION_RADIUS := 1.25
 const MIN_PASS_DISTANCE := 5.0
 const MAX_PASS_DISTANCE := 32.0
+const Calibration := preload("res://scripts/match/calibration.gd")
 
-static func advance(players: Array, ball: Dictionary, possession_team: int, possession_player: int, possession_elapsed: float, delta: float) -> Dictionary:
+static func advance(players: Array, ball: Dictionary, possession_team: int, possession_player: int, possession_elapsed: float, delta: float, team_sheets: Array = []) -> Dictionary:
 	var updated_ball: Dictionary = ball.duplicate(true)
 	var next_team := possession_team
 	var next_player := possession_player
@@ -56,8 +57,10 @@ static func advance(players: Array, ball: Dictionary, possession_team: int, poss
 		var carrier_index := next_team * 11 + next_player
 		if carrier_index >= 0 and carrier_index < players.size():
 			var pressure := _nearest_opponent_distance(players, carrier_index)
-			if next_elapsed >= 5.5 or (next_elapsed >= 2.8 and pressure <= 4.5):
-				var pass_choice := select_pass(players, carrier_index)
+			var tactics := _tactics_for(team_sheets, next_team)
+			var tempo := int(tactics.get("tempo", 2))
+			if next_elapsed >= Calibration.pass_delay_seconds(tempo) or (next_elapsed >= 2.8 and pressure <= 4.5):
+				var pass_choice := select_pass(players, carrier_index, team_sheets)
 				if not pass_choice.is_empty():
 					updated_ball["pass"] = pass_choice
 					updated_ball["position"] = pass_choice.start
@@ -80,13 +83,16 @@ static func advance(players: Array, ball: Dictionary, possession_team: int, poss
 		"possession_elapsed": next_elapsed
 	}
 
-static func select_pass(players: Array, carrier_index: int) -> Dictionary:
+static func select_pass(players: Array, carrier_index: int, team_sheets: Array = []) -> Dictionary:
 	if carrier_index < 0 or carrier_index >= players.size():
 		return {}
 	var carrier: Dictionary = players[carrier_index]
 	var team := int(carrier.team)
 	var origin: Vector2 = carrier.position
 	var direction := 1.0 if team == 0 else -1.0
+	var tactics := _tactics_for(team_sheets, team)
+	var passing_style := int(tactics.get("passing", 2))
+	var max_distance := Calibration.pass_range(passing_style)
 	var best_score := -INF
 	var best: Dictionary = {}
 	for i in players.size():
@@ -97,10 +103,10 @@ static func select_pass(players: Array, carrier_index: int) -> Dictionary:
 		if is_offside_at_pass(players, team, i, origin):
 			continue
 		var distance := origin.distance_to(receiver_position)
-		if distance < MIN_PASS_DISTANCE or distance > MAX_PASS_DISTANCE:
+		if distance < MIN_PASS_DISTANCE or distance > max_distance:
 			continue
 		var travel_time := distance / PASS_SPEED
-		var receiver_speed := lerpf(3.2, 7.0, float(receiver.get("pace", 50)) / 99.0)
+		var receiver_speed := lerpf(3.2, 7.0, Calibration.effective_attribute(receiver, "pace") / 99.0)
 		var predicted_target := receiver_position + Vector2(receiver.get("velocity", Vector2.ZERO)) * travel_time
 		predicted_target = predicted_target.clamp(Vector2(0.5, 0.5), FIELD - Vector2(0.5, 0.5))
 		var arrival_time := receiver_position.distance_to(predicted_target) / maxf(receiver_speed, 0.1)
@@ -108,10 +114,7 @@ static func select_pass(players: Array, carrier_index: int) -> Dictionary:
 			continue
 		var forward_gain := (predicted_target.x - origin.x) * direction
 		var lane_clearance := _lane_clearance(players, team, origin, predicted_target)
-		var passing_rating := float(carrier.get("passing", 50))
-		var score := passing_rating * 0.018 + forward_gain * 0.055 - distance * 0.018 + minf(lane_clearance, 8.0) * 0.075 - arrival_time * 0.15
-		if forward_gain < -5.0:
-			score -= 1.0
+		var score := Calibration.pass_score(forward_gain, distance, lane_clearance, arrival_time, carrier, passing_style)
 		if score > best_score:
 			best_score = score
 			best = {
@@ -153,6 +156,13 @@ static func is_offside_at_pass(players: Array, attacking_team: int, receiver_ind
 static func estimate_arrival_time(player: Dictionary, target: Vector2) -> float:
 	var speed := lerpf(3.2, 7.0, float(player.get("pace", 50)) / 99.0)
 	return Vector2(player.get("position", Vector2.ZERO)).distance_to(target) / maxf(speed, 0.1)
+
+static func _tactics_for(team_sheets: Array, team: int) -> Dictionary:
+	if team < 0 or team >= team_sheets.size() or not (team_sheets[team] is Dictionary):
+		return {}
+	var sheet: Dictionary = team_sheets[team]
+	var tactics: Variant = sheet.get("tactics", sheet.get("tactic", {}))
+	return tactics if tactics is Dictionary else {}
 
 static func _nearest_opponent_distance(players: Array, carrier_index: int) -> float:
 	var carrier: Dictionary = players[carrier_index]
