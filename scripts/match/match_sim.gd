@@ -253,4 +253,4 @@ func snapshot() -> Dictionary:
 	return _state.snapshot()
 
 func result() -> Dictionary:
-	return {"completed": _completed, "phase": _state.phase, "elapsed_seconds": _state.elapsed_seconds, "home_goals": int(_state.goals.get(0, 0)), "away_goals": int(_state.goals.get(1, 0))}
+	return {"completed": _completed, "phase": _state.phase, "elapsed_seconds": _state.elapsed_seconds, "home_goals": int(_state.goals.get(0, 0)), "away_goals": int(_state.goals.get(1, 0)), "goal_scorers": _state.goal_scorers.duplicate(true)}
