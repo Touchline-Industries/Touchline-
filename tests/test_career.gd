@@ -173,7 +173,18 @@ func test_youth_coach_fixture_uses_engine_and_updates_academy_table_on_completio
 	runner.check(int(y.table[0].p) == before_played, "youth standings must wait for the engine result")
 	var home_goals := 2 if user_side == 0 else 1
 	var away_goals := 1 if user_side == 0 else 2
-	runner.check(c.complete_live_match(home_goals, away_goals), "completed youth engine result should be accepted")
+	var scorer_name := str(y.xi[0])
+	var scorer_before := 0
+	for player in y.players:
+		if str(player.name) == scorer_name:
+			scorer_before = int(player.goals)
+	var scorer_event := [{"team": user_side, "shirt": 1, "name": scorer_name, "minute": 12}]
+	runner.check(c.complete_live_match(home_goals, away_goals, scorer_event), "completed youth engine result should be accepted")
+	var scorer_after := scorer_before
+	for player in y.players:
+		if str(player.name) == scorer_name:
+			scorer_after = int(player.goals)
+	runner.check(scorer_after == scorer_before + 1, "Academy goals should credit the actual engine scorer")
 	runner.check(int(y.table[0].p) == before_played + 1, "completed youth result should update the academy table")
 	runner.check(int(y.table[0].gd) == before_goal_difference + 1, "academy goal difference should use the engine score")
 	var appeared: Array = y.players.filter(func(p): return int(p.apps) > 0)
