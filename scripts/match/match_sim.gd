@@ -118,6 +118,10 @@ func step(capture_snapshot: bool = true) -> Dictionary:
 				if str(foul.card) != "none":
 					var card_record: Dictionary = foul.duplicate(true)
 					card_record["minute"] = int(_state.elapsed_seconds / 60.0)
+					var offender_index := int(foul.offender_index)
+					if offender_index >= 0 and offender_index < _state.players.size():
+						card_record["offender_name"] = str(_state.players[offender_index].get("name", "Player"))
+						card_record["offender_team"] = int(_state.players[offender_index].get("team", 1))
 					_state.cards.append(card_record)
 				var restart_type := "penalty" if MatchLaws.is_penalty_area(int(foul.team), Vector2(foul.position)) else "free_kick"
 				var restart_position: Vector2 = MatchLaws.penalty_spot(int(foul.team)) if restart_type == "penalty" else Vector2(foul.position)
