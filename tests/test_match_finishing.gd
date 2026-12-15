@@ -67,5 +67,5 @@ func test_simulation_exposes_score_and_events() -> void:
 	for _i in 1800:
 		sim.step()
 	var state: Dictionary = sim.snapshot()
-	runner.check(state.has("goals") and state.has("last_event"), "snapshot must expose goals and latest event")
-	runner.check(sim.result().has("home_goals") and sim.result().has("away_goals"), "result must expose both scores")
+	runner.check(state.has("goals") and state.has("last_event") and state.has("goal_scorers"), "snapshot must expose goals, latest event and scorer records")
+	runner.check(sim.result().has("home_goals") and sim.result().has("away_goals") and sim.result().has("goal_scorers"), "result must expose both scores and scorer records")
