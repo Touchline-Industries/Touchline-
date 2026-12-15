@@ -321,3 +321,10 @@ func test_live_tactics_commands_update_the_team_sheet() -> void:
 	var updated := sim.step()
 	runner.check(int(updated.teams[0].get("tactic", {}).get("tempo", 0)) == 3, "tactical command should apply on the next tick")
 	runner.check(int(updated.teams[0].get("tactic", {}).get("passing", 0)) == 3, "passing instruction should be stored in simulation state")
+
+func test_initial_kickoff_starts_at_the_center_spot() -> void:
+	var sim := MatchSim.new(MatchSetup.build([], 9001), 9001)
+	var state: Dictionary = sim.snapshot()
+	runner.check(Vector2(state.ball.position).distance_to(Vector2(52.5, 34.0)) < 0.001, "kickoff ball should start at the center spot")
+	runner.check(Vector2(state.players[9].position).distance_to(Vector2(52.5, 34.0)) < 0.001, "opening kickoff taker should start at the center spot")
+	runner.check(Vector2(state.players[9].home_position).distance_to(Vector2(52.5, 34.0)) > 1.0, "kickoff positioning should preserve the player's tactical home position")
