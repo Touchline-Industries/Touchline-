@@ -97,7 +97,9 @@ func step() -> Dictionary:
 				scoring_team_for_kickoff = int(scoring_team)
 		if str(action.event) == "goal":
 			var kickoff_team := 1 - scoring_team_for_kickoff
-			_state.ball = MatchLaws.restart_ball({"type": "kickoff", "team": kickoff_team, "position": Vector2(52.5, 34.0)})
+			var kickoff_restart := {"type": "kickoff", "team": kickoff_team, "position": Vector2(52.5, 34.0)}
+			_state.players = MatchLaws.stage_restart(_state.players, kickoff_restart)
+			_state.ball = MatchLaws.restart_ball(kickoff_restart)
 			_state.restart_timer = 2.0
 			_state.restart_team = kickoff_team
 			_state.possession_team = -1
