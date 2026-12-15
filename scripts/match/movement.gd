@@ -34,7 +34,9 @@ static func advance(players: Array, ball: Dictionary, possession_team: int, poss
 				var other_position: Vector2 = next_players[other_index].get("position", CENTER)
 				var offset := current - other_position
 				var separation_distance := offset.length()
-				if separation_distance > 0.01 and separation_distance < 2.4:
+				if separation_distance <= 0.01:
+					separation += Vector2(-1.0, 0.0) if i < other_index else Vector2(1.0, 0.0)
+				elif separation_distance < 2.4:
 					separation += offset.normalized() * ((2.4 - separation_distance) / 2.4)
 		if separation.length_squared() > 0.001:
 			desired_direction = (desired_direction + separation * 0.85).normalized()
