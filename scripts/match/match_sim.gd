@@ -122,16 +122,32 @@ func _nearest_player_for_team(team: int, point: Vector2) -> int:
 	return best_index
 
 func queue_command(command: Dictionary) -> bool:
-	if str(command.get("type", "")) != "set_phase" or str(command.get("phase", "")) not in VALID_PHASES:
+	var kind := str(command.get("type", ""))
+	if kind == "set_phase":
+		if str(command.get("phase", "")) not in VALID_PHASES:
+			return false
+	elif kind == "set_tactics":
+		var team := int(command.get("team", -1))
+		if team < 0 or team > 1 or not (command.get("tactics", {}) is Dictionary):
+			return false
+	else:
 		return false
 	_state.pending_commands.append(command.duplicate(true))
 	return true
 
 func _apply_commands() -> void:
 	for command in _state.pending_commands:
-		_state.phase = str(command.phase)
-		if _state.phase == "full_time":
-			_completed = true
+		if str(command.get("type", "")) == "set_phase":
+			_state.phase = str(command.phase)
+			if _state.phase == "full_time":
+				_completed = true
+		elif str(command.get("type", "")) == "set_tactics":
+			var team := int(command.team)
+			var tactics: Dictionary = command.tactics.duplicate(true)
+			if team >= 0 and team < _state.teams.size():
+				var sheet: Dictionary = _state.teams[team]
+				sheet["tactic"] = tactics
+				_state.teams[team] = sheet
 	_state.pending_commands.clear()
 
 func snapshot() -> Dictionary:
