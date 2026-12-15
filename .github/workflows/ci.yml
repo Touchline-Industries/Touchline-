@@ -63,3 +63,28 @@ jobs:
       - run: pip install pytest
       # Panda3D is not installed: the legacy tests check logic and files, not the 3D window.
       - run: python -m pytest -q
+
+  match-benchmark:
+    name: Full-match statistical benchmark
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+      - name: Cache Godot
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: ~/godot
+          key: godot-${{ env.GODOT_VERSION }}-linux
+      - name: Download Godot
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/godot && cd ~/godot
+          curl -sSLf -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          unzip -q godot.zip && rm godot.zip
+      - name: Import project
+        run: ~/godot/Godot_v${GODOT_VERSION}_linux.x86_64 --headless --import
+      - name: Run 10-match benchmark
+        run: ~/godot/Godot_v${GODOT_VERSION}_linux.x86_64 --headless --script res://tests/run_match_benchmark.gd
