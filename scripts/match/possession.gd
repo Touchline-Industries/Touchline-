@@ -1,0 +1,212 @@
+extends RefCounted
+## Possession, pass selection, pass flight, interceptions and loose-ball recovery.
+const FIELD := Vector2(105.0, 68.0)
+const PASS_SPEED := 19.0
+const CONTROL_RADIUS := 1.8
+const INTERCEPTION_RADIUS := 1.25
+const MIN_PASS_DISTANCE := 5.0
+const MAX_PASS_DISTANCE := 32.0
+const Calibration := preload("res://scripts/match/calibration.gd")
+
+static func advance(players: Array, ball: Dictionary, possession_team: int, possession_player: int, possession_elapsed: float, delta: float, team_sheets: Array = []) -> Dictionary:
+	var updated_ball: Dictionary = ball.duplicate(true)
+	var next_team := possession_team
+	var next_player := possession_player
+	var next_elapsed := possession_elapsed
+	if updated_ball.has("pass"):
+		var flight: Dictionary = updated_ball["pass"].duplicate(true)
+		var start: Vector2 = flight.start
+		var target: Vector2 = flight.target
+		var previous: Vector2 = updated_ball.get("position", start)
+		flight.elapsed = float(flight.elapsed) + delta
+		var duration := maxf(0.05, float(flight.duration))
+		var progress := clampf(float(flight.elapsed) / duration, 0.0, 1.0)
+		var current := start.lerp(target, progress)
+		updated_ball["position"] = current
+		updated_ball["velocity"] = (current - previous) / maxf(delta, 0.001)
+		var interceptor := _find_interceptor(players, int(flight.team), previous, current)
+		if interceptor >= 0:
+			next_team = int(players[interceptor].team)
+			next_player = int(players[interceptor].shirt) - 1
+			next_elapsed = 0.0
+			updated_ball.erase("pass")
+			updated_ball["position"] = players[interceptor].position
+			updated_ball["velocity"] = Vector2.ZERO
+			updated_ball["in_play"] = true
+		elif progress >= 1.0:
+			var receiver_index := int(flight.receiver_index)
+			if receiver_index >= 0 and receiver_index < players.size() and Vector2(players[receiver_index].position).distance_to(current) <= CONTROL_RADIUS:
+				next_team = int(flight.team)
+				next_player = int(players[receiver_index].shirt) - 1
+				next_elapsed = 0.0
+				updated_ball.erase("pass")
+				updated_ball["position"] = players[receiver_index].position
+				updated_ball["velocity"] = Vector2.ZERO
+			else:
+				updated_ball.erase("pass")
+				next_team = -1
+				next_player = -1
+				next_elapsed = 0.0
+		else:
+			updated_ball["pass"] = flight
+			next_team = -1
+			next_player = -1
+			next_elapsed = 0.0
+	elif next_team >= 0:
+		next_elapsed += delta
+		var carrier_index := next_team * 11 + next_player
+		if carrier_index >= 0 and carrier_index < players.size():
+			var pressure := _nearest_opponent_distance(players, carrier_index)
+			var tactics := _tactics_for(team_sheets, next_team)
+			var tempo := int(tactics.get("tempo", 2))
+			if next_elapsed >= Calibration.pass_delay_seconds(tempo) or (next_elapsed >= 2.8 and pressure <= 4.5):
+				var pass_choice := select_pass(players, carrier_index, team_sheets)
+				if not pass_choice.is_empty():
+					updated_ball["pass"] = pass_choice
+					updated_ball["position"] = pass_choice.start
+					updated_ball["velocity"] = (pass_choice.target - pass_choice.start).normalized() * PASS_SPEED
+					next_team = -1
+					next_player = -1
+					next_elapsed = 0.0
+	else:
+		var claimant := _find_loose_ball_claimant(players, Vector2(updated_ball.get("position", Vector2.ZERO)))
+		if claimant >= 0:
+			next_team = int(players[claimant].team)
+			next_player = int(players[claimant].shirt) - 1
+			next_elapsed = 0.0
+			updated_ball["position"] = players[claimant].position
+			updated_ball["velocity"] = Vector2.ZERO
+	return {
+		"ball": updated_ball,
+		"possession_team": next_team,
+		"possession_player": next_player,
+		"possession_elapsed": next_elapsed
+	}
+
+static func select_pass(players: Array, carrier_index: int, team_sheets: Array = []) -> Dictionary:
+	if carrier_index < 0 or carrier_index >= players.size():
+		return {}
+	var carrier: Dictionary = players[carrier_index]
+	var team := int(carrier.team)
+	var origin: Vector2 = carrier.position
+	var direction := 1.0 if team == 0 else -1.0
+	var tactics := _tactics_for(team_sheets, team)
+	var passing_style := int(tactics.get("passing", 2))
+	var max_distance := Calibration.pass_range(passing_style)
+	var best_score := -INF
+	var best: Dictionary = {}
+	for i in players.size():
+		if i == carrier_index or int(players[i].team) != team:
+			continue
+		var receiver: Dictionary = players[i]
+		var receiver_position: Vector2 = receiver.position
+		if is_offside_at_pass(players, team, i, origin):
+			continue
+		var distance := origin.distance_to(receiver_position)
+		if distance < MIN_PASS_DISTANCE or distance > max_distance:
+			continue
+		var travel_time := distance / PASS_SPEED
+		var receiver_speed := lerpf(3.2, 7.0, Calibration.effective_attribute(receiver, "pace") / 99.0)
+		var predicted_target := receiver_position + Vector2(receiver.get("velocity", Vector2.ZERO)) * travel_time
+		predicted_target = predicted_target.clamp(Vector2(0.5, 0.5), FIELD - Vector2(0.5, 0.5))
+		var arrival_time := receiver_position.distance_to(predicted_target) / maxf(receiver_speed, 0.1)
+		if arrival_time > travel_time + 1.0:
+			continue
+		var forward_gain := (predicted_target.x - origin.x) * direction
+		var lane_clearance := _lane_clearance(players, team, origin, predicted_target)
+		var score := Calibration.pass_score(forward_gain, distance, lane_clearance, arrival_time, carrier, passing_style)
+		if score > best_score:
+			best_score = score
+			best = {
+				"team": team,
+				"passer_index": carrier_index,
+				"receiver_index": i,
+				"receiver_shirt": int(receiver.shirt),
+				"start": origin,
+				"target": predicted_target,
+				"elapsed": 0.0,
+				"duration": maxf(0.18, origin.distance_to(predicted_target) / PASS_SPEED),
+				"arrival_time": arrival_time,
+				"lane_clearance": lane_clearance
+			}
+	return best
+
+## Law 11: a teammate is offside at the moment the ball is played if they are
+## in the opponents' half and nearer the goal line than both ball and second-last opponent.
+static func is_offside_at_pass(players: Array, attacking_team: int, receiver_index: int, ball_position: Vector2) -> bool:
+	if receiver_index < 0 or receiver_index >= players.size() or int(players[receiver_index].get("team", -1)) != attacking_team:
+		return false
+	var direction := 1.0 if attacking_team == 0 else -1.0
+	var receiver_x := float(Vector2(players[receiver_index].get("position", Vector2.ZERO)).x)
+	var in_opponent_half := receiver_x > 52.5 if attacking_team == 0 else receiver_x < 52.5
+	if not in_opponent_half:
+		return false
+	var defenders: Array[float] = []
+	for player in players:
+		if int(player.get("team", -1)) != attacking_team:
+			defenders.append(float(Vector2(player.get("position", Vector2.ZERO)).x))
+	defenders.sort()
+	if defenders.size() < 2:
+		return false
+	var second_last := defenders[defenders.size() - 2] if attacking_team == 0 else defenders[1]
+	var beyond_ball := receiver_x > ball_position.x + 0.2 if attacking_team == 0 else receiver_x < ball_position.x - 0.2
+	var beyond_defence := receiver_x > second_last + 0.2 if attacking_team == 0 else receiver_x < second_last - 0.2
+	return beyond_ball and beyond_defence
+
+static func estimate_arrival_time(player: Dictionary, target: Vector2) -> float:
+	var speed := lerpf(3.2, 7.0, float(player.get("pace", 50)) / 99.0)
+	return Vector2(player.get("position", Vector2.ZERO)).distance_to(target) / maxf(speed, 0.1)
+
+static func _tactics_for(team_sheets: Array, team: int) -> Dictionary:
+	if team < 0 or team >= team_sheets.size() or not (team_sheets[team] is Dictionary):
+		return {}
+	var sheet: Dictionary = team_sheets[team]
+	var tactics: Variant = sheet.get("tactics", sheet.get("tactic", {}))
+	return tactics if tactics is Dictionary else {}
+
+static func _nearest_opponent_distance(players: Array, carrier_index: int) -> float:
+	var carrier: Dictionary = players[carrier_index]
+	var best := INF
+	for i in players.size():
+		if int(players[i].team) == int(carrier.team):
+			continue
+		best = minf(best, Vector2(players[i].position).distance_to(Vector2(carrier.position)))
+	return best
+
+static func _lane_clearance(players: Array, team: int, start: Vector2, finish: Vector2) -> float:
+	var nearest := INF
+	for player in players:
+		if int(player.team) == team:
+			continue
+		nearest = minf(nearest, _distance_to_segment(Vector2(player.position), start, finish))
+	return nearest if is_finite(nearest) else 20.0
+
+static func _find_interceptor(players: Array, passing_team: int, start: Vector2, finish: Vector2) -> int:
+	var best_index := -1
+	var best_distance := INTERCEPTION_RADIUS
+	for i in players.size():
+		if int(players[i].team) == passing_team:
+			continue
+		var distance := _distance_to_segment(Vector2(players[i].position), start, finish)
+		if distance < best_distance:
+			best_distance = distance
+			best_index = i
+	return best_index
+
+static func _find_loose_ball_claimant(players: Array, position: Vector2) -> int:
+	var best_index := -1
+	var best_distance := CONTROL_RADIUS
+	for i in players.size():
+		var distance := Vector2(players[i].position).distance_to(position)
+		if distance < best_distance:
+			best_distance = distance
+			best_index = i
+	return best_index
+
+static func _distance_to_segment(point: Vector2, start: Vector2, finish: Vector2) -> float:
+	var segment := finish - start
+	var length_squared := segment.length_squared()
+	if length_squared <= 0.0001:
+		return point.distance_to(start)
+	var projection := clampf((point - start).dot(segment) / length_squared, 0.0, 1.0)
+	return point.distance_to(start + segment * projection)

@@ -1,45 +1,28 @@
-# Live match engine specification
+# Match engine architecture
 
-Status: implemented in `scripts/pitch.gd`, integrated by `scripts/match_view.gd`. The engine is a lightweight 2D tactical visualisation, not a full physics-based football simulator.
+The replacement engine is being developed separately from the existing event-led match presentation. It is deterministic, renderer-independent and advances in fixed 100 ms ticks. It does not yet replace the match shown to players.
 
-## Match setup
+## Simulation contract
+- Construct with `MatchSim.new(setup, seed)`.
+- Advance with `step()`; each call advances 0.1 simulation seconds.
+- Queue commands with `queue_command(command)`; accepted commands apply on the next tick.
+- Read deep-copy state with `snapshot()` and totals with `result()`.
+- Simulation randomness comes only from its seeded RNG.
 
-- The pitch uses a 105 × 68 metre coordinate space.
-- Each side has eleven players. Team sheets provide formation slots, names, role instructions, tactical settings and a learning/familiarity value.
-- If a match has no team sheets, the pitch uses balanced 4-3-3 defaults so the visual simulation can still run.
+## Implemented
+- Setup/profiles: 22 normalized players from team sheets.
+- Movement: pace-based acceleration, formation movement, carrying and loose-ball friction.
+- Possession: pass selection, predicted receiving, interceptions and loose-ball recovery.
+- Team brain: tactical shape, support, pressing, marking and offside-position detection.
+- Finishing: shots, skill/distance/angle quality, goalkeeper influence, goals, rebounds and tackles.
+- State: score, latest match event, restart countdown, fouls and cards.
+- Match laws: throw-ins, corners, goal kicks, free kicks and kickoffs; staged restarts enforce the 9.15 m exclusion radius.
+- Discipline: seeded close-contact foul decisions and yellow/red card outcomes.
+- Endurance: stamina drain, fatigue-adjusted pace/finishing and halftime recovery.
 
-## Player movement and shape
+## Remaining work
+6. Remaining match laws and endurance: penalty-area decisions, penalty kicks, composure, substitutions and calibration of foul/card frequency.
+7. Calibration: tactical sensitivity, player attribute influence, balance and performance profiling.
+8. Presentation and career integration: snapshot-driven match viewer, commentary, live tactical changes, match reports and retirement of pre-generated score events.
 
-- Players blend their formation slot with a ball-relative position.
-- The attacking and defending shapes respond to width, defensive line, pressing and player instructions.
-- Individual instructions include balanced, stay back, get forward, overlap, cut inside, roam and press hard.
-- Players make occasional forward runs, offer passing angles, close down nearby opponents and avoid crowding teammates.
-- Player learning/familiarity controls how closely movement follows the tactical instruction.
-- Movement now preserves more momentum through directional changes, with acceleration and turning response adjusted to reduce abrupt heading snaps.
-
-## Possession and passing
-
-- A player in possession carries the ball and periodically selects a teammate using forward progress, distance, available space, tactical passing directness and forward runs.
-- A pass travels toward a predicted receiving point. The receiver moves toward that point while the ball travels.
-- Opponents close to the ball can intercept it; close pressure on the carrier can cause a turnover.
-- Possession transfers only when the receiver is physically within the 1.8 metre ball-control radius. Reaching the predicted pass endpoint alone is not enough. If the ball arrives first, it waits at that point while the receiver closes the remaining distance.
-
-## Shots and restarts
-
-- The career/league simulation determines the match score and goal events. The replay uses those events as the authoritative result.
-- When a shot event is replayed, the pitch visualises the attacking move and sends the ball toward the goal with varied travel speed and player-familiarity-based miss spread. The opposing goalkeeper anticipates the shot line and shifts across the goal mouth. A goal restarts from the centre.
-- A missed shot that travels beyond the goal-line boundary now produces a corner for the attacking side. A miss that stays within the goal-line boundary produces a goal kick for the defending side.
-- Corner and goal-kick restarts animate the ball to the restart spot, move the designated taker toward it, pause briefly, and then return control to that player. The match commentary also announces the restart.
-- Goal kicks are assigned to the defending goalkeeper; corners are assigned to the nearest eligible outfield player.
-
-## Current limitations
-
-- The 2D match is a tactical visualisation layered over the existing result simulation. It does not independently calculate the final score.
-- Goalkeepers are represented as players, but there is no detailed keeper animation, shot selection model, xG, foul/offside adjudication or full referee system.
-- Corner/goal-kick decisions currently use the visual shot endpoint as a simplified last-touch proxy; they are not the result of a full ball-touch or goalkeeper-save model.
-- Match movement, interception balance, visual restarts, performance and readability still require play-testing on the target laptop. Headless tests do not verify the feel or appearance of the match.
-
-## Regression covered
-
-- A pass must not give possession to a receiver who is still distant just because the ball reached the pass's predicted endpoint.
-- Restart setup awards corners to the attacking team and goal kicks to the defending goalkeeper.
+The existing `scripts/pitch.gd` and `scripts/match_view.gd` are intentionally unchanged until the replacement viewer is ready.
