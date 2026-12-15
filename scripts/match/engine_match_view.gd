@@ -171,8 +171,9 @@ func _tick_once(fast := false) -> void:
 	if team in [0, 1]:
 		_possession_ticks[team] += 1
 	var event := str(snapshot.get("last_event", ""))
-	if event in ["goal", "save", "miss"] and previous_team in [0, 1] and event != _last_event:
-		_shots[previous_team] += 1
+	var shot_team := previous_team if previous_team in [0, 1] else int(before.get("restart_team", -1))
+	if event in ["goal", "save", "miss"] and shot_team in [0, 1] and event != _last_event:
+		_shots[shot_team] += 1
 	if not event.is_empty() and event != _last_event:
 		_comment_event(event, snapshot, previous_team, not fast)
 	_last_event = event

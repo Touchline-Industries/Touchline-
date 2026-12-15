@@ -68,6 +68,7 @@ func step(capture_snapshot: bool = true) -> Dictionary:
 					_state.restart_team = kickoff_team
 					_state.possession_team = -1
 					_state.possession_player = -1
+					_state.possession_elapsed = 0.0
 				elif str(outcome.get("event", "")) == "save":
 					_state.last_event = "save"
 					var keeper_team := 1 - penalty_team
@@ -87,6 +88,7 @@ func step(capture_snapshot: bool = true) -> Dictionary:
 					_state.restart_team = defending_team
 					_state.possession_team = -1
 					_state.possession_player = -1
+					_state.possession_elapsed = 0.0
 			else:
 				_state.ball["in_play"] = true
 				_state.ball.erase("restart")
