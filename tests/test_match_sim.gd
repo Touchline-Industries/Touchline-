@@ -363,3 +363,37 @@ func test_substitution_replaces_player_and_tracks_five_sub_limit() -> void:
 	runner.check(str(state.players[4].name) == "Bench 5", "replacement should occupy the outgoing player's match slot")
 	runner.check(int(state.players[0].shirt) == int(original.shirt), "replacement should inherit the outgoing shirt/slot index")
 	runner.check(not sim.queue_command({"type": "substitute", "team": 0, "off_shirt": 6, "bench_index": 0}), "sixth substitution should be rejected")
+
+const Finishing := preload("res://scripts/match/finishing.gd")
+
+func test_successful_tackle_transfers_control_to_the_tackler() -> void:
+	var players := _passing_test_players()
+	players[9].position = Vector2(50.0, 34.0)
+	players[20].position = Vector2(50.5, 34.0)
+	players[20].defending = 99
+	players[20].stamina = 100
+	players[20].stamina_current = 100
+	var tackle_result: Dictionary = {}
+	for seed_value in range(1, 100):
+		var rng := RandomNumberGenerator.new()
+		rng.seed = seed_value
+		tackle_result = Finishing.advance(players, {"position": Vector2(50.0, 34.0), "velocity": Vector2.ZERO, "in_play": true}, 0, 9, 2.0, rng)
+		if str(tackle_result.event) == "tackle":
+			break
+	runner.check(str(tackle_result.get("event", "")) == "tackle", "a strong defender should win a close challenge in seeded trials")
+	if str(tackle_result.get("event", "")) == "tackle":
+		runner.check(int(tackle_result.possession_team) == 1, "a clean tackle should transfer possession to the defending team")
+		runner.check(int(tackle_result.possession_player) == 9, "the tackling player should become the new carrier")
+		runner.check(Vector2(tackle_result.ball.position).distance_to(Vector2(players[20].position)) < 0.001, "the ball should be controlled at the tackler's position")
+		runner.check(is_equal_approx(float(tackle_result.ball.tackle_cooldown), 0.8), "a short challenge cooldown should prevent an immediate repeat tackle")
+
+func test_tackle_cooldown_suppresses_immediate_repeat_challenges() -> void:
+	var players := _passing_test_players()
+	players[9].position = Vector2(50.0, 34.0)
+	players[20].position = Vector2(50.5, 34.0)
+	players[20].defending = 99
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1
+	var result: Dictionary = Finishing.advance(players, {"position": Vector2(50.0, 34.0), "velocity": Vector2.ZERO, "in_play": true, "tackle_cooldown": 0.5}, 0, 9, 2.0, rng)
+	runner.check(str(result.event) != "tackle", "a recent challenge should not immediately trigger another tackle")
+	runner.check(is_equal_approx(float(result.ball.tackle_cooldown), 0.4), "tackle cooldown should decay by one simulation tick")

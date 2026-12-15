@@ -177,3 +177,36 @@ func test_penalty_outcome_is_seeded_and_composure_matters() -> void:
 		if bool(Laws.resolve_penalty(elite_players, 0, 9, high_rng).goal):
 			high_composure_goals += 1
 	runner.check(high_composure_goals > low_composure_goals, "higher composure should improve penalty conversion")
+
+func test_kickoff_stages_both_teams_in_their_own_halves() -> void:
+	var setup := MatchSetup.build([], 441)
+	var sim := MatchSim.new(setup, 441)
+	var state: Dictionary = sim.snapshot()
+	var kickoff := {"type": "kickoff", "team": 0, "position": Vector2(52.5, 34.0)}
+	runner.check(Laws.restart_is_legal(state.players, kickoff), "opening kickoff positions must satisfy halfway-line and centre-circle rules")
+	for player in state.players:
+		var team := int(player.team)
+		var p: Vector2 = player.position
+		if team == 0 and int(player.shirt) != 10:
+			runner.check(p.x <= 52.5, "team zero players other than the kicker must be in their own half")
+		elif team == 1:
+			runner.check(p.x >= 52.5, "team one players must be in their own half")
+			runner.check(p.distance_to(Vector2(52.5, 34.0)) >= 9.14, "opponents must remain outside the centre circle")
+
+func test_throw_in_only_requires_two_metres_of_opponent_space() -> void:
+	var players := _players()
+	players[11].position = Vector2(40.0, 1.0)
+	var restart := {"type": "throw_in", "team": 0, "position": Vector2(40.0, 0.5)}
+	var staged := Laws.stage_restart(players, restart)
+	runner.check(Vector2(staged[11].position).distance_to(Vector2(restart.position)) >= 1.99, "opponents must be at least two metres from a throw-in")
+	runner.check(Vector2(staged[11].position).distance_to(Vector2(restart.position)) < 9.15, "throw-in opponents should not be incorrectly forced nine metres away")
+	runner.check(Laws.restart_is_legal(staged, restart), "staged throw-in positions should be legal")
+
+func test_goal_kick_moves_opponents_out_of_the_defending_penalty_area() -> void:
+	var players := _players()
+	players[11].position = Vector2(10.0, 34.0)
+	var restart := {"type": "goal_kick", "team": 0, "position": Vector2(5.5, 34.0)}
+	var staged := Laws.stage_restart(players, restart)
+	runner.check(not Laws.is_penalty_area(1, Vector2(staged[11].position)), "opponents must be outside the defending penalty area for a goal kick")
+	runner.check(is_equal_approx(float(staged[11].position.x), 18.0), "opponents should be staged just outside the penalty area")
+	runner.check(Laws.restart_is_legal(staged, restart), "staged goal-kick positions should be legal")
