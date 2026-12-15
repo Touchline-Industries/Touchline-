@@ -8,7 +8,7 @@ The replacement engine is deterministic, renderer-independent and advances in fi
 - Use `step(false)` for headless progression without allocating a deep-copy snapshot.
 - Queue commands with `queue_command(command)`; accepted commands apply on the next tick.
 - Read deep-copy state with `snapshot()` and totals with `result()`.
-- Simulation randomness comes only from its seeded RNG.
+- Simulation randomness comes only from its seeded RNG; final results include actual goal-scorer records.
 
 ## Implemented engine systems
 - Setup/profiles: senior and youth player profiles, player attributes, fitness and bench profiles.
@@ -24,8 +24,9 @@ The replacement engine is deterministic, renderer-independent and advances in fi
 ## Career integration
 - First-team user fixtures for Kit Staff and Manager careers use the new engine.
 - Youth Coach and Scout U18 fixtures use youth-specific profiles and Academy result handoff.
+- Live viewer supports tempo, passing, pressing and substitutions; commentary reports goals, scorers, fouls and cards.
 - Career and Academy standings update from completed engine scores; unresolved fixtures are deterministically simulated if the user advances without watching.
-- Live viewer supports tempo, passing, pressing and substitutions.
+- Small club squads receive reserve profiles only when source roster data does not supply enough bench players.
 
-## Remaining review
-Final match report/commentary polish, broader statistical calibration and performance review across full-season career simulations.
+## Plan status
+All eight phases in the match-engine rebuild plan are implemented and CI/Windows-build verified. The next milestone is full-match user evaluation and evidence-based tuning.

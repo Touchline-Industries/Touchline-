@@ -2,10 +2,12 @@
 
 ## 0.20.5.11
 - Changed: Youth Coach and Scout U18 fixtures now run through the deterministic match engine.
-- Added: youth-specific player profiles derived from ability, position and fitness.
-- Added: youth benches and tactical style/mentality mapping.
-- Changed: Academy table, player appearances, goals, fitness, injuries and reports now update from completed engine results.
-- Changed: skipped youth fixtures resolve headlessly from the same seed.
+- Added: youth-specific player profiles derived from ability, position and fitness, plus youth benches.
+- Added: Academy style and mentality influence on youth match tactics.
+- Changed: Academy standings, appearances, goals, fitness, injuries and reports update from completed engine results.
+- Added: actual engine goal scorers are recorded in Academy reports and live commentary.
+- Added: deterministic headless resolution for skipped youth fixtures.
+- Improved: small senior squads receive reserve bench profiles when roster data is incomplete.
 
 ## 0.20.5.10
 - Added: five-substitution match command with bench profiles and slot-preserving replacements.
