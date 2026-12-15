@@ -350,11 +350,30 @@ func _match_sheet(club: Dictionary, manager_sheet := false) -> Dictionary:
 			"shooting": int(player.get("shooting", detail.get("Finishing", player.get("overall", 50)))),
 			"defending": int(player.get("defending", detail.get("Def Awareness", player.get("overall", 50)))),
 			"stamina": int(player.get("stamina", detail.get("Stamina", player.get("physicality", 65)))),
-			"keeping": int(detail.get("GK Reflexes", detail.get("GK Diving", 65 if str(player.get("position", "")) == "GK" else 15)))
+			"keeping": int(detail.get("GK Reflexes", detail.get("GK Diving", 65 if str(player.get("position", "")) == "GK" else 15))),
+			"composure": int(detail.get("Composure", player.get("overall", 50))),
+			"is_goalkeeper": str(player.get("position", "")) == "GK"
 		})
 	while names.size() < 11:
 		names.append("")
 		attributes.append({})
+	var bench: Array = []
+	for player in roster:
+		if selected.has(player) or bench.size() >= 9:
+			continue
+		var detail: Dictionary = player.get("attributes", {})
+		var player_name := str(player.get("name", "Substitute"))
+		var bench_attributes := {
+			"pace": int(player.get("pace", detail.get("Sprint Speed", player.get("overall", 50)))),
+			"passing": int(player.get("passing", detail.get("Short Passing", player.get("overall", 50)))),
+			"shooting": int(player.get("shooting", detail.get("Finishing", player.get("overall", 50)))),
+			"defending": int(player.get("defending", detail.get("Def Awareness", player.get("overall", 50)))),
+			"stamina": int(player.get("stamina", detail.get("Stamina", player.get("physicality", 65)))),
+			"keeping": int(detail.get("GK Reflexes", detail.get("GK Diving", 65 if str(player.get("position", "")) == "GK" else 15))),
+			"composure": int(detail.get("Composure", player.get("overall", 50))),
+			"is_goalkeeper": str(player.get("position", "")) == "GK"
+		}
+		bench.append({"name": player_name, "attributes": bench_attributes, "role": "Balanced", "learn": Tactics.learning(player_name)})
 	var slots: Array = base.get("slots", Tactics.slots("4-3-3")) if manager_sheet else Tactics.slots("4-3-3")
 	var roles: Array = base.get("roles", []) if manager_sheet else []
 	if roles.size() != 11:
@@ -363,7 +382,7 @@ func _match_sheet(club: Dictionary, manager_sheet := false) -> Dictionary:
 	if learning.size() != 11:
 		learning = names.map(func(n): return Tactics.learning(str(n)) if not str(n).is_empty() else 60)
 	var tactic: Dictionary = base.get("tactic", {}).duplicate(true) if manager_sheet else {"width": 1, "line": 1, "press": 1, "tempo": 1, "passing": 1}
-	return {"slots": slots.duplicate(true), "roles": roles.duplicate(), "names": names, "learn": learning.duplicate(), "tactic": tactic, "attributes": attributes}
+	return {"slots": slots.duplicate(true), "roles": roles.duplicate(), "names": names, "learn": learning.duplicate(), "tactic": tactic, "attributes": attributes, "bench": bench}
 
 func _record_fixture(home: int, away: int, home_goals: int, away_goals: int) -> void:
 	for side in [[home, home_goals, away_goals], [away, away_goals, home_goals]]:

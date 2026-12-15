@@ -1,6 +1,6 @@
 Unicode true
 !include "MUI2.nsh"
-!define VERSION "0.20.5.9"
+!define VERSION "0.20.5.10"
 Name "Touchline"
 OutFile "..\build\Touchline-Setup-${VERSION}.exe"
 InstallDir "$LOCALAPPDATA\Programs\Touchline"

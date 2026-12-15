@@ -16,6 +16,7 @@ static func build(team_sheets: Array, seed_value: int = 1) -> Dictionary:
 	while sheets.size() < 2:
 		sheets.append({})
 	var players: Array = []
+	var bench: Array = [[], []]
 	for team in 2:
 		var sheet: Dictionary = sheets[team] if sheets[team] is Dictionary else {}
 		var slots: Array = sheet.get("slots", _default_slots())
@@ -39,4 +40,15 @@ static func build(team_sheets: Array, seed_value: int = 1) -> Dictionary:
 			profile["position"] = position
 			profile["velocity"] = Vector2.ZERO
 			players.append(profile)
-	return {"field_size": FIELD_SIZE, "seed": seed_value, "teams": sheets, "players": players}
+		var bench_entries: Array = sheet.get("bench", [])
+		for bench_index in bench_entries.size():
+			var entry: Dictionary = bench_entries[bench_index] if bench_entries[bench_index] is Dictionary else {}
+			var bench_attributes: Dictionary = entry.get("attributes", {})
+			var bench_profile := PlayerProfile.build(str(entry.get("name", "")), team, 11 + bench_index, bench_attributes)
+			bench_profile["id"] = team * 100 + 11 + bench_index
+			bench_profile["role"] = str(entry.get("role", "Balanced"))
+			bench_profile["learning"] = clampi(int(entry.get("learn", 60)), 1, 99)
+			bench_profile["position"] = Vector2(52.5, 34.0)
+			bench_profile["velocity"] = Vector2.ZERO
+			bench[team].append(bench_profile)
+	return {"field_size": FIELD_SIZE, "seed": seed_value, "teams": sheets, "players": players, "bench": bench}
