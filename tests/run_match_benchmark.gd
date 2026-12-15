@@ -23,7 +23,8 @@ func _run() -> void:
 		var match_stats := {
 			"shots": 0, "tackles": 0, "passes": 0, "completed_passes": 0, "interceptions": 0,
 			"home_possession_seconds": 0.0, "away_possession_seconds": 0.0,
-			"previous_event": "", "previous_pass_team": -1
+			"attacking_third_seconds": 0.0, "box_possession_seconds": 0.0, "final_third_entries": 0,
+			"previous_event": "", "previous_pass_team": -1, "previous_ball_x": -1.0
 		}
 		for _tick in MATCH_TICKS_PER_HALF:
 			var state: Dictionary = sim.step()
@@ -47,6 +48,9 @@ func _run() -> void:
 			"goals": goals, "shots": match_stats.shots,
 			"tackles": match_stats.tackles, "challenges": challenges, "passes": match_stats.passes,
 			"completed_passes": match_stats.completed_passes, "interceptions": match_stats.interceptions,
+			"attacking_third_seconds": snappedf(match_stats.attacking_third_seconds, 0.1),
+			"box_possession_seconds": snappedf(match_stats.box_possession_seconds, 0.1),
+			"final_third_entries": match_stats.final_third_entries,
 			"fouls": fouls, "cards": cards,
 			"home_possession_pct": _percentage(match_stats.home_possession_seconds, match_stats.home_possession_seconds + match_stats.away_possession_seconds),
 			"away_possession_pct": _percentage(match_stats.away_possession_seconds, match_stats.home_possession_seconds + match_stats.away_possession_seconds)
@@ -66,6 +70,9 @@ func _run() -> void:
 		aggregate.away_goals += away_goals
 		aggregate.home_possession_seconds += match_stats.home_possession_seconds
 		aggregate.away_possession_seconds += match_stats.away_possession_seconds
+		aggregate.attacking_third_seconds += match_stats.attacking_third_seconds
+		aggregate.box_possession_seconds += match_stats.box_possession_seconds
+		aggregate.final_third_entries += match_stats.final_third_entries
 	var matches := float(aggregate.matches)
 	var summary := {
 		"matches": aggregate.matches,
@@ -76,6 +83,9 @@ func _run() -> void:
 		"average_passes_per_match": float(aggregate.get("passes", 0)) / matches,
 		"average_completed_passes_per_match": float(aggregate.get("completed_passes", 0)) / matches,
 		"average_interceptions_per_match": float(aggregate.get("interceptions", 0)) / matches,
+		"average_attacking_third_seconds_per_match": float(aggregate.attacking_third_seconds) / matches,
+		"average_box_possession_seconds_per_match": float(aggregate.box_possession_seconds) / matches,
+		"average_final_third_entries_per_match": float(aggregate.final_third_entries) / matches,
 		"average_fouls_per_match": float(aggregate.fouls) / matches,
 		"average_cards_per_match": float(aggregate.cards) / matches,
 		"home_goals": aggregate.home_goals, "away_goals": aggregate.away_goals,
@@ -113,6 +123,18 @@ func _record_tick(state: Dictionary, stats: Dictionary) -> void:
 		stats.home_possession_seconds += 0.1
 	elif possession_team == 1:
 		stats.away_possession_seconds += 0.1
+	var ball_position: Vector2 = ball.get("position", Vector2(52.5, 34.0))
+	if possession_team >= 0:
+		var attacking_distance := ball_position.x if possession_team == 0 else 105.0 - ball_position.x
+		if attacking_distance >= 70.0:
+			stats.attacking_third_seconds += 0.1
+			if float(stats.previous_ball_x) >= 0.0:
+				var previous_distance := float(stats.previous_ball_x) if possession_team == 0 else 105.0 - float(stats.previous_ball_x)
+				if previous_distance < 70.0:
+					stats.final_third_entries += 1
+		if attacking_distance >= 88.0 and ball_position.y >= 13.84 and ball_position.y <= 54.16:
+			stats.box_possession_seconds += 0.1
+	stats.previous_ball_x = ball_position.x
 
 func _percentage(part: float, whole: float) -> float:
 	return snappedf(part / whole * 100.0, 0.1) if whole > 0.0 else 0.0
