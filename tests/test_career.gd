@@ -190,3 +190,13 @@ func test_youth_coach_fixture_uses_engine_and_updates_academy_table_on_completio
 	var appeared: Array = y.players.filter(func(p): return int(p.apps) > 0)
 	runner.check(not appeared.is_empty(), "youth appearances should be recorded from the engine result")
 	_cleanup()
+
+func test_engine_sheet_generates_reserve_bench_for_small_roster() -> void:
+	var c := _new_career()
+	_hire_first_job(c)
+	var small_squad: Array = c.clubs[0].players.slice(0, 11)
+	var sheet: Dictionary = c._match_sheet({"players": small_squad})
+	runner.check(sheet.bench.size() >= 5, "small club rosters should still have enough substitutes to use the five-sub rule")
+	var reserve_keepers: Array = sheet.bench.filter(func(p): return bool(p.attributes.get("is_goalkeeper", false)))
+	runner.check(not reserve_keepers.is_empty(), "generated reserve bench should include a goalkeeper")
+	_cleanup()
