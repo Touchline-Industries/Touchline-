@@ -24,7 +24,7 @@ func _run() -> void:
 			"shots": 0, "tackles": 0, "passes": 0, "completed_passes": 0, "interceptions": 0,
 			"home_possession_seconds": 0.0, "away_possession_seconds": 0.0,
 			"attacking_third_seconds": 0.0, "box_possession_seconds": 0.0, "final_third_entries": 0,
-			"previous_event": "", "previous_pass_team": -1, "previous_ball_x": -1.0
+			"previous_event": "", "previous_pass_team": -1, "previous_ball_x": -1.0, "previous_controlled_team": -1
 		}
 		for _tick in MATCH_TICKS_PER_HALF:
 			var state: Dictionary = sim.step()
@@ -128,13 +128,14 @@ func _record_tick(state: Dictionary, stats: Dictionary) -> void:
 		var attacking_distance := ball_position.x if possession_team == 0 else 105.0 - ball_position.x
 		if attacking_distance >= 70.0:
 			stats.attacking_third_seconds += 0.1
-			if float(stats.previous_ball_x) >= 0.0:
+			if int(stats.previous_controlled_team) == possession_team and float(stats.previous_ball_x) >= 0.0:
 				var previous_distance := float(stats.previous_ball_x) if possession_team == 0 else 105.0 - float(stats.previous_ball_x)
 				if previous_distance < 70.0:
 					stats.final_third_entries += 1
 		if attacking_distance >= 88.0 and ball_position.y >= 13.84 and ball_position.y <= 54.16:
 			stats.box_possession_seconds += 0.1
 	stats.previous_ball_x = ball_position.x
+	stats.previous_controlled_team = possession_team
 
 func _percentage(part: float, whole: float) -> float:
 	return snappedf(part / whole * 100.0, 0.1) if whole > 0.0 else 0.0
