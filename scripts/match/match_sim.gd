@@ -138,7 +138,14 @@ func step(capture_snapshot: bool = true) -> Dictionary:
 				_state.possession_player = -1
 				_state.last_event = "penalty" if restart_type == "penalty" else "foul"
 				return snapshot() if capture_snapshot else {}
+		var finishing_team := _state.possession_team
+		var finishing_player := _state.possession_player
 		var action: Dictionary = Finishing.advance(_state.players, _state.ball, _state.possession_team, _state.possession_player, _state.possession_elapsed, _rng)
+		if str(action.event) == "goal":
+			var scorer_index := finishing_team * 11 + finishing_player
+			if scorer_index >= 0 and scorer_index < _state.players.size():
+				var scorer: Dictionary = _state.players[scorer_index]
+				_state.goal_scorers.append({"team": finishing_team, "shirt": finishing_player + 1, "name": str(scorer.get("name", "Player")), "minute": int(_state.elapsed_seconds / 60.0)})
 		_state.ball = action.ball
 		_state.possession_team = int(action.possession_team)
 		_state.possession_player = int(action.possession_player)
