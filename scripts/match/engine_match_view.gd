@@ -188,7 +188,9 @@ func _comment_event(event: String, snapshot: Dictionary, previous_team: int, pla
 	var clock_minute := mini(90, int(float(_play_ticks) / 600.0))
 	match event:
 		"goal":
-			feed.append_text("[color=#5ef2d6]%d' GOAL! %s score![/color]\n" % [clock_minute, name])
+			var scorers: Array = snapshot.get("goal_scorers", [])
+			var scorer_name := str(scorers[scorers.size() - 1].get("name", "A player")) if not scorers.is_empty() else "A player"
+			feed.append_text("[color=#5ef2d6]%d' GOAL! %s scores for %s![/color]\n" % [clock_minute, scorer_name, name])
 			if play_sound:
 				sound.emit("goal")
 		"save":
