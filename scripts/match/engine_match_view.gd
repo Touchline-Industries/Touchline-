@@ -33,6 +33,7 @@ var off_option := OptionButton.new()
 var on_option := OptionButton.new()
 var sub_button := Button.new()
 var _displayed_sub_count := 0
+var _displayed_card_count := 0
 
 func _font(path: String) -> Font:
 	return load(path) as Font if ResourceLoader.exists(path) else ThemeDB.fallback_font
@@ -214,6 +215,21 @@ func _show() -> void:
 	if current_subs != _displayed_sub_count:
 		_displayed_sub_count = current_subs
 		_refresh_substitution_options()
+		feed.append_text("%d' Substitution made. (%d/5 used)\\n" % [mini(90, int(float(_play_ticks) / 600.0)), current_subs])
+	var cards: Array = state.get("cards", [])
+	while _displayed_card_count < cards.size():
+		var card: Dictionary = cards[_displayed_card_count]
+		var offender_index := int(card.get("offender_index", -1))
+		var offender_name := "Player"
+		var offender_team := 1
+		var active_players: Array = state.get("players", [])
+		if offender_index >= 0 and offender_index < active_players.size():
+			offender_name = str(active_players[offender_index].get("name", "Player"))
+			offender_team = int(active_players[offender_index].get("team", 1))
+		var card_name := "Red card" if str(card.get("card", "")) == "red" else "Yellow card"
+		var card_minute := int(card.get("minute", minute))
+		feed.append_text("[color=#fff0a6]%d' %s — %s (%s)[/color]\\n" % [card_minute, card_name, offender_name, str(live.get("home", "Home")) if offender_team == 0 else str(live.get("away", "Away"))])
+		_displayed_card_count += 1
 	var result: Dictionary = simulation.result()
 	var home_goals := int(result.get("home_goals", 0))
 	var away_goals := int(result.get("away_goals", 0))
@@ -222,7 +238,8 @@ func _show() -> void:
 	clock.value = minute
 	var total := maxi(1, _possession_ticks[0] + _possession_ticks[1])
 	var home_possession := roundi(float(_possession_ticks[0]) / float(total) * 100.0)
-	stats.text = "Shots  %d - %d          Possession  %d%% - %d%%" % [_shots[0], _shots[1], home_possession, 100 - home_possession]
+	var fouls: Dictionary = state.get("fouls", {0: 0, 1: 0})
+	stats.text = "Shots %d-%d    Fouls %d-%d    Possession %d%%-%d%%" % [_shots[0], _shots[1], int(fouls.get(0, 0)), int(fouls.get(1, 0)), home_possession, 100 - home_possession]
 	tactics_label.text = "Live instructions apply to %s" % str(live.get("home", "Home") if _user_team == 0 else live.get("away", "Away"))
 
 
