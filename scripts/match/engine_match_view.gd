@@ -29,6 +29,10 @@ var clock := ProgressBar.new()
 var feed := RichTextLabel.new()
 var stats := Label.new()
 var tactics_label := Label.new()
+var off_option := OptionButton.new()
+var on_option := OptionButton.new()
+var sub_button := Button.new()
+var _displayed_sub_count := 0
 
 func _font(path: String) -> Font:
 	return load(path) as Font if ResourceLoader.exists(path) else ThemeDB.fallback_font
@@ -51,6 +55,7 @@ func _ready() -> void:
 	_width = clampi(int(tactic.get("width", 1)), 1, 3)
 	_line = clampi(int(tactic.get("line", 1)), 1, 3)
 	_build_ui()
+	_refresh_substitution_options()
 	_show()
 	sound.emit("whistle")
 
@@ -96,6 +101,21 @@ func _build_ui() -> void:
 		_press = _press % 3 + 1
 		_apply_tactics()
 		press_button.text = "Press: " + ["", "Low", "Medium", "High"][_press])
+	var substitution_row := HBoxContainer.new()
+	var off_label := Label.new()
+	off_label.text = "Off:"
+	var on_label := Label.new()
+	on_label.text = "On:"
+	off_option.custom_minimum_size.x = 190
+	on_option.custom_minimum_size.x = 190
+	sub_button.text = "Substitute"
+	sub_button.pressed.connect(_make_substitution)
+	substitution_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	substitution_row.add_child(off_label)
+	substitution_row.add_child(off_option)
+	substitution_row.add_child(on_label)
+	substitution_row.add_child(on_option)
+	substitution_row.add_child(sub_button)
 	var skip := Button.new()
 	skip.text = "Skip to full time"
 	skip.pressed.connect(_fast_forward)
@@ -107,7 +127,7 @@ func _build_ui() -> void:
 		finished.emit())
 	for button in [speed, tempo_button, passing_button, press_button, skip, done]:
 		controls.add_child(button)
-	for node in [score, clock, middle, stats, tactics_label, controls]:
+	for node in [score, clock, middle, stats, tactics_label, substitution_row, controls]:
 		add_child(node)
 
 func _apply_tactics() -> void:
@@ -177,12 +197,22 @@ func _comment_event(event: String, snapshot: Dictionary, previous_team: int, pla
 			feed.append_text("%d' A strong challenge wins the ball.\n" % clock_minute)
 		"foul":
 			feed.append_text("[color=#fff0a6]%d' Free kick — foul committed.[/color]\n" % clock_minute)
+		"penalty":
+			feed.append_text("[color=#fff0a6]%d' PENALTY! A spot kick has been awarded.[/color]\n" % clock_minute)
+		"substitution":
+			feed.append_text("%d' Substitution made.\n" % clock_minute)
 		"throw_in", "corner", "goal_kick":
 			feed.append_text("%d' %s for %s.\n" % [clock_minute, event.replace("_", " ").capitalize(), name])
 		_:
 			pass
 
 func _show() -> void:
+	var state: Dictionary = simulation.snapshot()
+	var substitutions: Dictionary = state.get("substitutions", {0: 0, 1: 0})
+	var current_subs := int(substitutions.get(_user_team, 0))
+	if current_subs != _displayed_sub_count:
+		_displayed_sub_count = current_subs
+		_refresh_substitution_options()
 	var result: Dictionary = simulation.result()
 	var home_goals := int(result.get("home_goals", 0))
 	var away_goals := int(result.get("away_goals", 0))
@@ -193,6 +223,48 @@ func _show() -> void:
 	var home_possession := roundi(float(_possession_ticks[0]) / float(total) * 100.0)
 	stats.text = "Shots  %d - %d          Possession  %d%% - %d%%" % [_shots[0], _shots[1], home_possession, 100 - home_possession]
 	tactics_label.text = "Live instructions apply to %s" % str(live.get("home", "Home") if _user_team == 0 else live.get("away", "Away"))
+
+
+func _refresh_substitution_options() -> void:
+	if simulation == null:
+		return
+	var state: Dictionary = simulation.snapshot()
+	off_option.clear()
+	on_option.clear()
+	var players: Array = state.get("players", [])
+	for shirt in 11:
+		var index := _user_team * 11 + shirt
+		if index >= players.size():
+			continue
+		var player: Dictionary = players[index]
+		var stamina := float(player.get("stamina_current", 100.0))
+		off_option.add_item("%d. %s (%.0f%%)" % [int(player.get("shirt", shirt + 1)), str(player.get("name", "Player")), stamina])
+	var benches: Array = state.get("bench", [[], []])
+	var own_bench: Array = benches[_user_team] if _user_team < benches.size() else []
+	for player in own_bench:
+		on_option.add_item("%s" % str(player.get("name", "Substitute")))
+	if off_option.item_count > 0:
+		off_option.select(0)
+	if on_option.item_count > 0:
+		on_option.select(0)
+	var substitutions: Dictionary = state.get("substitutions", {0: 0, 1: 0})
+	_displayed_sub_count = int(substitutions.get(_user_team, 0))
+	sub_button.text = "Substitute (%d/5)" % _displayed_sub_count
+	sub_button.disabled = on_option.item_count == 0 or _displayed_sub_count >= 5
+
+func _make_substitution() -> void:
+	if off_option.selected < 0 or on_option.selected < 0:
+		return
+	var state: Dictionary = simulation.snapshot()
+	var players: Array = state.get("players", [])
+	var active_index := _user_team * 11 + off_option.selected
+	if active_index < 0 or active_index >= players.size():
+		return
+	var outgoing: Dictionary = players[active_index]
+	var command := {"type": "substitute", "team": _user_team, "off_shirt": int(outgoing.get("shirt", off_option.selected + 1)), "bench_index": on_option.selected}
+	if simulation.queue_command(command):
+		sub_button.disabled = true
+		tactics_label.text = "Substitution queued — it applies on the next simulation tick."
 
 func _fast_forward() -> void:
 	if _completed:
