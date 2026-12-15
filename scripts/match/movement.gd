@@ -18,9 +18,11 @@ static func advance(players: Array, ball: Dictionary, possession_team: int, poss
 		var direction := 1.0 if team == 0 else -1.0
 		var target: Vector2 = tactical_targets[i] if i < tactical_targets.size() and tactical_targets[i] is Vector2 else _support_target(player, ball_position, direction, i == carrier_index)
 		var pace := float(player.get("pace", 50))
-		var max_speed := lerpf(3.2, 7.0, pace / 99.0)
+		var stamina := clampf(float(player.get("stamina_current", player.get("stamina", 65))), 0.0, 100.0)
+		var fatigue_factor := 0.65 + stamina * 0.0035
+		var max_speed := lerpf(3.2, 7.0, pace / 99.0) * fatigue_factor
 		if i == carrier_index:
-			max_speed = lerpf(2.4, 5.0, pace / 99.0)
+			max_speed = lerpf(2.4, 5.0, pace / 99.0) * fatigue_factor
 		var desired_velocity := (target - current).normalized() * max_speed
 		var acceleration := 12.0 if i == carrier_index else 16.0
 		velocity = velocity.move_toward(desired_velocity, acceleration * delta)

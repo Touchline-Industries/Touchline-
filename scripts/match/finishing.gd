@@ -1,6 +1,7 @@
 extends RefCounted
 ## Shot decisions, keeper outcomes, rebounds and tackles.
 const FIELD := Vector2(105.0, 68.0)
+const Endurance := preload("res://scripts/match/endurance.gd")
 const GOAL_Y := 34.0
 
 static func advance(players: Array, ball: Dictionary, team: int, shirt: int, elapsed: float, rng: RandomNumberGenerator) -> Dictionary:
@@ -22,7 +23,7 @@ static func advance(players: Array, ball: Dictionary, team: int, shirt: int, ela
 		var kp: Vector2 = keeper.get("position", Vector2(goal_x - direction * 3.0, GOAL_Y))
 		var angle_quality := clampf(1.0 - absf(p.y - GOAL_Y) / 42.0, 0.35, 1.0)
 		var distance_quality := clampf(1.0 - distance / 38.0, 0.2, 0.95)
-		var shot_quality := clampf(float(carrier.get("shooting", 50)) / 100.0 * angle_quality * distance_quality, 0.05, 0.88)
+		var shot_quality := clampf(Endurance.effective_rating(carrier, "shooting") / 100.0 * angle_quality * distance_quality, 0.05, 0.88)
 		var keeper_quality := clampf(float(keeper.get("keeping", 65)) / 100.0, 0.1, 0.95)
 		var keeper_reach := clampf(1.0 - absf(kp.y - GOAL_Y) / 30.0, 0.45, 1.0)
 		var goal_chance := clampf(shot_quality * (1.0 - keeper_quality * 0.62 * keeper_reach), 0.025, 0.48)

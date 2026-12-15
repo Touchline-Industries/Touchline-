@@ -15,10 +15,13 @@ The replacement engine is being developed separately from the existing event-led
 - Possession: pass selection, predicted receiving, interceptions and loose-ball recovery.
 - Team brain: tactical shape, support, pressing, marking and offside-position detection.
 - Finishing: shots, skill/distance/angle quality, goalkeeper influence, goals, rebounds and tackles.
-- State: score and latest match event in snapshots and result totals.
+- State: score, latest match event, restart countdown, fouls and cards.
+- Match laws: throw-ins, corners, goal kicks, free kicks and kickoffs; staged restarts enforce the 9.15 m exclusion radius.
+- Discipline: seeded close-contact foul decisions and yellow/red card outcomes.
+- Endurance: stamina drain, fatigue-adjusted pace/finishing and halftime recovery.
 
 ## Remaining work
-6. Match laws and endurance: throw-ins, corners, goal kicks, free kicks, penalties, fouls/cards, fatigue, composure and substitutions.
+6. Remaining match laws and endurance: penalty-area decisions, penalty kicks, composure, substitutions and calibration of foul/card frequency.
 7. Calibration: tactical sensitivity, player attribute influence, balance and performance profiling.
 8. Presentation and career integration: snapshot-driven match viewer, commentary, live tactical changes, match reports and retirement of pre-generated score events.
 

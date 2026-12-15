@@ -6,6 +6,8 @@ const Movement := preload("res://scripts/match/movement.gd")
 const Possession := preload("res://scripts/match/possession.gd")
 const TeamBrain := preload("res://scripts/match/team_brain.gd")
 const Finishing := preload("res://scripts/match/finishing.gd")
+const Endurance := preload("res://scripts/match/endurance.gd")
+const MatchLaws := preload("res://scripts/match/match_laws.gd")
 const STEP_SECONDS := 0.1
 const VALID_PHASES := ["kickoff", "first_half", "half_time", "second_half", "full_time"]
 var _rng := RandomNumberGenerator.new()
@@ -33,7 +35,22 @@ func step() -> Dictionary:
 		return snapshot()
 	_state.tick += 1
 	_state.elapsed_seconds = float(_state.tick) * STEP_SECONDS
+	if _state.phase == "half_time":
+		_state.players = Endurance.halftime_recovery(_state.players)
+		_state.phase = "second_half"
+		_state.last_event = "half_time"
+		return snapshot()
+	if _state.restart_timer > 0.0:
+		_state.restart_timer = maxf(0.0, _state.restart_timer - STEP_SECONDS)
+		if _state.restart_timer <= 0.0:
+			_state.ball["in_play"] = true
+			_state.ball.erase("restart")
+			_state.possession_team = _state.restart_team
+			_state.possession_player = _nearest_player_for_team(_state.restart_team, _state.ball.get("position", Vector2(52.5, 34.0)))
+			_state.possession_elapsed = 0.0
+		return snapshot()
 	if _state.phase == "first_half" or _state.phase == "second_half":
+		_state.players = Endurance.advance(_state.players, STEP_SECONDS, true)
 		var brain: Dictionary = TeamBrain.calculate(_state.players, _state.ball, _state.possession_team, _state.teams)
 		_state.offside_team = int(brain.offside_team)
 		_state.offside_players = brain.offside_players.duplicate()
@@ -46,6 +63,21 @@ func step() -> Dictionary:
 		_state.possession_team = int(possession.possession_team)
 		_state.possession_player = int(possession.possession_player)
 		_state.possession_elapsed = float(possession.possession_elapsed)
+		var carrier_index := _state.possession_team * 11 + _state.possession_player
+		if carrier_index >= 0 and carrier_index < _state.players.size():
+			var foul: Dictionary = MatchLaws.resolve_foul(_state.players, carrier_index, _rng)
+			if not foul.is_empty():
+				_state.fouls[int(foul.team)] = int(_state.fouls.get(int(foul.team), 0)) + 1
+				if str(foul.card) != "none":
+					_state.cards.append(foul.duplicate(true))
+				_state.players = MatchLaws.stage_restart(_state.players, {"team": foul.team, "position": foul.position})
+				_state.ball = MatchLaws.restart_ball({"type": "free_kick", "team": foul.team, "position": foul.position})
+				_state.restart_timer = 2.0
+				_state.restart_team = int(foul.team)
+				_state.possession_team = -1
+				_state.possession_player = -1
+				_state.last_event = "foul"
+				return snapshot()
 		var action: Dictionary = Finishing.advance(_state.players, _state.ball, _state.possession_team, _state.possession_player, _state.possession_elapsed, _rng)
 		_state.ball = action.ball
 		_state.possession_team = int(action.possession_team)
@@ -54,7 +86,36 @@ func step() -> Dictionary:
 		_state.last_event = str(action.event)
 		for scoring_team in action.goals:
 			_state.goals[int(scoring_team)] = int(_state.goals.get(int(scoring_team), 0)) + int(action.goals[scoring_team])
+		if str(action.event) == "goal":
+			var kickoff_team := 1 - int(_state.possession_team if _state.possession_team >= 0 else 0)
+			_state.ball = MatchLaws.restart_ball({"type": "kickoff", "team": kickoff_team, "position": Vector2(52.5, 34.0)})
+			_state.restart_timer = 2.0
+			_state.restart_team = kickoff_team
+			_state.possession_team = -1
+			_state.possession_player = -1
+		else:
+			var restart: Dictionary = MatchLaws.detect_restart(_state.ball, _state.possession_team)
+			if not restart.is_empty():
+				_state.players = MatchLaws.stage_restart(_state.players, restart)
+				_state.ball = MatchLaws.restart_ball(restart)
+				_state.restart_timer = 2.0
+				_state.restart_team = int(restart.team)
+				_state.possession_team = -1
+				_state.possession_player = -1
+				_state.last_event = str(restart.type)
 	return snapshot()
+
+func _nearest_player_for_team(team: int, point: Vector2) -> int:
+	var best_index := 0
+	var best_distance := INF
+	for i in _state.players.size():
+		if int(_state.players[i].get("team", -1)) != team:
+			continue
+		var d := Vector2(_state.players[i].get("position", point)).distance_to(point)
+		if d < best_distance:
+			best_distance = d
+			best_index = int(_state.players[i].get("shirt", 1)) - 1
+	return best_index
 
 func queue_command(command: Dictionary) -> bool:
 	if str(command.get("type", "")) != "set_phase" or str(command.get("phase", "")) not in VALID_PHASES:

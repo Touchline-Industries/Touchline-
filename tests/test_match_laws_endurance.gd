@@ -1,0 +1,70 @@
+extends RefCounted
+const Laws := preload("res://scripts/match/match_laws.gd")
+const Endurance := preload("res://scripts/match/endurance.gd")
+const MatchSetup := preload("res://scripts/match/match_setup.gd")
+const MatchSim := preload("res://scripts/match/match_sim.gd")
+var runner
+
+func _players() -> Array:
+	var players: Array = []
+	for team in 2:
+		for shirt in 11:
+			players.append({"team": team, "shirt": shirt + 1, "position": Vector2(52.5 + float(shirt), 34.0), "velocity": Vector2.ZERO, "stamina": 70, "stamina_current": 70, "is_goalkeeper": shirt == 0})
+	return players
+
+func test_touchline_out_awards_throw_in_to_opponent() -> void:
+	var restart := Laws.detect_restart({"position": Vector2(40.0, -0.2)}, 0)
+	runner.check(str(restart.type) == "throw_in" and int(restart.team) == 1, "touchline out should award a throw-in to the other team")
+
+func test_goal_line_out_distinguishes_corner_and_goal_kick() -> void:
+	var corner := Laws.detect_restart({"position": Vector2(-0.2, 10.0)}, 0)
+	var goal_kick := Laws.detect_restart({"position": Vector2(-0.2, 10.0)}, 1)
+	runner.check(str(corner.type) == "corner", "defender's last touch over own goal line should award a corner")
+	runner.check(str(goal_kick.type) == "goal_kick", "attacker's last touch over goal line should award a goal kick")
+
+func test_restart_places_ball_and_enforces_exclusion_radius() -> void:
+	var players := _players()
+	var restart := {"type": "free_kick", "team": 0, "position": Vector2(52.5, 34.0)}
+	var staged := Laws.stage_restart(players, restart)
+	runner.check(not Laws.restart_is_legal(players, restart), "original positions should violate restart exclusion")
+	runner.check(Laws.restart_is_legal(staged, restart), "opponents should be moved outside the exclusion radius")
+	var ball := Laws.restart_ball(restart)
+	runner.check(not bool(ball.in_play) and str(ball.restart) == "free_kick", "restart ball should be stationary and out of play")
+
+func test_foul_resolution_is_seeded_and_cards_are_valid() -> void:
+	var players := _players()
+	players[9].position = Vector2(50.0, 34.0)
+	players[20].position = Vector2(50.5, 34.0)
+	var found := false
+	for seed_value in range(1, 300):
+		var rng := RandomNumberGenerator.new()
+		rng.seed = seed_value
+		var foul := Laws.resolve_foul(players, 9, rng)
+		if not foul.is_empty():
+			found = true
+			runner.check(str(foul.card) in ["none", "yellow", "red"], "foul card outcome must be valid")
+			runner.check(int(foul.team) == 0, "free kick should go to fouled player's team")
+			break
+	runner.check(found, "a close challenge should produce a foul across seeded trials")
+
+func test_fatigue_reduces_effective_pace_and_halftime_recovers() -> void:
+	var player := {"pace": 80, "stamina": 80, "stamina_current": 100, "velocity": Vector2(6.0, 0.0)}
+	var fresh := Endurance.effective_rating(player, "pace")
+	var tired_player := player.duplicate(true)
+	tired_player.stamina_current = 20.0
+	var tired := Endurance.effective_rating(tired_player, "pace")
+	runner.check(tired < fresh, "low stamina should reduce effective attributes")
+	var drained := Endurance.advance([player], 10.0, true)
+	runner.check(float(drained[0].stamina_current) < 100.0, "active play should drain stamina")
+	var recovered := Endurance.halftime_recovery([tired_player])
+	runner.check(float(recovered[0].stamina_current) > 20.0, "halftime should restore stamina")
+
+func test_half_time_command_recovers_players_and_starts_second_half() -> void:
+	var sim := MatchSim.new(MatchSetup.build([], 612), 612)
+	sim.queue_command({"type": "set_phase", "phase": "first_half"})
+	for _i in 5:
+		sim.step()
+	sim.queue_command({"type": "set_phase", "phase": "half_time"})
+	var state: Dictionary = sim.step()
+	runner.check(str(state.phase) == "second_half", "half-time should transition into the second half")
+	runner.check(float(state.players[0].stamina_current) >= float(state.players[0].stamina), "halftime should recover player stamina")
