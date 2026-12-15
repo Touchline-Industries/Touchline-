@@ -122,7 +122,9 @@ func step(capture_snapshot: bool = true) -> Dictionary:
 		var action: Dictionary = Finishing.advance(_state.players, _state.ball, _state.possession_team, _state.possession_player, _state.possession_elapsed, _rng)
 		# A foul is only possible as part of an actual tackle challenge, not on
 		# every 100 ms tick that happens to find an opponent nearby.
-		if str(action.event) == "tackle" and carrier_index >= 0 and carrier_index < _state.players.size():
+		if bool(action.get("challenge_occurred", false)):
+			_state.challenges += 1
+		if bool(action.get("challenge_occurred", false)) and carrier_index >= 0 and carrier_index < _state.players.size():
 			var foul: Dictionary = MatchLaws.resolve_foul(_state.players, carrier_index, _rng, true)
 			if not foul.is_empty():
 				_state.fouls[int(foul.team)] = int(_state.fouls.get(int(foul.team), 0)) + 1

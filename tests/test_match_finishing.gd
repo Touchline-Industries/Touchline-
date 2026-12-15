@@ -89,3 +89,30 @@ func test_simulation_exposes_score_and_events() -> void:
 	var state: Dictionary = sim.snapshot()
 	runner.check(state.has("goals") and state.has("last_event") and state.has("goal_scorers"), "snapshot must expose goals, latest event and scorer records")
 	runner.check(sim.result().has("home_goals") and sim.result().has("away_goals") and sim.result().has("goal_scorers"), "result must expose both scores and scorer records")
+
+
+func test_shot_decision_cooldown_prevents_ten_hz_retries() -> void:
+	var players := _players()
+	players[9].position = Vector2(88.0, 34.0)
+	players[11].position = Vector2(101.0, 34.0)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 44
+	var result := Finishing.advance(players, {"position": players[9].position, "shot_decision_cooldown": 1.0}, 0, 9, 2.0, rng)
+	runner.check(str(result.event) == "", "a player inside the shooting zone should not reroll before the decision interval expires")
+	runner.check(is_equal_approx(float(result.ball.shot_decision_cooldown), 0.9), "shot decision cooldown should decay by one 100 ms tick")
+
+func test_failed_challenge_also_consumes_the_challenge_window() -> void:
+	var players := _players()
+	players[9].position = Vector2(50.0, 34.0)
+	players[20].position = Vector2(50.5, 34.0)
+	players[20].defending = 1
+	var found_failed_challenge := false
+	for seed_value in range(1, 100):
+		var rng := RandomNumberGenerator.new()
+		rng.seed = seed_value
+		var result := Finishing.advance(players, {"position": players[9].position}, 0, 9, 2.0, rng)
+		if bool(result.get("challenge_occurred", false)) and str(result.event) != "tackle":
+			found_failed_challenge = true
+			runner.check(is_equal_approx(float(result.ball.tackle_cooldown), 2.0), "failed tackle attempts must also start a cooldown")
+			break
+	runner.check(found_failed_challenge, "a weak defender should produce a failed challenge in seeded trials")

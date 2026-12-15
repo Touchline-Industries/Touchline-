@@ -50,3 +50,10 @@ func test_tactical_passing_style_changes_available_passes() -> void:
 func test_tempo_changes_possession_decision_interval() -> void:
 	runner.check(Calibration.pass_delay_seconds(3) < Calibration.pass_delay_seconds(1), "higher tempo should shorten the pass decision interval")
 	runner.check(Calibration.pass_range(3) > Calibration.pass_range(1), "direct style should increase maximum pass range")
+
+
+func test_dangerous_pass_lane_is_penalised() -> void:
+	var passer := {"passing": 80, "stamina": 90, "stamina_current": 90}
+	var safe_score := Calibration.pass_score(8.0, 18.0, 6.0, 0.2, passer, 2)
+	var pressured_score := Calibration.pass_score(8.0, 18.0, 0.6, 0.2, passer, 2)
+	runner.check(safe_score > pressured_score, "a forward pass through an opponent's immediate lane should score worse than a safe option")
