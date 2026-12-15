@@ -19,6 +19,8 @@ static func pass_score(forward_gain: float, distance: float, lane_clearance: flo
 	var score := passing * 0.025 + forward_gain * (0.055 + directness * 0.018)
 	score -= distance * (0.018 - directness * 0.004)
 	score += minf(lane_clearance, 8.0) * 0.075 - arrival_time * 0.15
+	if lane_clearance < 2.2:
+		score -= (2.2 - lane_clearance) * 0.55
 	if forward_gain < -5.0:
 		score -= 1.0 + maxf(0.0, directness) * 0.25
 	return score
