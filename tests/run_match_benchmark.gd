@@ -13,6 +13,7 @@ func _init() -> void:
 func _run() -> void:
 	var aggregate := {
 		"matches": 0, "goals": 0, "shots": 0, "tackles": 0,
+		"passes": 0, "completed_passes": 0, "interceptions": 0,
 		"fouls": 0, "cards": 0, "home_possession_seconds": 0.0,
 		"away_possession_seconds": 0.0, "home_goals": 0, "away_goals": 0
 	}
