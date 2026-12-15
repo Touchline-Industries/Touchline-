@@ -145,11 +145,11 @@ static func resolve_foul(players: Array, carrier_index: int, rng: RandomNumberGe
 		if d < nearest:
 			nearest = d
 			opponent = i
-	if opponent < 0 or rng.randf() > 0.12:
+	if opponent < 0 or rng.randf() > 0.07:
 		return {}
 	var offender: Dictionary = players[opponent]
 	var severity := rng.randf()
-	return {"type": "foul", "team": int(carrier.team), "offender_index": opponent, "card": "red" if severity < 0.015 else ("yellow" if severity < 0.24 else "none"), "position": carrier.position}
+	return {"type": "foul", "team": int(carrier.team), "offender_index": opponent, "card": "red" if severity < 0.005 else ("yellow" if severity < 0.155 else "none"), "position": carrier.position}
 
 static func is_penalty_area(attacking_team: int, position: Vector2) -> bool:
 	var in_y := position.y >= 13.8 and position.y <= 54.2
