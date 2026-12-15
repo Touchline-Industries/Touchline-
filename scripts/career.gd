@@ -307,6 +307,8 @@ func _youth_engine_sheet(y: Dictionary) -> Dictionary:
 		names.append("")
 		attributes.append({})
 		learning.append(60)
+	y.xi = names.duplicate()
+	Academy.sync(y)
 	var bench: Array = []
 	for player in available:
 		if selected.has(player) or bench.size() >= 9:
