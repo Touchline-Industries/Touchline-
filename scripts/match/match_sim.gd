@@ -25,6 +25,11 @@ func _init(setup: Dictionary = {}, seed_value: int = 1) -> void:
 	_state.teams = prepared.get("teams", []).duplicate(true)
 	for player in _state.players:
 		player["home_position"] = player.get("position", Vector2(52.5, 34.0))
+	if _state.players.size() > 9:
+		var kickoff_player: Dictionary = _state.players[9]
+		kickoff_player["position"] = Vector2(52.5, 34.0)
+		kickoff_player["velocity"] = Vector2.ZERO
+		_state.players[9] = kickoff_player
 	_state.ball = BallModel.create()
 
 func step() -> Dictionary:
