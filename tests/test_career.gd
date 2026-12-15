@@ -105,6 +105,8 @@ func test_save_without_academy_is_upgraded() -> void:
 func test_full_season_rolls_over() -> void:
 	var c := _new_career()
 	_hire_first_job(c)
+	# This test covers season progression, not the live first-team match path.
+	c.data.role = 2
 	var rounds := c.season_rounds()
 	for i in (rounds + 1) * 7:
 		c.advance()
@@ -117,3 +119,34 @@ func test_standings_sorted_by_points_then_goal_difference() -> void:
 	c.clubs = range(3)
 	c.data = {"table": [{"pts": 3, "gf": 1, "ga": 1}, {"pts": 6, "gf": 1, "ga": 0}, {"pts": 3, "gf": 4, "ga": 1}]}
 	runner.check(c.standings() == [1, 2, 0], "standings %s" % [c.standings()])
+
+func test_first_team_fixture_uses_engine_and_defers_standings_until_full_time() -> void:
+	var c := _new_career()
+	_hire_first_job(c)
+	var home := int(c.data.club)
+	var away := (home + 1) % c.clubs.size()
+	var before_played := int(c.data.table[home].p)
+	c._play(home, away)
+	runner.check(bool(c.data.live.get("engine_match", false)), "user first-team fixture should be marked for the replacement engine")
+	runner.check(bool(c.data.live.get("pending_result", false)), "engine result should remain pending until the match is completed")
+	runner.check(int(c.data.table[home].p) == before_played, "standings must not be updated using the old pre-generated score")
+	runner.check(c.data.live.teams.size() == 2, "engine fixture should contain both team sheets")
+	runner.check(c.data.live.teams[0].attributes.size() == 11, "home team sheet should map player attributes into engine profiles")
+	var completed := c.complete_live_match(2, 1)
+	runner.check(completed, "completed engine result should be accepted")
+	runner.check(int(c.data.table[home].p) == before_played + 1, "completed engine result should update the league table")
+	runner.check(int(c.data.table[home].w) > 0, "winning engine result should award a league win")
+	runner.check(not c.complete_live_match(2, 1), "the same pending result must not be recorded twice")
+	_cleanup()
+
+func test_skipped_first_team_fixture_is_resolved_before_advancing() -> void:
+	var c := _new_career()
+	_hire_first_job(c)
+	var home := int(c.data.club)
+	var away := (home + 1) % c.clubs.size()
+	c._play(home, away)
+	runner.check(bool(c.data.live.get("pending_result", false)), "fixture should be pending before advancing")
+	c.advance()
+	runner.check(c.data.live.is_empty(), "advancing should clear the completed live fixture")
+	runner.check(int(c.data.table[home].p) == 1, "skipped engine fixture should still be recorded in the table")
+	_cleanup()

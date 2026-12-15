@@ -1,6 +1,6 @@
 # Match engine architecture
 
-The replacement engine is being developed separately from the existing event-led match presentation. It is deterministic, renderer-independent and advances in fixed 100 ms ticks. It does not yet replace the match shown to players.
+The replacement engine is deterministic, renderer-independent and advances in fixed 100 ms ticks. The live match renderer reads snapshots and never makes football decisions.
 
 ## Simulation contract
 - Construct with `MatchSim.new(setup, seed)`.
@@ -9,20 +9,23 @@ The replacement engine is being developed separately from the existing event-led
 - Read deep-copy state with `snapshot()` and totals with `result()`.
 - Simulation randomness comes only from its seeded RNG.
 
-## Implemented
-- Setup/profiles: 22 normalized players from team sheets.
+## Implemented engine systems
+- Setup/profiles: 22 players built from team sheets and mapped player attributes.
 - Movement: pace-based acceleration, formation movement, carrying and loose-ball friction.
 - Possession: pass selection, predicted receiving, interceptions and loose-ball recovery.
 - Team brain: tactical shape, support, pressing, marking and offside-position detection.
 - Finishing: shots, skill/distance/angle quality, goalkeeper influence, goals, rebounds and tackles.
-- State: score, latest match event, restart countdown, fouls and cards.
-- Match laws: throw-ins, corners, goal kicks, free kicks and kickoffs; staged restarts enforce the 9.15 m exclusion radius.
-- Discipline: seeded close-contact foul decisions and yellow/red card outcomes.
-- Endurance: stamina drain, fatigue-adjusted pace/finishing and halftime recovery.
+- Match laws: throw-ins, corners, goal kicks, free kicks, kickoffs, exclusion zones, seeded fouls/cards.
+- Endurance: stamina drain, fatigue-adjusted skills/movement and halftime recovery.
+- Calibration: player ratings, tempo, passing style, fatigue and performance profiling.
 
-## Remaining work
-6. Remaining match laws and endurance: penalty-area decisions, penalty kicks, composure, substitutions and calibration of foul/card frequency.
-7. Calibration: tactical sensitivity, player attribute influence, balance and performance profiling.
-8. Presentation and career integration: snapshot-driven match viewer, commentary, live tactical changes, match reports and retirement of pre-generated score events.
+## Phase 8 integration
+- `engine_match_view.gd` advances the simulation and displays the clock, score, event feed and statistics.
+- `match_pitch_view.gd` renders snapshots only.
+- Live tactical commands are queued into the simulation and applied at the next tick.
+- First-team user fixtures for Kit Staff and Manager careers use the new engine.
+- Career standings are updated from the completed engine result; unresolved fixtures are deterministically simulated if the user advances without watching.
+- Youth fixtures remain on the Academy path until youth-specific profiles and result handoff are migrated.
 
-The existing `scripts/pitch.gd` and `scripts/match_view.gd` are intentionally unchanged until the replacement viewer is ready.
+## Remaining Phase 8 work
+Full offside infringement restarts, penalty decisions/kicks, substitutions and bench integration, match reports, commentary refinements and wider statistical calibration. The legacy event-led viewer remains available for youth matches.

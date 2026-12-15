@@ -1,0 +1,222 @@
+extends VBoxContainer
+## Live match presentation driven exclusively by MatchSim snapshots.
+signal finished
+signal sound(name: String)
+const MatchSim := preload("res://scripts/match/match_sim.gd")
+const MatchPitch := preload("res://scripts/match/match_pitch_view.gd")
+const MATCH_TICKS := 54000
+const HALF_TICKS := 27000
+var live: Dictionary = {}
+var simulation
+var pitch := MatchPitch.new()
+var minute := 0
+var speed_multiplier := 1.0
+var _play_ticks := 0
+var _accumulator := 0.0
+var _half_time_wait := -1.0
+var _completed := false
+var _last_event := ""
+var _possession_ticks := [0, 0]
+var _shots := [0, 0]
+var _user_team := 0
+var _tempo := 1
+var _passing := 1
+var _press := 1
+var _width := 1
+var _line := 1
+var score := Label.new()
+var clock := ProgressBar.new()
+var feed := RichTextLabel.new()
+var stats := Label.new()
+var tactics_label := Label.new()
+
+func _font(path: String) -> Font:
+	return load(path) as Font if ResourceLoader.exists(path) else ThemeDB.fallback_font
+
+func _ready() -> void:
+	size_flags_vertical = Control.SIZE_EXPAND_FILL
+	add_theme_constant_override("separation", 8)
+	_user_team = clampi(int(live.get("user_team", 0)), 0, 1)
+	var sheets: Array = live.get("teams", [])
+	var seed_value := int(live.get("seed", 1))
+	simulation = MatchSim.new({"teams": sheets}, seed_value)
+	if simulation.queue_command({"type": "set_phase", "phase": "first_half"}):
+		pitch.set_snapshot(simulation.step())
+		_play_ticks = 1
+	var own_sheet: Dictionary = sheets[_user_team] if _user_team < sheets.size() and sheets[_user_team] is Dictionary else {}
+	var tactic: Dictionary = own_sheet.get("tactic", {})
+	_tempo = clampi(int(tactic.get("tempo", 1)), 1, 3)
+	_passing = clampi(int(tactic.get("passing", 1)), 1, 3)
+	_press = clampi(int(tactic.get("press", 1)), 1, 3)
+	_width = clampi(int(tactic.get("width", 1)), 1, 3)
+	_line = clampi(int(tactic.get("line", 1)), 1, 3)
+	_build_ui()
+	_show()
+	sound.emit("whistle")
+
+func _build_ui() -> void:
+	score.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	score.add_theme_font_override("font", _font("res://assets/BarlowCondensed-Bold.ttf"))
+	score.add_theme_font_size_override("font_size", 36)
+	clock.max_value = 90
+	clock.show_percentage = false
+	clock.custom_minimum_size.y = 6
+	feed.bbcode_enabled = true
+	feed.scroll_following = true
+	feed.custom_minimum_size = Vector2(245, 300)
+	feed.add_theme_font_size_override("normal_font_size", 14)
+	stats.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tactics_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var middle := HBoxContainer.new()
+	middle.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	middle.add_child(pitch)
+	middle.add_child(feed)
+	var controls := HBoxContainer.new()
+	controls.alignment = BoxContainer.ALIGNMENT_CENTER
+	var speed := Button.new()
+	speed.text = "Speed x1"
+	speed.pressed.connect(func():
+		speed_multiplier = 4.0 if speed_multiplier < 2.0 else 1.0
+		speed.text = "Speed x4" if speed_multiplier > 1.0 else "Speed x1")
+	var tempo_button := Button.new()
+	tempo_button.text = "Tempo: " + ["", "Slow", "Normal", "Fast"][_tempo]
+	tempo_button.pressed.connect(func():
+		_tempo = _tempo % 3 + 1
+		_apply_tactics()
+		tempo_button.text = "Tempo: " + ["", "Slow", "Normal", "Fast"][_tempo])
+	var passing_button := Button.new()
+	passing_button.text = "Passing: " + ["", "Short", "Mixed", "Direct"][_passing]
+	passing_button.pressed.connect(func():
+		_passing = _passing % 3 + 1
+		_apply_tactics()
+		passing_button.text = "Passing: " + ["", "Short", "Mixed", "Direct"][_passing])
+	var press_button := Button.new()
+	press_button.text = "Press: " + ["", "Low", "Medium", "High"][_press]
+	press_button.pressed.connect(func():
+		_press = _press % 3 + 1
+		_apply_tactics()
+		press_button.text = "Press: " + ["", "Low", "Medium", "High"][_press])
+	var skip := Button.new()
+	skip.text = "Skip to full time"
+	skip.pressed.connect(_fast_forward)
+	var done := Button.new()
+	done.text = "Continue"
+	done.pressed.connect(func():
+		if not _completed:
+			_fast_forward()
+		finished.emit())
+	for button in [speed, tempo_button, passing_button, press_button, skip, done]:
+		controls.add_child(button)
+	for node in [score, clock, middle, stats, tactics_label, controls]:
+		add_child(node)
+
+func _apply_tactics() -> void:
+	var tactics := {"tempo": _tempo, "passing": _passing, "press": _press, "width": _width, "line": _line}
+	simulation.queue_command({"type": "set_tactics", "team": _user_team, "tactics": tactics})
+	tactics_label.text = "Your instructions updated"
+
+func _tick_once(fast := false) -> void:
+	if _completed:
+		return
+	var current_phase := str(simulation.snapshot().get("phase", "kickoff"))
+	if current_phase == "half_time":
+		var halftime_snapshot: Dictionary = simulation.step()
+		_half_time_wait = -1.0
+		if not fast:
+			pitch.set_snapshot(halftime_snapshot)
+			feed.append_text("[color=#fff0a6]The teams return for the second half.[/color]\n")
+		return
+	if _play_ticks == HALF_TICKS and current_phase == "first_half":
+		simulation.queue_command({"type": "set_phase", "phase": "half_time"})
+		var halftime_snapshot: Dictionary = simulation.step()
+		_half_time_wait = 2.0 if not fast else 0.0
+		if not fast:
+			feed.append_text("[color=#fff0a6]Half time — the teams head to the dressing rooms.[/color]\n")
+			pitch.set_snapshot(halftime_snapshot)
+		return
+	if _play_ticks >= MATCH_TICKS:
+		simulation.queue_command({"type": "set_phase", "phase": "full_time"})
+		simulation.step()
+		_completed = true
+		if not fast:
+			feed.append_text("[color=#fff0a6]Full time.[/color]\n")
+			sound.emit("whistle")
+			_show()
+		return
+	var before: Dictionary = simulation.snapshot()
+	var previous_team := int(before.get("possession_team", -1))
+	var snapshot: Dictionary = simulation.step()
+	_play_ticks += 1
+	var team := int(snapshot.get("possession_team", -1))
+	if team in [0, 1]:
+		_possession_ticks[team] += 1
+	var event := str(snapshot.get("last_event", ""))
+	if event in ["goal", "save", "miss"] and previous_team in [0, 1] and event != _last_event:
+		_shots[previous_team] += 1
+	if not event.is_empty() and event != _last_event:
+		_comment_event(event, snapshot, previous_team, not fast)
+	_last_event = event
+	if not fast:
+		pitch.set_snapshot(snapshot)
+		_show()
+
+func _comment_event(event: String, snapshot: Dictionary, previous_team: int, play_sound := true) -> void:
+	var team := previous_team if previous_team in [0, 1] else int(snapshot.get("restart_team", 0))
+	var name: String = str(live.get("home", "Home")) if team == 0 else str(live.get("away", "Away"))
+	var clock_minute := mini(90, int(float(_play_ticks) / 600.0))
+	match event:
+		"goal":
+			feed.append_text("[color=#5ef2d6]%d' GOAL! %s score![/color]\n" % [clock_minute, name])
+			if play_sound:
+				sound.emit("goal")
+		"save":
+			feed.append_text("%d' A good save keeps %s out.\n" % [clock_minute, name])
+		"miss":
+			feed.append_text("%d' %s shoot wide.\n" % [clock_minute, name])
+		"tackle":
+			feed.append_text("%d' A strong challenge wins the ball.\n" % clock_minute)
+		"foul":
+			feed.append_text("[color=#fff0a6]%d' Free kick — foul committed.[/color]\n" % clock_minute)
+		"throw_in", "corner", "goal_kick":
+			feed.append_text("%d' %s for %s.\n" % [clock_minute, event.replace("_", " ").capitalize(), name])
+		_:
+			pass
+
+func _show() -> void:
+	var result: Dictionary = simulation.result()
+	var home_goals := int(result.get("home_goals", 0))
+	var away_goals := int(result.get("away_goals", 0))
+	minute = mini(90, int(float(_play_ticks) / 600.0))
+	score.text = "%s   %d - %d   %s   |   %d'" % [str(live.get("home", "Home")), home_goals, away_goals, str(live.get("away", "Away")), minute]
+	clock.value = minute
+	var total := maxi(1, _possession_ticks[0] + _possession_ticks[1])
+	var home_possession := roundi(float(_possession_ticks[0]) / float(total) * 100.0)
+	stats.text = "Shots  %d - %d          Possession  %d%% - %d%%" % [_shots[0], _shots[1], home_possession, 100 - home_possession]
+	tactics_label.text = "Live instructions apply to %s" % str(live.get("home", "Home") if _user_team == 0 else live.get("away", "Away"))
+
+func _fast_forward() -> void:
+	if _completed:
+		return
+	while not _completed:
+		_tick_once(true)
+	pitch.set_snapshot(simulation.snapshot())
+	_show()
+	feed.append_text("[color=#fff0a6]Full time.[/color]\n")
+	sound.emit("whistle")
+
+func _process(delta: float) -> void:
+	if _completed:
+		return
+	if _half_time_wait >= 0.0:
+		_half_time_wait -= delta
+		if _half_time_wait <= 0.0:
+			_tick_once()
+		return
+	_accumulator += delta * 600.0 * speed_multiplier
+	var steps := 0
+	while _accumulator >= 1.0 and steps < 60 and not _completed:
+		_tick_once()
+		_accumulator -= 1.0
+		steps += 1
+		if _half_time_wait >= 0.0:
+			break

@@ -25,22 +25,27 @@ func _init(setup: Dictionary = {}, seed_value: int = 1) -> void:
 	_state.teams = prepared.get("teams", []).duplicate(true)
 	for player in _state.players:
 		player["home_position"] = player.get("position", Vector2(52.5, 34.0))
+	if _state.players.size() > 9:
+		var kickoff_player: Dictionary = _state.players[9]
+		kickoff_player["position"] = Vector2(52.5, 34.0)
+		kickoff_player["velocity"] = Vector2.ZERO
+		_state.players[9] = kickoff_player
 	_state.ball = BallModel.create()
 
-func step() -> Dictionary:
+func step(capture_snapshot: bool = true) -> Dictionary:
 	if _completed:
-		return snapshot()
+		return snapshot() if capture_snapshot else {}
 	var phase_before_commands := _state.phase
 	_apply_commands()
 	if _completed:
-		return snapshot()
+		return snapshot() if capture_snapshot else {}
 	_state.tick += 1
 	_state.elapsed_seconds = float(_state.tick) * STEP_SECONDS
 	if _state.phase == "half_time" and phase_before_commands == "half_time":
 		_state.players = Endurance.halftime_recovery(_state.players)
 		_state.phase = "second_half"
 		_state.last_event = "half_time"
-		return snapshot()
+		return snapshot() if capture_snapshot else {}
 	if _state.restart_timer > 0.0:
 		_state.restart_timer = maxf(0.0, _state.restart_timer - STEP_SECONDS)
 		if _state.restart_timer <= 0.0:
@@ -49,7 +54,7 @@ func step() -> Dictionary:
 			_state.possession_team = _state.restart_team
 			_state.possession_player = _nearest_player_for_team(_state.restart_team, _state.ball.get("position", Vector2(52.5, 34.0)))
 			_state.possession_elapsed = 0.0
-		return snapshot()
+		return snapshot() if capture_snapshot else {}
 	if _state.phase == "first_half" or _state.phase == "second_half":
 		_state.players = Endurance.advance(_state.players, STEP_SECONDS, true)
 		var brain: Dictionary = TeamBrain.calculate(_state.players, _state.ball, _state.possession_team, _state.teams)
@@ -78,7 +83,7 @@ func step() -> Dictionary:
 				_state.possession_team = -1
 				_state.possession_player = -1
 				_state.last_event = "foul"
-				return snapshot()
+				return snapshot() if capture_snapshot else {}
 		var action: Dictionary = Finishing.advance(_state.players, _state.ball, _state.possession_team, _state.possession_player, _state.possession_elapsed, _rng)
 		_state.ball = action.ball
 		_state.possession_team = int(action.possession_team)
@@ -92,7 +97,9 @@ func step() -> Dictionary:
 				scoring_team_for_kickoff = int(scoring_team)
 		if str(action.event) == "goal":
 			var kickoff_team := 1 - scoring_team_for_kickoff
-			_state.ball = MatchLaws.restart_ball({"type": "kickoff", "team": kickoff_team, "position": Vector2(52.5, 34.0)})
+			var kickoff_restart := {"type": "kickoff", "team": kickoff_team, "position": Vector2(52.5, 34.0)}
+			_state.players = MatchLaws.stage_restart(_state.players, kickoff_restart)
+			_state.ball = MatchLaws.restart_ball(kickoff_restart)
 			_state.restart_timer = 2.0
 			_state.restart_team = kickoff_team
 			_state.possession_team = -1
@@ -107,7 +114,7 @@ func step() -> Dictionary:
 				_state.possession_team = -1
 				_state.possession_player = -1
 				_state.last_event = str(restart.type)
-	return snapshot()
+	return snapshot() if capture_snapshot else {}
 
 func _nearest_player_for_team(team: int, point: Vector2) -> int:
 	var best_index := 0
@@ -122,16 +129,32 @@ func _nearest_player_for_team(team: int, point: Vector2) -> int:
 	return best_index
 
 func queue_command(command: Dictionary) -> bool:
-	if str(command.get("type", "")) != "set_phase" or str(command.get("phase", "")) not in VALID_PHASES:
+	var kind := str(command.get("type", ""))
+	if kind == "set_phase":
+		if str(command.get("phase", "")) not in VALID_PHASES:
+			return false
+	elif kind == "set_tactics":
+		var team := int(command.get("team", -1))
+		if team < 0 or team > 1 or not (command.get("tactics", {}) is Dictionary):
+			return false
+	else:
 		return false
 	_state.pending_commands.append(command.duplicate(true))
 	return true
 
 func _apply_commands() -> void:
 	for command in _state.pending_commands:
-		_state.phase = str(command.phase)
-		if _state.phase == "full_time":
-			_completed = true
+		if str(command.get("type", "")) == "set_phase":
+			_state.phase = str(command.phase)
+			if _state.phase == "full_time":
+				_completed = true
+		elif str(command.get("type", "")) == "set_tactics":
+			var team := int(command.team)
+			var tactics: Dictionary = command.tactics.duplicate(true)
+			if team >= 0 and team < _state.teams.size():
+				var sheet: Dictionary = _state.teams[team]
+				sheet["tactic"] = tactics
+				_state.teams[team] = sheet
 	_state.pending_commands.clear()
 
 func snapshot() -> Dictionary:

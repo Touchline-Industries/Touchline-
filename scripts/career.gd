@@ -6,6 +6,7 @@ const MENTALITY := ["Defensive", "Balanced", "Attacking"]
 
 const Academy := preload("res://scripts/academy.gd")
 const Tactics := preload("res://scripts/tactics.gd")
+const MatchSim := preload("res://scripts/match/match_sim.gd")
 var Events = load("res://scripts/events.gd")
 var data := {}
 var slot := 1
@@ -217,6 +218,8 @@ func _goals(diff: float) -> int:
 	return goals
 
 func advance() -> void:
+	if data.live is Dictionary and bool(data.live.get("engine_match", false)) and bool(data.live.get("pending_result", false)):
+		_resolve_pending_live_match()
 	data.day = int(data.day) + 1
 	data.worked = false
 	data.live = {}
@@ -310,10 +313,107 @@ func _new_season() -> void:
 	Academy.new_season(data.youth)
 	mail("Season %d begins. Academy players are a year older." % data.season)
 
+func _match_sheet(club: Dictionary, manager_sheet := false) -> Dictionary:
+	var roster: Array = club.get("players", []).duplicate(true)
+	var selected: Array = []
+	var base: Dictionary = Tactics.sheet(data) if manager_sheet else {}
+	if manager_sheet:
+		for wanted in base.get("names", []):
+			if str(wanted).is_empty():
+				continue
+			for player in roster:
+				if str(player.get("name", "")) == str(wanted) and not selected.has(player):
+					selected.append(player)
+					break
+	if not manager_sheet:
+		roster.sort_custom(func(x, y):
+			var rank := {"GK": 0, "CB": 1, "LB": 1, "RB": 1, "LWB": 1, "RWB": 1, "CDM": 2, "CM": 2, "LM": 3, "RM": 3, "CAM": 3, "LW": 3, "RW": 3, "ST": 4, "CF": 4}
+			var rx := int(rank.get(str(x.get("position", "")), 5))
+			var ry := int(rank.get(str(y.get("position", "")), 5))
+			if rx != ry:
+				return rx < ry
+			return int(x.get("overall", 50)) > int(y.get("overall", 50)))
+	for player in roster:
+		if selected.size() >= 11:
+			break
+		if not selected.has(player):
+			selected.append(player)
+	selected = selected.slice(0, 11)
+	var names: Array = []
+	var attributes: Array = []
+	for player in selected:
+		names.append(str(player.get("name", "Player")))
+		var detail: Dictionary = player.get("attributes", {})
+		attributes.append({
+			"pace": int(player.get("pace", detail.get("Sprint Speed", player.get("overall", 50)))),
+			"passing": int(player.get("passing", detail.get("Short Passing", player.get("overall", 50)))),
+			"shooting": int(player.get("shooting", detail.get("Finishing", player.get("overall", 50)))),
+			"defending": int(player.get("defending", detail.get("Def Awareness", player.get("overall", 50)))),
+			"stamina": int(player.get("stamina", detail.get("Stamina", player.get("physicality", 65)))),
+			"keeping": int(detail.get("GK Reflexes", detail.get("GK Diving", 65 if str(player.get("position", "")) == "GK" else 15)))
+		})
+	while names.size() < 11:
+		names.append("")
+		attributes.append({})
+	var slots: Array = base.get("slots", Tactics.slots("4-3-3")) if manager_sheet else Tactics.slots("4-3-3")
+	var roles: Array = base.get("roles", []) if manager_sheet else []
+	if roles.size() != 11:
+		roles = range(11).map(func(_i): return "Balanced")
+	var learning: Array = base.get("learn", []) if manager_sheet else []
+	if learning.size() != 11:
+		learning = names.map(func(n): return Tactics.learning(str(n)) if not str(n).is_empty() else 60)
+	var tactic: Dictionary = base.get("tactic", {}).duplicate(true) if manager_sheet else {"width": 1, "line": 1, "press": 1, "tempo": 1, "passing": 1}
+	return {"slots": slots.duplicate(true), "roles": roles.duplicate(), "names": names, "learn": learning.duplicate(), "tactic": tactic, "attributes": attributes}
+
+func _record_fixture(home: int, away: int, home_goals: int, away_goals: int) -> void:
+	for side in [[home, home_goals, away_goals], [away, away_goals, home_goals]]:
+		var row: Dictionary = data.table[int(side[0])]
+		var key := "w" if int(side[1]) > int(side[2]) else ("d" if int(side[1]) == int(side[2]) else "l")
+		row.p += 1
+		row[key] += 1
+		row.gf += int(side[1])
+		row.ga += int(side[2])
+		row.pts += 3 if key == "w" else (1 if key == "d" else 0)
+
+func complete_live_match(home_goals: int, away_goals: int) -> bool:
+	if not data.live is Dictionary or not bool(data.live.get("engine_match", false)) or not bool(data.live.get("pending_result", false)):
+		return false
+	var home := int(data.live.get("home_index", -1))
+	var away := int(data.live.get("away_index", -1))
+	if home < 0 or away < 0 or home >= data.table.size() or away >= data.table.size():
+		return false
+	_record_fixture(home, away, home_goals, away_goals)
+	data.live["pending_result"] = false
+	data.live["result"] = {"home_goals": home_goals, "away_goals": away_goals}
+	mail("Full time: %s %d-%d %s" % [clubs[home].name, home_goals, away_goals, clubs[away].name])
+	var mine := int(data.club)
+	var other := away if mine == home else home
+	Events.after_match(self, home_goals > away_goals if mine == home else away_goals > home_goals, int(clubs[other].club_rating) >= int(clubs[mine].club_rating) + 3)
+	save()
+	return true
+
+func _resolve_pending_live_match() -> void:
+	var setup := {"teams": data.live.get("teams", [])}
+	var sim := MatchSim.new(setup, int(data.live.get("seed", 1)))
+	sim.queue_command({"type": "set_phase", "phase": "first_half"})
+	sim.step(false)
+	for tick in range(1, 27000):
+		sim.step(false)
+	sim.queue_command({"type": "set_phase", "phase": "half_time"})
+	sim.step(false)
+	sim.step(false)
+	for tick in range(27000, 54000):
+		sim.step(false)
+	sim.queue_command({"type": "set_phase", "phase": "full_time"})
+	sim.step(false)
+	var result: Dictionary = sim.result()
+	complete_live_match(int(result.home_goals), int(result.away_goals))
+
 func _play(h: int, a: int) -> void:
 	var diff := float(clubs[h].club_rating) - float(clubs[a].club_rating)
 	var bonus := 0.0
 	var mine := int(data.club)
+	var user_fixture := mine in [h, a] and role() in ["Kit Staff", "Manager"]
 	if role() == "Manager" and mine in [h, a]:
 		bonus = (int(data.mentality) - 1) * 0.3
 	if role() == "Manager" and mine in [h, a]:
@@ -327,38 +427,30 @@ func _play(h: int, a: int) -> void:
 		data.familiar = mini(10, int(data.familiar) + 1)
 	if mine in [h, a]:
 		diff += float(data.boost) * (1 if mine == h else -1)
+	if user_fixture:
+		var home_sheet := _match_sheet(clubs[h], role() == "Manager" and mine == h)
+		var away_sheet := _match_sheet(clubs[a], role() == "Manager" and mine == a)
+		var seed_value := int(data.season) * 100000 + int(data.round) * 1000 + h * 37 + a * 73
+		data.live = {
+			"engine_match": true,
+			"pending_result": true,
+			"teams": [home_sheet, away_sheet],
+			"home": clubs[h].name,
+			"away": clubs[a].name,
+			"home_index": h,
+			"away_index": a,
+			"user_team": 0 if mine == h else 1,
+			"seed": seed_value
+		}
+		mail("Matchday: %s vs %s. Open the match centre to watch the game." % [clubs[h].name, clubs[a].name])
+		return
 	var hg := _goals(diff + 3 + bonus * 5)
 	var ag := _goals(-diff + bonus * 5)
-	for side in [[h, hg, ag], [a, ag, hg]]:
-		var row: Dictionary = data.table[side[0]]
-		var key := "w" if side[1] > side[2] else ("d" if side[1] == side[2] else "l")
-		row.p += 1
-		row[key] += 1
-		row.gf += side[1]
-		row.ga += side[2]
-		row.pts += 3 if key == "w" else (1 if key == "d" else 0)
+	_record_fixture(h, a, hg, ag)
 	if mine in [h, a]:
 		mail("Full time: %s %d-%d %s" % [clubs[h].name, hg, ag, clubs[a].name])
 		var other: int = a if mine == h else h
 		Events.after_match(self, hg > ag if mine == h else ag > hg, int(clubs[other].club_rating) >= int(clubs[mine].club_rating) + 3)
-		if role() in ["Kit Staff", "Manager"]:
-			var events := []
-			var used := []
-			for side in 2:
-				var club: Dictionary = clubs[[h, a][side]]
-				var scorers: Array = club.players.filter(func(p): return p.position in ["ST", "LW", "RW", "CAM"])
-				if role() == "Manager" and [h, a][side] == mine:
-					scorers = club.players.filter(func(p): return p.name in data.xi and p.position != "GK")
-				for n in [hg, ag][side]:
-					var m := randi_range(3, 89)
-					while m in used or m == 45:
-						m = randi_range(3, 89)
-					used.append(m)
-					events.append([m, side, "GOAL! %s scores for %s." % [scorers.pick_random().name if scorers else "A player", club.name]])
-			var sheets := [Tactics.default_sheet(), Tactics.default_sheet()]
-			if role() == "Manager":
-				sheets[0 if mine == h else 1] = Tactics.sheet(data)
-			data.live = {"teams": sheets, "home": clubs[h].name, "away": clubs[a].name, "events": events, "possession": clampi(50 + int(diff * 2), 30, 70)}
 
 func standings() -> Array:
 	var order := range(clubs.size())

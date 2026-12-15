@@ -19,8 +19,27 @@ static func stage_restart(players: Array, restart: Dictionary) -> Array:
 	var updated: Array = players.duplicate(true)
 	var team := int(restart.get("team", 0))
 	var spot: Vector2 = restart.get("position", CENTER)
+	var restart_type := str(restart.get("type", ""))
+	var taker_index := -1
+	var nearest_distance := INF
+	for i in updated.size():
+		var candidate: Dictionary = updated[i]
+		if int(candidate.get("team", -1)) != team:
+			continue
+		if restart_type == "goal_kick" and bool(candidate.get("is_goalkeeper", false)):
+			taker_index = i
+			break
+		var distance := Vector2(candidate.get("position", CENTER)).distance_to(spot)
+		if distance < nearest_distance:
+			nearest_distance = distance
+			taker_index = i
 	for i in updated.size():
 		var player: Dictionary = updated[i]
+		if i == taker_index:
+			player["position"] = spot
+			player["velocity"] = Vector2.ZERO
+			updated[i] = player
+			continue
 		if int(player.get("team", -1)) == team:
 			continue
 		var p: Vector2 = player.get("position", CENTER)
