@@ -185,9 +185,15 @@ func queue_command(command: Dictionary) -> bool:
 		var bench_index := int(command.get("bench_index", -1))
 		if team < 0 or team > 1 or off_shirt < 1 or off_shirt > 11:
 			return false
-		if int(_state.substitutions.get(team, 0)) >= 5 or team >= _state.bench.size():
+		if team >= _state.bench.size():
 			return false
-		if bench_index < 0 or bench_index >= _state.bench[team].size():
+		var queued_substitutions := 0
+		for pending in _state.pending_commands:
+			if str(pending.get("type", "")) == "substitute" and int(pending.get("team", -1)) == team:
+				queued_substitutions += 1
+		if int(_state.substitutions.get(team, 0)) + queued_substitutions >= 5:
+			return false
+		if bench_index < 0 or bench_index >= _state.bench[team].size() - queued_substitutions:
 			return false
 	else:
 		return false
