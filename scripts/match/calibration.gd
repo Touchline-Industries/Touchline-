@@ -5,9 +5,9 @@ static func effective_attribute(player: Dictionary, attribute: String) -> float:
 	return Endurance.effective_rating(player, attribute)
 static func pass_delay_seconds(tempo: int) -> float:
 	match clampi(tempo, 1, 3):
-		1: return 6.2
-		3: return 4.8
-		_: return 5.5
+		1: return 2.8
+		3: return 1.4
+		_: return 2.0
 static func pass_range(passing_style: int) -> float:
 	match clampi(passing_style, 1, 3):
 		1: return 25.0
@@ -25,7 +25,7 @@ static func pass_score(forward_gain: float, distance: float, lane_clearance: flo
 		score -= 1.0 + maxf(0.0, directness) * 0.25
 	return score
 static func shot_decision_chance(shooter: Dictionary) -> float:
-	return clampf(0.035 + effective_attribute(shooter, "shooting") * 0.0003, 0.035, 0.065)
+	return clampf(0.15 + effective_attribute(shooter, "shooting") * 0.002, 0.15, 0.35)
 static func tackle_chance(defender: Dictionary) -> float:
 	# Challenge success is rolled once per challenge window, not every 100 ms.
 	return clampf(effective_attribute(defender, "defending") / 240.0, 0.06, 0.36)
