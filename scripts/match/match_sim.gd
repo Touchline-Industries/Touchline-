@@ -34,6 +34,9 @@ func _init(setup: Dictionary = {}, seed_value: int = 1) -> void:
 		kickoff_player["velocity"] = Vector2.ZERO
 		_state.players[9] = kickoff_player
 	_state.ball = BallModel.create()
+	# Set the opening formation legally before play begins: both teams in
+	# their own halves, opponents outside the centre circle, kicker on the spot.
+	_state.players = MatchLaws.stage_restart(_state.players, {"type": "kickoff", "team": 0, "position": Vector2(52.5, 34.0)})
 
 func step(capture_snapshot: bool = true) -> Dictionary:
 	if _completed:
