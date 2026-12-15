@@ -34,7 +34,7 @@ func _init(setup: Dictionary = {}, seed_value: int = 1) -> void:
 
 func step(capture_snapshot: bool = true) -> Dictionary:
 	if _completed:
-		return snapshot() if capture_snapshot else {} if capture_snapshot else {}
+		return snapshot() if capture_snapshot else {}
 	var phase_before_commands := _state.phase
 	_apply_commands()
 	if _completed:
