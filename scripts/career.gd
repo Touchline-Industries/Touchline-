@@ -309,6 +309,10 @@ func _youth_engine_sheet(y: Dictionary) -> Dictionary:
 		learning.append(60)
 	y.xi = names.duplicate()
 	Academy.sync(y)
+	var youth_tactic: Dictionary = base.get("tactic", {}).duplicate(true)
+	youth_tactic["passing"] = clampi(int(y.style) + 1, 1, 3)
+	youth_tactic["tempo"] = clampi(int(y.mentality) + 1, 1, 3)
+	youth_tactic["press"] = clampi(int(y.mentality) + 1, 1, 3)
 	var bench: Array = []
 	for player in available:
 		if selected.has(player) or bench.size() >= 9:
@@ -325,7 +329,7 @@ func _youth_engine_sheet(y: Dictionary) -> Dictionary:
 		"roles": base.get("roles", range(11).map(func(_i): return "Balanced")).duplicate(),
 		"names": names,
 		"learn": learning,
-		"tactic": base.get("tactic", {}).duplicate(true),
+		"tactic": youth_tactic,
 		"attributes": attributes,
 		"bench": bench
 	}
@@ -509,6 +513,10 @@ func _match_sheet(club: Dictionary, manager_sheet := false) -> Dictionary:
 	if learning.size() != 11:
 		learning = names.map(func(n): return Tactics.learning(str(n)) if not str(n).is_empty() else 60)
 	var tactic: Dictionary = base.get("tactic", {}).duplicate(true) if manager_sheet else {"width": 1, "line": 1, "press": 1, "tempo": 1, "passing": 1}
+	if manager_sheet:
+		var mentality_offset := clampi(int(data.mentality), 0, 2) - 1
+		tactic["line"] = clampi(int(tactic.get("line", 1)) + mentality_offset, 1, 3)
+		tactic["press"] = clampi(int(tactic.get("press", 1)) + mentality_offset, 1, 3)
 	return {"slots": slots.duplicate(true), "roles": roles.duplicate(), "names": names, "learn": learning.duplicate(), "tactic": tactic, "attributes": attributes, "bench": bench}
 
 func _record_fixture(home: int, away: int, home_goals: int, away_goals: int) -> void:
