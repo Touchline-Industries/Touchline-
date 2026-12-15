@@ -43,15 +43,13 @@ static func stage_restart(players: Array, restart: Dictionary) -> Array:
 			player["velocity"] = Vector2.ZERO
 			updated[i] = player
 			continue
-		if int(player.get("team", -1)) == team:
-			continue
 		var p: Vector2 = player.get("position", CENTER)
-		if restart_type == "penalty" and bool(player.get("is_goalkeeper", false)):
-			player["position"] = Vector2(101.0 if team == 0 else 4.0, CENTER.y)
-			player["velocity"] = Vector2.ZERO
-			updated[i] = player
-			continue
 		if restart_type == "penalty":
+			if int(player.get("team", -1)) != team and bool(player.get("is_goalkeeper", false)):
+				player["position"] = Vector2(101.0 if team == 0 else 4.0, CENTER.y)
+				player["velocity"] = Vector2.ZERO
+				updated[i] = player
+				continue
 			if is_penalty_area(team, p) or p.distance_to(spot) < EXCLUSION_RADIUS:
 				var safe_y := clampf(p.y, 3.0, 65.0)
 				if absf(safe_y - CENTER.y) < 2.0:
@@ -59,6 +57,8 @@ static func stage_restart(players: Array, restart: Dictionary) -> Array:
 				player["position"] = Vector2(84.0 if team == 0 else 21.0, safe_y)
 				player["velocity"] = Vector2.ZERO
 				updated[i] = player
+			continue
+		if int(player.get("team", -1)) == team:
 			continue
 		if p.distance_to(spot) < EXCLUSION_RADIUS:
 			var away := (p - spot).normalized()
