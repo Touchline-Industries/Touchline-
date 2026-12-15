@@ -176,6 +176,6 @@ func test_youth_coach_fixture_uses_engine_and_updates_academy_table_on_completio
 	runner.check(c.complete_live_match(home_goals, away_goals), "completed youth engine result should be accepted")
 	runner.check(int(y.table[0].p) == before_played + 1, "completed youth result should update the academy table")
 	runner.check(int(y.table[0].gd) == before_goal_difference + 1, "academy goal difference should use the engine score")
-	var appeared := y.players.filter(func(p): return int(p.apps) > 0)
+	var appeared: Array = y.players.filter(func(p): return int(p.apps) > 0)
 	runner.check(not appeared.is_empty(), "youth appearances should be recorded from the engine result")
 	_cleanup()
