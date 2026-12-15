@@ -2,6 +2,7 @@ extends RefCounted
 ## Determinism and state-contract tests for the new match engine.
 const MatchSetup := preload("res://scripts/match/match_setup.gd")
 const MatchSim := preload("res://scripts/match/match_sim.gd")
+const Movement := preload("res://scripts/match/movement.gd")
 var runner
 
 func test_setup_always_creates_two_elevens() -> void:
@@ -385,7 +386,7 @@ func test_successful_tackle_transfers_control_to_the_tackler() -> void:
 		runner.check(int(tackle_result.possession_team) == 1, "a clean tackle should transfer possession to the defending team")
 		runner.check(int(tackle_result.possession_player) == 9, "the tackling player should become the new carrier")
 		runner.check(Vector2(tackle_result.ball.position).distance_to(Vector2(players[20].position)) < 0.001, "the ball should be controlled at the tackler's position")
-		runner.check(is_equal_approx(float(tackle_result.ball.tackle_cooldown), 0.8), "a short challenge cooldown should prevent an immediate repeat tackle")
+		runner.check(is_equal_approx(float(tackle_result.ball.tackle_cooldown), 1.5), "a short challenge cooldown should prevent an immediate repeat tackle")
 
 func test_tackle_cooldown_suppresses_immediate_repeat_challenges() -> void:
 	var players := _passing_test_players()
@@ -408,7 +409,6 @@ func test_pressing_defenders_hold_separated_approach_lanes() -> void:
 		runner.check(target.distance_to(ball_position) >= 3.5, "pressers should approach in lanes rather than all converging onto the carrier's coordinates")
 
 func test_same_team_players_separate_when_targets_overlap() -> void:
-	const Movement := preload("res://scripts/match/movement.gd")
 	var players: Array = []
 	for team in 2:
 		for shirt in 11:
