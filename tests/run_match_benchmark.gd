@@ -12,7 +12,7 @@ func _init() -> void:
 
 func _run() -> void:
 	var aggregate := {
-		"matches": 0, "goals": 0, "shots": 0, "tackles": 0,
+		"matches": 0, "goals": 0, "shots": 0, "tackles": 0, "challenges": 0,
 		"passes": 0, "completed_passes": 0, "interceptions": 0,
 		"fouls": 0, "cards": 0, "home_possession_seconds": 0.0,
 		"away_possession_seconds": 0.0, "home_goals": 0, "away_goals": 0
@@ -41,10 +41,11 @@ func _run() -> void:
 		var goals := home_goals + away_goals
 		var fouls := int(final_state.fouls.get(0, 0)) + int(final_state.fouls.get(1, 0))
 		var cards: int = final_state.cards.size()
+		var challenges: int = int(final_state.get("challenges", 0))
 		var row := {
 			"seed": seed_value, "score": "%d-%d" % [home_goals, away_goals],
 			"goals": goals, "shots": match_stats.shots,
-			"tackles": match_stats.tackles, "passes": match_stats.passes,
+			"tackles": match_stats.tackles, "challenges": challenges, "passes": match_stats.passes,
 			"completed_passes": match_stats.completed_passes, "interceptions": match_stats.interceptions,
 			"fouls": fouls, "cards": cards,
 			"home_possession_pct": _percentage(match_stats.home_possession_seconds, match_stats.home_possession_seconds + match_stats.away_possession_seconds),
@@ -55,6 +56,7 @@ func _run() -> void:
 		aggregate.goals += goals
 		aggregate.shots += match_stats.shots
 		aggregate.tackles += match_stats.tackles
+		aggregate.challenges += challenges
 		aggregate["passes"] = int(aggregate.get("passes", 0)) + int(match_stats.passes)
 		aggregate["completed_passes"] = int(aggregate.get("completed_passes", 0)) + int(match_stats.completed_passes)
 		aggregate["interceptions"] = int(aggregate.get("interceptions", 0)) + int(match_stats.interceptions)
@@ -70,6 +72,7 @@ func _run() -> void:
 		"average_goals_per_match": float(aggregate.goals) / matches,
 		"average_shots_per_match": float(aggregate.shots) / matches,
 		"average_tackles_per_match": float(aggregate.tackles) / matches,
+		"average_challenges_per_match": float(aggregate.challenges) / matches,
 		"average_passes_per_match": float(aggregate.get("passes", 0)) / matches,
 		"average_completed_passes_per_match": float(aggregate.get("completed_passes", 0)) / matches,
 		"average_interceptions_per_match": float(aggregate.get("interceptions", 0)) / matches,
