@@ -184,6 +184,14 @@ func _tick_once(fast := false) -> void:
 
 func _comment_event(event: String, snapshot: Dictionary, previous_team: int, play_sound := true) -> void:
 	var team := previous_team if previous_team in [0, 1] else int(snapshot.get("restart_team", 0))
+	if event == "goal":
+		var goal_list: Array = snapshot.get("goal_scorers", [])
+		if not goal_list.is_empty():
+			team = int(goal_list[goal_list.size() - 1].get("team", team))
+	elif event == "save" and previous_team < 0:
+		team = int(snapshot.get("possession_team", team))
+	elif event == "miss" and previous_team < 0:
+		team = 1 - int(snapshot.get("restart_team", team))
 	var name: String = str(live.get("home", "Home")) if team == 0 else str(live.get("away", "Away"))
 	var clock_minute := mini(90, int(float(_play_ticks) / 600.0))
 	match event:
