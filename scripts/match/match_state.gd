@@ -21,7 +21,8 @@ var restart_team: int = 0
 var fouls: Dictionary = {0: 0, 1: 0}
 var cards: Array = []
 var goal_scorers: Array = []
+var substitution_log: Array = []
 var pending_commands: Array = []
 
 func snapshot() -> Dictionary:
-	return {"seed": seed_value, "tick": tick, "elapsed_seconds": elapsed_seconds, "phase": phase, "players": players.duplicate(true), "teams": teams.duplicate(true), "bench": bench.duplicate(true), "substitutions": substitutions.duplicate(true), "ball": ball.duplicate(true), "possession_team": possession_team, "possession_player": possession_player, "possession_elapsed": possession_elapsed, "offside_team": offside_team, "offside_players": offside_players.duplicate(), "offside_lines": offside_lines.duplicate(true), "goals": goals.duplicate(true), "last_event": last_event, "restart_timer": restart_timer, "restart_team": restart_team, "fouls": fouls.duplicate(true), "cards": cards.duplicate(true), "goal_scorers": goal_scorers.duplicate(true)}
+	return {"seed": seed_value, "tick": tick, "elapsed_seconds": elapsed_seconds, "phase": phase, "players": players.duplicate(true), "teams": teams.duplicate(true), "bench": bench.duplicate(true), "substitutions": substitutions.duplicate(true), "ball": ball.duplicate(true), "possession_team": possession_team, "possession_player": possession_player, "possession_elapsed": possession_elapsed, "offside_team": offside_team, "offside_players": offside_players.duplicate(), "offside_lines": offside_lines.duplicate(true), "goals": goals.duplicate(true), "last_event": last_event, "restart_timer": restart_timer, "restart_team": restart_team, "fouls": fouls.duplicate(true), "cards": cards.duplicate(true), "goal_scorers": goal_scorers.duplicate(true), "substitution_log": substitution_log.duplicate(true)}

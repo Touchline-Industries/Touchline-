@@ -250,6 +250,13 @@ func _apply_commands() -> void:
 				incoming["home_position"] = outgoing.get("home_position", incoming["position"])
 				incoming["velocity"] = Vector2.ZERO
 				incoming["role"] = str(outgoing.get("role", "Balanced"))
+				_state.substitution_log.append({
+					"team": team,
+					"minute": int(_state.elapsed_seconds / 60.0),
+					"outgoing_name": str(outgoing.get("name", "Player")),
+					"incoming_name": str(incoming.get("name", "Substitute")),
+					"shirt": int(outgoing.get("shirt", int(command.off_shirt)))
+				})
 				_state.players[active_index] = incoming
 				_state.bench[team].remove_at(bench_index)
 				_state.substitutions[team] = int(_state.substitutions.get(team, 0)) + 1
@@ -260,4 +267,4 @@ func snapshot() -> Dictionary:
 	return _state.snapshot()
 
 func result() -> Dictionary:
-	return {"completed": _completed, "phase": _state.phase, "elapsed_seconds": _state.elapsed_seconds, "home_goals": int(_state.goals.get(0, 0)), "away_goals": int(_state.goals.get(1, 0)), "goal_scorers": _state.goal_scorers.duplicate(true)}
+	return {"completed": _completed, "phase": _state.phase, "elapsed_seconds": _state.elapsed_seconds, "home_goals": int(_state.goals.get(0, 0)), "away_goals": int(_state.goals.get(1, 0)), "goal_scorers": _state.goal_scorers.duplicate(true), "substitution_log": _state.substitution_log.duplicate(true)}
