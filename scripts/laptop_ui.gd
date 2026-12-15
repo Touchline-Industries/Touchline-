@@ -464,7 +464,7 @@ func _match() -> void:
 		view.sound.connect(play)
 		var on_finished := func() -> void:
 			var result: Dictionary = view.simulation.result()
-			career.complete_live_match(int(result.get("home_goals", 0)), int(result.get("away_goals", 0)), result.get("goal_scorers", []))
+			career.complete_live_match(int(result.get("home_goals", 0)), int(result.get("away_goals", 0)), result.get("goal_scorers", []), result.get("substitution_log", []))
 			_desk()
 		view.finished.connect(on_finished, CONNECT_DEFERRED)
 		body.add_child(view)

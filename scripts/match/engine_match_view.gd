@@ -225,7 +225,12 @@ func _show() -> void:
 	if current_subs != _displayed_sub_count:
 		_displayed_sub_count = current_subs
 		_refresh_substitution_options()
-		feed.append_text("%d' Substitution made. (%d/5 used)\n" % [mini(90, int(float(_play_ticks) / 600.0)), current_subs])
+		var sub_log: Array = state.get("substitution_log", [])
+		if not sub_log.is_empty():
+			var last_sub: Dictionary = sub_log[sub_log.size() - 1]
+			feed.append_text("%d' Substitution: %s on for %s. (%d/5 used)\\n" % [int(last_sub.get("minute", minute)), str(last_sub.get("incoming_name", "Substitute")), str(last_sub.get("outgoing_name", "Player")), current_subs])
+		else:
+			feed.append_text("%d' Substitution made. (%d/5 used)\\n" % [mini(90, int(float(_play_ticks) / 600.0)), current_subs])
 	var cards: Array = state.get("cards", [])
 	while _displayed_card_count < cards.size():
 		var card: Dictionary = cards[_displayed_card_count]

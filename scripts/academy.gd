@@ -127,7 +127,7 @@ static func play(y: Dictionary, day: int, rival: float, opponent: String, home: 
 
 # Applies academy development/reporting from a completed MatchSim score.
 # The seeded report keeps scorer, rating, fitness and injury updates reproducible.
-static func record_engine_match(y: Dictionary, day: int, mine: int, theirs: int, opponent: String, home: bool, seed_value: int, goal_scorers: Array = []) -> Array:
+static func record_engine_match(y: Dictionary, day: int, mine: int, theirs: int, opponent: String, home: bool, seed_value: int, goal_scorers: Array = [], substitutions: Array = []) -> Array:
 	sync(y)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
@@ -165,6 +165,20 @@ static func record_engine_match(y: Dictionary, day: int, mine: int, theirs: int,
 			p.injury = rng.randi_range(7, 35)
 			note(p, day, "Injured for %d days" % p.injury)
 			lines.append("Injury: %s, %d days" % [p.name, p.injury])
+	var subbed_in: Dictionary = {}
+	for substitution in substitutions:
+		var incoming_name := str(substitution.get("incoming_name", ""))
+		if incoming_name.is_empty() or subbed_in.has(incoming_name):
+			continue
+		for player in y.players:
+			if str(player.get("name", "")) != incoming_name:
+				continue
+			player.apps += 1
+			player.fitness = maxi(40, int(player.fitness) - 5)
+			var sub_rating := clampf(6.2 + int(scorers.get(incoming_name, 0)) * 0.8 + rng.randf_range(-0.4, 0.4), 4.0, 10.0)
+			lines.append("Substitute: %s on for %s (%.1f)" % [incoming_name, str(substitution.get("outgoing_name", "Player")), sub_rating])
+			subbed_in[incoming_name] = true
+			break
 	y.reports.push_front(lines)
 	y.reports.resize(mini(y.reports.size(), 10))
 	return lines
