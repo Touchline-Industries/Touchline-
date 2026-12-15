@@ -25,7 +25,8 @@ static func pass_score(forward_gain: float, distance: float, lane_clearance: flo
 static func shot_decision_chance(shooter: Dictionary) -> float:
 	return clampf(0.035 + effective_attribute(shooter, "shooting") * 0.0003, 0.035, 0.065)
 static func tackle_chance(defender: Dictionary) -> float:
-	return clampf(effective_attribute(defender, "defending") / 180.0, 0.04, 0.48)
+	# Challenge success is rolled once per challenge window, not every 100 ms.
+	return clampf(effective_attribute(defender, "defending") / 240.0, 0.06, 0.36)
 static func profile_steps(simulation: Object, step_count: int) -> Dictionary:
 	var count := maxi(0, step_count)
 	var started := Time.get_ticks_usec()
