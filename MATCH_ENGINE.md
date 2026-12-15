@@ -11,7 +11,7 @@ The replacement engine is deterministic, renderer-independent and advances in fi
 - Simulation randomness comes only from its seeded RNG.
 
 ## Implemented engine systems
-- Setup/profiles: 22 players built from team sheets, player attributes and bench profiles.
+- Setup/profiles: senior and youth player profiles, player attributes, fitness and bench profiles.
 - Movement: pace-based acceleration, formation movement, carrying and loose-ball friction.
 - Possession: pass selection, predicted receiving, interceptions and loose-ball recovery.
 - Team brain: tactical shape, support, pressing, marking and offside-position detection.
@@ -21,13 +21,11 @@ The replacement engine is deterministic, renderer-independent and advances in fi
 - Substitutions: up to five queued substitutions per team; bench profiles inherit the outgoing player's tactical slot.
 - Calibration: player ratings, tempo, passing style, fatigue and performance profiling.
 
-## Phase 8 integration
-- `engine_match_view.gd` advances the simulation and displays the clock, score, event feed and statistics.
-- `match_pitch_view.gd` renders snapshots only.
-- Live tactical and substitution commands are queued into the simulation and applied at the next tick.
+## Career integration
 - First-team user fixtures for Kit Staff and Manager careers use the new engine.
-- Career standings are updated from the completed engine result; unresolved fixtures are deterministically simulated if the user advances without watching.
-- Youth fixtures remain on the Academy path until youth-specific profiles and result handoff are migrated.
+- Youth Coach and Scout U18 fixtures use youth-specific profiles and Academy result handoff.
+- Career and Academy standings update from completed engine scores; unresolved fixtures are deterministically simulated if the user advances without watching.
+- Live viewer supports tempo, passing, pressing and substitutions.
 
-## Remaining integration work
-Youth fixtures, more detailed match reports/commentary, broader statistical calibration and final integration review.
+## Remaining review
+Final match report/commentary polish, broader statistical calibration and performance review across full-season career simulations.
