@@ -39,7 +39,7 @@ func _run() -> void:
 		var away_goals := int(result.away_goals)
 		var goals := home_goals + away_goals
 		var fouls := int(final_state.fouls.get(0, 0)) + int(final_state.fouls.get(1, 0))
-		var cards := final_state.cards.size()
+		var cards: int = final_state.cards.size()
 		var row := {
 			"seed": seed_value, "score": "%d-%d" % [home_goals, away_goals],
 			"goals": goals, "shots": match_stats.shots,
