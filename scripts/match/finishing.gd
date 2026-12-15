@@ -20,11 +20,16 @@ static func advance(players: Array, ball: Dictionary, team: int, shirt: int, ela
 		b["tackle_cooldown"] = tackle_cooldown
 	else:
 		b.erase("tackle_cooldown")
+	var shot_cooldown := maxf(0.0, float(b.get("shot_cooldown", 0.0)) - 0.1)
+	if shot_cooldown > 0.0:
+		b["shot_cooldown"] = shot_cooldown
+	else:
+		b.erase("shot_cooldown")
 	var p: Vector2 = carrier.get("position", Vector2(52.5, 34.0))
 	var direction := 1.0 if team == 0 else -1.0
 	var goal_x := FIELD.x if team == 0 else 0.0
 	var distance := absf(goal_x - p.x)
-	if distance <= 25.0 and elapsed >= 1.0 and not b.has("pass") and rng.randf() < Calibration.shot_decision_chance(carrier):
+	if distance <= 25.0 and elapsed >= 1.0 and shot_cooldown <= 0.0 and not b.has("pass") and rng.randf() < Calibration.shot_decision_chance(carrier):
 		var keeper: Dictionary = players[11 if team == 0 else 0]
 		var kp: Vector2 = keeper.get("position", Vector2(goal_x - direction * 3.0, GOAL_Y))
 		var angle_quality := clampf(1.0 - absf(p.y - GOAL_Y) / 42.0, 0.35, 1.0)
@@ -44,6 +49,10 @@ static func advance(players: Array, ball: Dictionary, team: int, shirt: int, ela
 			b["velocity"] = Vector2(-direction * rng.randf_range(2.0, 5.0), rng.randf_range(-2.0, 2.0))
 			b["in_play"] = true
 			event = "save" if rng.randf() < keeper_quality else "miss"
+		if event != "goal":
+			# A saved or missed effort cannot be followed by an immediate second
+			# shot from the same loose-ball sequence.
+			b["shot_cooldown"] = 2.5
 		next_team = -1
 		next_shirt = -1
 		next_elapsed = 0.0
