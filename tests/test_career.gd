@@ -155,6 +155,7 @@ func test_skipped_first_team_fixture_is_resolved_before_advancing() -> void:
 
 func test_youth_coach_fixture_uses_engine_and_updates_academy_table_on_completion() -> void:
 	var c := _new_career()
+	_hire_first_job(c)
 	c.data.role = 1
 	var y: Dictionary = c.data.youth
 	for i in 11:
