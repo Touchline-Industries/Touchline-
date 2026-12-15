@@ -13,6 +13,7 @@ const VALID_PHASES := ["kickoff", "first_half", "half_time", "second_half", "ful
 var _rng := RandomNumberGenerator.new()
 var _state: MatchState
 var _completed := false
+var _last_touch_team := 0
 
 func _init(setup: Dictionary = {}, seed_value: int = 1) -> void:
 	_rng.seed = seed_value
@@ -127,14 +128,32 @@ func step(capture_snapshot: bool = true) -> Dictionary:
 		if bool(action.get("challenge_occurred", false)) and carrier_index >= 0 and carrier_index < _state.players.size():
 			var foul: Dictionary = MatchLaws.resolve_foul(_state.players, carrier_index, _rng, true)
 			if not foul.is_empty():
-				_state.fouls[int(foul.team)] = int(_state.fouls.get(int(foul.team), 0)) + 1
-				if str(foul.card) != "none":
+				var fouled_team := int(foul.team)
+				var offender_index := int(foul.offender_index)
+				var offender_team := 1 - fouled_team
+				if offender_index >= 0 and offender_index < _state.players.size():
+					offender_team = int(_state.players[offender_index].get("team", offender_team))
+				# The foul is charged to the offender, not the team awarded the restart.
+				_state.fouls[offender_team] = int(_state.fouls.get(offender_team, 0)) + 1
+				var card_type := str(foul.card)
+				if card_type != "none":
 					var card_record: Dictionary = foul.duplicate(true)
 					card_record["minute"] = int(_state.elapsed_seconds / 60.0)
-					var offender_index := int(foul.offender_index)
 					if offender_index >= 0 and offender_index < _state.players.size():
-						card_record["offender_name"] = str(_state.players[offender_index].get("name", "Player"))
-						card_record["offender_team"] = int(_state.players[offender_index].get("team", 1))
+						var offender: Dictionary = _state.players[offender_index]
+						card_record["offender_name"] = str(offender.get("name", "Player"))
+						card_record["offender_team"] = offender_team
+						if card_type == "yellow":
+							offender["yellow_cards"] = int(offender.get("yellow_cards", 0)) + 1
+							if int(offender["yellow_cards"]) >= 2:
+								card_record["card"] = "red"
+								offender["sent_off"] = true
+						elif card_type == "red":
+							offender["sent_off"] = true
+						if bool(offender.get("sent_off", false)):
+							offender["velocity"] = Vector2.ZERO
+							offender["position"] = Vector2(52.5, 0.5)
+						_state.players[offender_index] = offender
 					_state.cards.append(card_record)
 				var restart_type := "penalty" if MatchLaws.is_penalty_area(int(foul.team), Vector2(foul.position)) else "free_kick"
 				var restart_position: Vector2 = MatchLaws.penalty_spot(int(foul.team)) if restart_type == "penalty" else Vector2(foul.position)
@@ -157,6 +176,12 @@ func step(capture_snapshot: bool = true) -> Dictionary:
 		_state.possession_player = int(action.possession_player)
 		_state.possession_elapsed = float(action.possession_elapsed)
 		_state.last_event = str(action.event)
+		if _state.possession_team >= 0:
+			_last_touch_team = _state.possession_team
+		elif str(action.event) == "save" and finishing_team >= 0:
+			_last_touch_team = 1 - finishing_team
+		elif str(action.event) == "miss" and finishing_team >= 0:
+			_last_touch_team = finishing_team
 		var scoring_team_for_kickoff := 0
 		for scoring_team in action.goals:
 			_state.goals[int(scoring_team)] = int(_state.goals.get(int(scoring_team), 0)) + int(action.goals[scoring_team])
@@ -172,7 +197,7 @@ func step(capture_snapshot: bool = true) -> Dictionary:
 			_state.possession_team = -1
 			_state.possession_player = -1
 		else:
-			var restart: Dictionary = MatchLaws.detect_restart(_state.ball, _state.possession_team)
+			var restart: Dictionary = MatchLaws.detect_restart(_state.ball, _last_touch_team)
 			if not restart.is_empty():
 				_state.players = MatchLaws.stage_restart(_state.players, restart)
 				_state.ball = MatchLaws.restart_ball(restart)
