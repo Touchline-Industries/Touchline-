@@ -30,12 +30,13 @@ func _init(setup: Dictionary = {}, seed_value: int = 1) -> void:
 func step() -> Dictionary:
 	if _completed:
 		return snapshot()
+	var phase_before_commands := _state.phase
 	_apply_commands()
 	if _completed:
 		return snapshot()
 	_state.tick += 1
 	_state.elapsed_seconds = float(_state.tick) * STEP_SECONDS
-	if _state.phase == "half_time":
+	if _state.phase == "half_time" and phase_before_commands == "half_time":
 		_state.players = Endurance.halftime_recovery(_state.players)
 		_state.phase = "second_half"
 		_state.last_event = "half_time"

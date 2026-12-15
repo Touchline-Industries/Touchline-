@@ -65,6 +65,7 @@ func test_half_time_command_recovers_players_and_starts_second_half() -> void:
 	for _i in 5:
 		sim.step()
 	sim.queue_command({"type": "set_phase", "phase": "half_time"})
+	sim.step()
 	var state: Dictionary = sim.step()
 	runner.check(str(state.phase) == "second_half", "half-time should transition into the second half")
 	runner.check(float(state.players[0].stamina_current) >= float(state.players[0].stamina), "halftime should recover player stamina")
