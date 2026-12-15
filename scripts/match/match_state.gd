@@ -20,6 +20,7 @@ var restart_timer: float = 0.0
 var restart_team: int = 0
 var fouls: Dictionary = {0: 0, 1: 0}
 var cards: Array = []
+var goal_scorers: Array = []
 var pending_commands: Array = []
 
 func snapshot() -> Dictionary:

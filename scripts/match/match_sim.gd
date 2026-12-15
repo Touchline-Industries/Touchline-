@@ -59,6 +59,10 @@ func step(capture_snapshot: bool = true) -> Dictionary:
 				var outcome: Dictionary = MatchLaws.resolve_penalty(_state.players, penalty_team, taker, _rng)
 				if bool(outcome.get("goal", false)):
 					_state.goals[penalty_team] = int(_state.goals.get(penalty_team, 0)) + 1
+					var scorer_index := penalty_team * 11 + taker
+					if scorer_index >= 0 and scorer_index < _state.players.size():
+						var scorer: Dictionary = _state.players[scorer_index]
+						_state.goal_scorers.append({"team": penalty_team, "shirt": taker + 1, "name": str(scorer.get("name", "Player")), "minute": int(_state.elapsed_seconds / 60.0)})
 					_state.last_event = "goal"
 					var kickoff_team := 1 - penalty_team
 					var kickoff := {"type": "kickoff", "team": kickoff_team, "position": Vector2(52.5, 34.0)}
