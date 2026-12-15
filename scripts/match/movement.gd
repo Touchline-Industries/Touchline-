@@ -39,7 +39,7 @@ static func advance(players: Array, ball: Dictionary, possession_team: int, poss
 				elif separation_distance < 2.4:
 					separation += offset.normalized() * ((2.4 - separation_distance) / 2.4)
 		if separation.length_squared() > 0.001:
-			desired_direction = (desired_direction + separation * 0.85).normalized()
+			desired_direction = (desired_direction + separation * 1.5).normalized()
 		var desired_velocity := desired_direction * max_speed
 		var acceleration := 12.0 if i == carrier_index else 16.0
 		velocity = velocity.move_toward(desired_velocity, acceleration * delta)
