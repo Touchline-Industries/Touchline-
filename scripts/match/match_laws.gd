@@ -36,16 +36,33 @@ static func stage_restart(players: Array, restart: Dictionary) -> Array:
 		if distance < nearest_distance:
 			nearest_distance = distance
 			taker_index = i
+	var exclusion_distance := 2.0 if restart_type == "throw_in" else EXCLUSION_RADIUS
 	for i in updated.size():
 		var player: Dictionary = updated[i]
+		var player_team := int(player.get("team", -1))
 		if i == taker_index:
 			player["position"] = spot
 			player["velocity"] = Vector2.ZERO
 			updated[i] = player
 			continue
 		var p: Vector2 = player.get("position", CENTER)
+		if restart_type == "kickoff":
+			# Every player other than the kicker must be in their own half.
+			if player_team == 0 and p.x > CENTER.x:
+				p.x = CENTER.x - 0.5
+			elif player_team == 1 and p.x < CENTER.x:
+				p.x = CENTER.x + 0.5
+			if player_team != team and p.distance_to(spot) < EXCLUSION_RADIUS:
+				var away := (p - spot).normalized()
+				if away.length_squared() < 0.01:
+					away = Vector2(1.0 if team == 0 else -1.0, 0.0)
+				p = (spot + away * EXCLUSION_RADIUS).clamp(Vector2(0.5, 0.5), FIELD - Vector2(0.5, 0.5))
+			player["position"] = p
+			player["velocity"] = Vector2.ZERO
+			updated[i] = player
+			continue
 		if restart_type == "penalty":
-			if int(player.get("team", -1)) != team and bool(player.get("is_goalkeeper", false)):
+			if player_team != team and bool(player.get("is_goalkeeper", false)):
 				player["position"] = Vector2(101.0 if team == 0 else 4.0, CENTER.y)
 				player["velocity"] = Vector2.ZERO
 				updated[i] = player
@@ -58,13 +75,22 @@ static func stage_restart(players: Array, restart: Dictionary) -> Array:
 				player["velocity"] = Vector2.ZERO
 				updated[i] = player
 			continue
-		if int(player.get("team", -1)) == team:
+		if restart_type == "goal_kick":
+			# Opponents must stay outside the defending team's penalty area
+			# until the goal kick is in play; there is no 9.15m circle rule.
+			if player_team != team and is_penalty_area(1 - team, p):
+				p.x = 18.0 if team == 0 else 87.0
+				player["position"] = p
+				player["velocity"] = Vector2.ZERO
+				updated[i] = player
 			continue
-		if p.distance_to(spot) < EXCLUSION_RADIUS:
+		if player_team == team:
+			continue
+		if p.distance_to(spot) < exclusion_distance:
 			var away := (p - spot).normalized()
 			if away.length_squared() < 0.01:
 				away = Vector2(1.0 if team == 0 else -1.0, 0.0)
-			player["position"] = (spot + away * EXCLUSION_RADIUS).clamp(Vector2(0.5, 0.5), FIELD - Vector2(0.5, 0.5))
+			player["position"] = (spot + away * exclusion_distance).clamp(Vector2(0.5, 0.5), FIELD - Vector2(0.5, 0.5))
 			player["velocity"] = Vector2.ZERO
 			updated[i] = player
 	return updated
@@ -78,23 +104,35 @@ static func restart_is_legal(players: Array, restart: Dictionary) -> bool:
 	var restart_type := str(restart.get("type", ""))
 	var taker_index := -1
 	var nearest := INF
-	if restart_type == "penalty":
+	if restart_type in ["penalty", "kickoff"]:
 		for i in players.size():
-			if int(players[i].get("team", -1)) == team and not bool(players[i].get("is_goalkeeper", false)):
+			if int(players[i].get("team", -1)) == team and (restart_type != "penalty" or not bool(players[i].get("is_goalkeeper", false))):
 				var distance := Vector2(players[i].get("position", CENTER)).distance_to(spot)
 				if distance < nearest:
 					nearest = distance
 					taker_index = i
 	for i in players.size():
 		var player: Dictionary = players[i]
-		if restart_type == "penalty":
-			if i == taker_index or (int(player.get("team", -1)) != team and bool(player.get("is_goalkeeper", false))):
+		var player_team := int(player.get("team", -1))
+		var p: Vector2 = player.get("position", CENTER)
+		if restart_type == "kickoff":
+			if i != taker_index:
+				if (player_team == 0 and p.x > CENTER.x + 0.01) or (player_team == 1 and p.x < CENTER.x - 0.01):
+					return false
+			if player_team != team and p.distance_to(spot) < EXCLUSION_RADIUS - 0.01:
+				return false
+		elif restart_type == "penalty":
+			if i == taker_index or (player_team != team and bool(player.get("is_goalkeeper", false))):
 				continue
-			var p: Vector2 = player.get("position", CENTER)
 			if is_penalty_area(team, p) or p.distance_to(spot) < EXCLUSION_RADIUS - 0.01:
 				return false
-		elif int(player.get("team", -1)) != team and Vector2(player.get("position", CENTER)).distance_to(spot) < EXCLUSION_RADIUS - 0.01:
-			return false
+		elif restart_type == "goal_kick":
+			if player_team != team and is_penalty_area(1 - team, p):
+				return false
+		elif player_team != team:
+			var required_distance := 2.0 if restart_type == "throw_in" else EXCLUSION_RADIUS
+			if p.distance_to(spot) < required_distance - 0.01:
+				return false
 	return true
 
 static func resolve_foul(players: Array, carrier_index: int, rng: RandomNumberGenerator, challenge_occurred: bool) -> Dictionary:
