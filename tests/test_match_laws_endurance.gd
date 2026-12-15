@@ -40,13 +40,23 @@ func test_foul_resolution_is_seeded_and_cards_are_valid() -> void:
 	for seed_value in range(1, 300):
 		var rng := RandomNumberGenerator.new()
 		rng.seed = seed_value
-		var foul := Laws.resolve_foul(players, 9, rng)
+		var foul := Laws.resolve_foul(players, 9, rng, true)
 		if not foul.is_empty():
 			found = true
 			runner.check(str(foul.card) in ["none", "yellow", "red"], "foul card outcome must be valid")
 			runner.check(int(foul.team) == 0, "free kick should go to fouled player's team")
 			break
 	runner.check(found, "a close challenge should produce a foul across seeded trials")
+
+
+func test_foul_resolution_requires_an_actual_tackle_challenge() -> void:
+	var players := _players()
+	players[9].position = Vector2(50.0, 34.0)
+	players[20].position = Vector2(50.5, 34.0)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1
+	var foul := Laws.resolve_foul(players, 9, rng, false)
+	runner.check(foul.is_empty(), "proximity alone must never create a foul without a tackle challenge")
 
 func test_fatigue_reduces_effective_pace_and_halftime_recovers() -> void:
 	var player := {"pace": 80, "stamina": 80, "stamina_current": 100, "velocity": Vector2(6.0, 0.0)}
