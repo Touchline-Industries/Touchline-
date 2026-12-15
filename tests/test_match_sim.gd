@@ -328,3 +328,15 @@ func test_initial_kickoff_starts_at_the_center_spot() -> void:
 	runner.check(Vector2(state.ball.position).distance_to(Vector2(52.5, 34.0)) < 0.001, "kickoff ball should start at the center spot")
 	runner.check(Vector2(state.players[9].position).distance_to(Vector2(52.5, 34.0)) < 0.001, "opening kickoff taker should start at the center spot")
 	runner.check(Vector2(state.players[9].home_position).distance_to(Vector2(52.5, 34.0)) > 1.0, "kickoff positioning should preserve the player's tactical home position")
+
+func test_headless_steps_match_snapshot_steps_for_same_seed() -> void:
+	var setup := MatchSetup.build([], 9002)
+	var visible_sim := MatchSim.new(setup, 9002)
+	var headless_sim := MatchSim.new(setup, 9002)
+	visible_sim.queue_command({"type": "set_phase", "phase": "first_half"})
+	headless_sim.queue_command({"type": "set_phase", "phase": "first_half"})
+	for _i in 300:
+		visible_sim.step()
+		var no_snapshot: Dictionary = headless_sim.step(false)
+		runner.check(no_snapshot.is_empty(), "headless step should avoid allocating a snapshot")
+	runner.check(visible_sim.snapshot() == headless_sim.snapshot(), "headless stepping must preserve deterministic match state")
