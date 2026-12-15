@@ -15,7 +15,9 @@ func _run() -> void:
 		"matches": 0, "goals": 0, "shots": 0, "tackles": 0, "challenges": 0,
 		"passes": 0, "completed_passes": 0, "interceptions": 0,
 		"fouls": 0, "cards": 0, "home_possession_seconds": 0.0,
-		"away_possession_seconds": 0.0, "home_goals": 0, "away_goals": 0
+		"away_possession_seconds": 0.0, "attacking_third_seconds": 0.0,
+		"box_possession_seconds": 0.0, "final_third_entries": 0,
+		"home_goals": 0, "away_goals": 0
 	}
 	for seed_value in range(1, MATCH_COUNT + 1):
 		var sim := MatchSim.new(MatchSetup.build([], seed_value), seed_value)
