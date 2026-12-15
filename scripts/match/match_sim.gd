@@ -115,8 +115,13 @@ func step(capture_snapshot: bool = true) -> Dictionary:
 		_state.possession_player = int(possession.possession_player)
 		_state.possession_elapsed = float(possession.possession_elapsed)
 		var carrier_index := _state.possession_team * 11 + _state.possession_player
-		if carrier_index >= 0 and carrier_index < _state.players.size():
-			var foul: Dictionary = MatchLaws.resolve_foul(_state.players, carrier_index, _rng)
+		var finishing_team := _state.possession_team
+		var finishing_player := _state.possession_player
+		var action: Dictionary = Finishing.advance(_state.players, _state.ball, _state.possession_team, _state.possession_player, _state.possession_elapsed, _rng)
+		# A foul is only possible as part of an actual tackle challenge, not on
+		# every 100 ms tick that happens to find an opponent nearby.
+		if str(action.event) == "tackle" and carrier_index >= 0 and carrier_index < _state.players.size():
+			var foul: Dictionary = MatchLaws.resolve_foul(_state.players, carrier_index, _rng, true)
 			if not foul.is_empty():
 				_state.fouls[int(foul.team)] = int(_state.fouls.get(int(foul.team), 0)) + 1
 				if str(foul.card) != "none":
@@ -138,9 +143,6 @@ func step(capture_snapshot: bool = true) -> Dictionary:
 				_state.possession_player = -1
 				_state.last_event = "penalty" if restart_type == "penalty" else "foul"
 				return snapshot() if capture_snapshot else {}
-		var finishing_team := _state.possession_team
-		var finishing_player := _state.possession_player
-		var action: Dictionary = Finishing.advance(_state.players, _state.ball, _state.possession_team, _state.possession_player, _state.possession_elapsed, _rng)
 		if str(action.event) == "goal":
 			var scorer_index := finishing_team * 11 + finishing_player
 			if scorer_index >= 0 and scorer_index < _state.players.size():

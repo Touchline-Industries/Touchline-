@@ -97,8 +97,8 @@ static func restart_is_legal(players: Array, restart: Dictionary) -> bool:
 			return false
 	return true
 
-static func resolve_foul(players: Array, carrier_index: int, rng: RandomNumberGenerator) -> Dictionary:
-	if carrier_index < 0 or carrier_index >= players.size():
+static func resolve_foul(players: Array, carrier_index: int, rng: RandomNumberGenerator, challenge_occurred: bool) -> Dictionary:
+	if not challenge_occurred or carrier_index < 0 or carrier_index >= players.size():
 		return {}
 	var carrier: Dictionary = players[carrier_index]
 	var opponent := -1
