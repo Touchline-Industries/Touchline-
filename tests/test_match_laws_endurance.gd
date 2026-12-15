@@ -3,6 +3,7 @@ const Laws := preload("res://scripts/match/match_laws.gd")
 const Endurance := preload("res://scripts/match/endurance.gd")
 const MatchSetup := preload("res://scripts/match/match_setup.gd")
 const MatchSim := preload("res://scripts/match/match_sim.gd")
+const Possession := preload("res://scripts/match/possession.gd")
 var runner
 
 func _players() -> Array:
@@ -69,3 +70,23 @@ func test_half_time_command_recovers_players_and_starts_second_half() -> void:
 	var state: Dictionary = sim.step()
 	runner.check(str(state.phase) == "second_half", "half-time should transition into the second half")
 	runner.check(float(state.players[0].stamina_current) >= float(state.players[0].stamina), "halftime should recover player stamina")
+
+func test_pass_selection_rejects_offside_receiver_at_kick_moment() -> void:
+	var players: Array = []
+	for team in 2:
+		for shirt in 11:
+			var x := 55.0 if team == 0 else 60.0
+			if team == 0 and shirt == 0:
+				x = 50.0
+			if team == 0 and shirt == 1:
+				x = 58.0
+			if team == 0 and shirt == 2:
+				x = 66.0
+			if team == 1 and shirt == 1:
+				x = 70.0
+			players.append({"team": team, "shirt": shirt + 1, "position": Vector2(x, 34.0), "velocity": Vector2.ZERO, "pace": 70, "passing": 80})
+	var ball_position := Vector2(55.0, 34.0)
+	runner.check(Possession.is_offside_at_pass(players, 0, 2, ball_position), "receiver beyond ball and second-last opponent should be offside")
+	runner.check(not Possession.is_offside_at_pass(players, 0, 1, ball_position), "receiver behind the offside line should remain eligible")
+	var pass_choice := Possession.select_pass(players, 0)
+	runner.check(not pass_choice.is_empty() and int(pass_choice.receiver_index) != 2, "pass selection must not target an offside teammate")

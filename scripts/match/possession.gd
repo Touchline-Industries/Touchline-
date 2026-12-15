@@ -94,6 +94,8 @@ static func select_pass(players: Array, carrier_index: int) -> Dictionary:
 			continue
 		var receiver: Dictionary = players[i]
 		var receiver_position: Vector2 = receiver.position
+		if is_offside_at_pass(players, team, i, origin):
+			continue
 		var distance := origin.distance_to(receiver_position)
 		if distance < MIN_PASS_DISTANCE or distance > MAX_PASS_DISTANCE:
 			continue
@@ -125,6 +127,28 @@ static func select_pass(players: Array, carrier_index: int) -> Dictionary:
 				"lane_clearance": lane_clearance
 			}
 	return best
+
+## Law 11: a teammate is offside at the moment the ball is played if they are
+## in the opponents' half and nearer the goal line than both ball and second-last opponent.
+static func is_offside_at_pass(players: Array, attacking_team: int, receiver_index: int, ball_position: Vector2) -> bool:
+	if receiver_index < 0 or receiver_index >= players.size() or int(players[receiver_index].get("team", -1)) != attacking_team:
+		return false
+	var direction := 1.0 if attacking_team == 0 else -1.0
+	var receiver_x := float(Vector2(players[receiver_index].get("position", Vector2.ZERO)).x)
+	var in_opponent_half := receiver_x > 52.5 if attacking_team == 0 else receiver_x < 52.5
+	if not in_opponent_half:
+		return false
+	var defenders: Array[float] = []
+	for player in players:
+		if int(player.get("team", -1)) != attacking_team:
+			defenders.append(float(Vector2(player.get("position", Vector2.ZERO)).x))
+	defenders.sort()
+	if defenders.size() < 2:
+		return false
+	var second_last := defenders[defenders.size() - 2] if attacking_team == 0 else defenders[1]
+	var beyond_ball := receiver_x > ball_position.x + 0.2 if attacking_team == 0 else receiver_x < ball_position.x - 0.2
+	var beyond_defence := receiver_x > second_last + 0.2 if attacking_team == 0 else receiver_x < second_last - 0.2
+	return beyond_ball and beyond_defence
 
 static func estimate_arrival_time(player: Dictionary, target: Vector2) -> float:
 	var speed := lerpf(3.2, 7.0, float(player.get("pace", 50)) / 99.0)
