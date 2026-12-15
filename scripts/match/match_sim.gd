@@ -23,6 +23,9 @@ func _init(setup: Dictionary = {}, seed_value: int = 1) -> void:
 		prepared = MatchSetup.build(setup.get("teams", []), seed_value)
 	_state.players = prepared.get("players", []).duplicate(true)
 	_state.teams = prepared.get("teams", []).duplicate(true)
+	_state.bench = prepared.get("bench", [[], []]).duplicate(true)
+	while _state.bench.size() < 2:
+		_state.bench.append([])
 	for player in _state.players:
 		player["home_position"] = player.get("position", Vector2(52.5, 34.0))
 	if _state.players.size() > 9:
@@ -49,11 +52,47 @@ func step(capture_snapshot: bool = true) -> Dictionary:
 	if _state.restart_timer > 0.0:
 		_state.restart_timer = maxf(0.0, _state.restart_timer - STEP_SECONDS)
 		if _state.restart_timer <= 0.0:
-			_state.ball["in_play"] = true
-			_state.ball.erase("restart")
-			_state.possession_team = _state.restart_team
-			_state.possession_player = _nearest_player_for_team(_state.restart_team, _state.ball.get("position", Vector2(52.5, 34.0)))
-			_state.possession_elapsed = 0.0
+			var restart_type := str(_state.ball.get("restart", ""))
+			if restart_type == "penalty":
+				var penalty_team := _state.restart_team
+				var taker := _nearest_player_for_team(penalty_team, _state.ball.get("position", Vector2(52.5, 34.0)))
+				var outcome: Dictionary = MatchLaws.resolve_penalty(_state.players, penalty_team, taker, _rng)
+				if bool(outcome.get("goal", false)):
+					_state.goals[penalty_team] = int(_state.goals.get(penalty_team, 0)) + 1
+					_state.last_event = "goal"
+					var kickoff_team := 1 - penalty_team
+					var kickoff := {"type": "kickoff", "team": kickoff_team, "position": Vector2(52.5, 34.0)}
+					_state.players = MatchLaws.stage_restart(_state.players, kickoff)
+					_state.ball = MatchLaws.restart_ball(kickoff)
+					_state.restart_timer = 2.0
+					_state.restart_team = kickoff_team
+					_state.possession_team = -1
+					_state.possession_player = -1
+				elif str(outcome.get("event", "")) == "save":
+					_state.last_event = "save"
+					var keeper_team := 1 - penalty_team
+					var keeper_index := keeper_team * 11
+					var keeper_position: Vector2 = _state.players[keeper_index].get("position", Vector2(52.5, 34.0))
+					_state.ball = {"position": keeper_position, "velocity": Vector2.ZERO, "height": 0.0, "in_play": true}
+					_state.possession_team = keeper_team
+					_state.possession_player = 0
+					_state.possession_elapsed = 0.0
+				else:
+					_state.last_event = "miss"
+					var defending_team := 1 - penalty_team
+					var goal_kick := {"type": "goal_kick", "team": defending_team, "position": Vector2(5.5 if defending_team == 0 else 99.5, 34.0)}
+					_state.players = MatchLaws.stage_restart(_state.players, goal_kick)
+					_state.ball = MatchLaws.restart_ball(goal_kick)
+					_state.restart_timer = 2.0
+					_state.restart_team = defending_team
+					_state.possession_team = -1
+					_state.possession_player = -1
+			else:
+				_state.ball["in_play"] = true
+				_state.ball.erase("restart")
+				_state.possession_team = _state.restart_team
+				_state.possession_player = _nearest_player_for_team(_state.restart_team, _state.ball.get("position", Vector2(52.5, 34.0)))
+				_state.possession_elapsed = 0.0
 		return snapshot() if capture_snapshot else {}
 	if _state.phase == "first_half" or _state.phase == "second_half":
 		_state.players = Endurance.advance(_state.players, STEP_SECONDS, true)
@@ -76,13 +115,16 @@ func step(capture_snapshot: bool = true) -> Dictionary:
 				_state.fouls[int(foul.team)] = int(_state.fouls.get(int(foul.team), 0)) + 1
 				if str(foul.card) != "none":
 					_state.cards.append(foul.duplicate(true))
-				_state.players = MatchLaws.stage_restart(_state.players, {"team": foul.team, "position": foul.position})
-				_state.ball = MatchLaws.restart_ball({"type": "free_kick", "team": foul.team, "position": foul.position})
+				var restart_type := "penalty" if MatchLaws.is_penalty_area(int(foul.team), Vector2(foul.position)) else "free_kick"
+				var restart_position: Vector2 = MatchLaws.penalty_spot(int(foul.team)) if restart_type == "penalty" else Vector2(foul.position)
+				var restart := {"type": restart_type, "team": int(foul.team), "position": restart_position}
+				_state.players = MatchLaws.stage_restart(_state.players, restart)
+				_state.ball = MatchLaws.restart_ball(restart)
 				_state.restart_timer = 2.0
 				_state.restart_team = int(foul.team)
 				_state.possession_team = -1
 				_state.possession_player = -1
-				_state.last_event = "foul"
+				_state.last_event = "penalty" if restart_type == "penalty" else "foul"
 				return snapshot() if capture_snapshot else {}
 		var action: Dictionary = Finishing.advance(_state.players, _state.ball, _state.possession_team, _state.possession_player, _state.possession_elapsed, _rng)
 		_state.ball = action.ball
@@ -137,6 +179,16 @@ func queue_command(command: Dictionary) -> bool:
 		var team := int(command.get("team", -1))
 		if team < 0 or team > 1 or not (command.get("tactics", {}) is Dictionary):
 			return false
+	elif kind == "substitute":
+		var team := int(command.get("team", -1))
+		var off_shirt := int(command.get("off_shirt", 0))
+		var bench_index := int(command.get("bench_index", -1))
+		if team < 0 or team > 1 or off_shirt < 1 or off_shirt > 11:
+			return false
+		if int(_state.substitutions.get(team, 0)) >= 5 or team >= _state.bench.size():
+			return false
+		if bench_index < 0 or bench_index >= _state.bench[team].size():
+			return false
 	else:
 		return false
 	_state.pending_commands.append(command.duplicate(true))
@@ -155,6 +207,24 @@ func _apply_commands() -> void:
 				var sheet: Dictionary = _state.teams[team]
 				sheet["tactic"] = tactics
 				_state.teams[team] = sheet
+		elif str(command.get("type", "")) == "substitute":
+			var team := int(command.team)
+			var active_index := team * 11 + int(command.off_shirt) - 1
+			var bench_index := int(command.bench_index)
+			if active_index >= 0 and active_index < _state.players.size() and team < _state.bench.size() and bench_index < _state.bench[team].size():
+				var outgoing: Dictionary = _state.players[active_index]
+				var incoming: Dictionary = _state.bench[team][bench_index].duplicate(true)
+				incoming["team"] = team
+				incoming["shirt"] = int(outgoing.get("shirt", int(command.off_shirt)))
+				incoming["id"] = int(outgoing.get("id", active_index))
+				incoming["position"] = outgoing.get("position", Vector2(52.5, 34.0))
+				incoming["home_position"] = outgoing.get("home_position", incoming["position"])
+				incoming["velocity"] = Vector2.ZERO
+				incoming["role"] = str(outgoing.get("role", "Balanced"))
+				_state.players[active_index] = incoming
+				_state.bench[team].remove_at(bench_index)
+				_state.substitutions[team] = int(_state.substitutions.get(team, 0)) + 1
+				_state.last_event = "substitution"
 	_state.pending_commands.clear()
 
 func snapshot() -> Dictionary:
