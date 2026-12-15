@@ -173,6 +173,8 @@ func _nearest_player_for_team(team: int, point: Vector2) -> int:
 	return best_index
 
 func queue_command(command: Dictionary) -> bool:
+	if _completed:
+		return false
 	var kind := str(command.get("type", ""))
 	if kind == "set_phase":
 		if str(command.get("phase", "")) not in VALID_PHASES:
@@ -182,6 +184,8 @@ func queue_command(command: Dictionary) -> bool:
 		if team < 0 or team > 1 or not (command.get("tactics", {}) is Dictionary):
 			return false
 	elif kind == "substitute":
+		if _state.phase not in ["first_half", "half_time", "second_half"]:
+			return false
 		var team := int(command.get("team", -1))
 		var off_shirt := int(command.get("off_shirt", 0))
 		var bench_index := int(command.get("bench_index", -1))

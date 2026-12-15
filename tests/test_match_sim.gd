@@ -347,6 +347,8 @@ func test_substitution_replaces_player_and_tracks_five_sub_limit() -> void:
 		bench.append({"name": "Bench %d" % (i + 1), "attributes": {"pace": 90 - i, "passing": 75, "shooting": 70, "defending": 65, "stamina": 90, "composure": 80}})
 	var setup := MatchSetup.build([{"bench": bench}, {}], 9030)
 	var sim := MatchSim.new(setup, 9030)
+	sim.queue_command({"type": "set_phase", "phase": "first_half"})
+	sim.step()
 	var original: Dictionary = sim.snapshot().players[0]
 	runner.check(sim.snapshot().bench[0].size() == 6, "six substitute profiles should be prepared")
 	for substitution in 5:
