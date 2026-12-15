@@ -34,18 +34,18 @@ func _init(setup: Dictionary = {}, seed_value: int = 1) -> void:
 
 func step(capture_snapshot: bool = true) -> Dictionary:
 	if _completed:
-		return snapshot() if capture_snapshot else {} if capture_snapshot else {} if capture_snapshot else {}
+		return snapshot() if capture_snapshot else {} if capture_snapshot else {}
 	var phase_before_commands := _state.phase
 	_apply_commands()
 	if _completed:
-		return snapshot()
+		return snapshot() if capture_snapshot else {}
 	_state.tick += 1
 	_state.elapsed_seconds = float(_state.tick) * STEP_SECONDS
 	if _state.phase == "half_time" and phase_before_commands == "half_time":
 		_state.players = Endurance.halftime_recovery(_state.players)
 		_state.phase = "second_half"
 		_state.last_event = "half_time"
-		return snapshot()
+		return snapshot() if capture_snapshot else {}
 	if _state.restart_timer > 0.0:
 		_state.restart_timer = maxf(0.0, _state.restart_timer - STEP_SECONDS)
 		if _state.restart_timer <= 0.0:
@@ -54,7 +54,7 @@ func step(capture_snapshot: bool = true) -> Dictionary:
 			_state.possession_team = _state.restart_team
 			_state.possession_player = _nearest_player_for_team(_state.restart_team, _state.ball.get("position", Vector2(52.5, 34.0)))
 			_state.possession_elapsed = 0.0
-		return snapshot()
+		return snapshot() if capture_snapshot else {}
 	if _state.phase == "first_half" or _state.phase == "second_half":
 		_state.players = Endurance.advance(_state.players, STEP_SECONDS, true)
 		var brain: Dictionary = TeamBrain.calculate(_state.players, _state.ball, _state.possession_team, _state.teams)
@@ -83,7 +83,7 @@ func step(capture_snapshot: bool = true) -> Dictionary:
 				_state.possession_team = -1
 				_state.possession_player = -1
 				_state.last_event = "foul"
-				return snapshot()
+				return snapshot() if capture_snapshot else {}
 		var action: Dictionary = Finishing.advance(_state.players, _state.ball, _state.possession_team, _state.possession_player, _state.possession_elapsed, _rng)
 		_state.ball = action.ball
 		_state.possession_team = int(action.possession_team)
@@ -114,7 +114,7 @@ func step(capture_snapshot: bool = true) -> Dictionary:
 				_state.possession_team = -1
 				_state.possession_player = -1
 				_state.last_event = str(restart.type)
-	return snapshot()
+	return snapshot() if capture_snapshot else {}
 
 func _nearest_player_for_team(team: int, point: Vector2) -> int:
 	var best_index := 0
