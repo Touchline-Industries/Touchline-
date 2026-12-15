@@ -15,6 +15,11 @@ static func advance(players: Array, ball: Dictionary, team: int, shirt: int, ela
 	if team < 0 or team * 11 + shirt < 0 or team * 11 + shirt >= players.size():
 		return _result(b, next_team, next_shirt, next_elapsed, goals, event)
 	var carrier: Dictionary = players[team * 11 + shirt]
+	var tackle_cooldown := maxf(0.0, float(b.get("tackle_cooldown", 0.0)) - 0.1)
+	if tackle_cooldown > 0.0:
+		b["tackle_cooldown"] = tackle_cooldown
+	else:
+		b.erase("tackle_cooldown")
 	var p: Vector2 = carrier.get("position", Vector2(52.5, 34.0))
 	var direction := 1.0 if team == 0 else -1.0
 	var goal_x := FIELD.x if team == 0 else 0.0
@@ -44,15 +49,20 @@ static func advance(players: Array, ball: Dictionary, team: int, shirt: int, ela
 		next_elapsed = 0.0
 		return _result(b, next_team, next_shirt, next_elapsed, goals, event)
 	var tackler_index := _nearest_opponent(players, team, p)
-	if tackler_index >= 0:
+	if tackler_index >= 0 and tackle_cooldown <= 0.0:
 		var tackler: Dictionary = players[tackler_index]
 		var tackle_distance := Vector2(tackler.position).distance_to(p)
 		if tackle_distance <= 1.35 and rng.randf() < Calibration.tackle_chance(tackler):
+			# A completed standing tackle gives the tackler control. Leaving the
+			# ball exactly midway between both players caused equal-distance
+			# loose-ball claims, often handing it straight back to the carrier.
 			b.erase("pass")
-			b["position"] = p.lerp(Vector2(tackler.position), 0.5)
-			b["velocity"] = (Vector2(tackler.position) - p).normalized() * 1.8
-			next_team = -1
-			next_shirt = -1
+			b["position"] = Vector2(tackler.position)
+			b["velocity"] = Vector2.ZERO
+			b["in_play"] = true
+			b["tackle_cooldown"] = 0.8
+			next_team = int(tackler.get("team", 1 - team))
+			next_shirt = int(tackler.get("shirt", 1)) - 1
 			next_elapsed = 0.0
 			event = "tackle"
 	return _result(b, next_team, next_shirt, next_elapsed, goals, event)
