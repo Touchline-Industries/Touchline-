@@ -311,3 +311,13 @@ func test_active_carrier_keeps_an_attacking_run_target() -> void:
 	players[carrier_index].home_position = Vector2(45.0, 34.0)
 	var brain: Dictionary = TeamBrain.calculate(players, {"position": Vector2(45.75, 34.0)}, 0, [])
 	runner.check(Vector2(brain.targets[carrier_index]).x > 50.0, "the ball carrier should continue moving toward the attacking goal")
+
+func test_live_tactics_commands_update_the_team_sheet() -> void:
+	var setup := MatchSetup.build([], 501)
+	var sim := MatchSim.new(setup, 501)
+	runner.check(sim.queue_command({"type": "set_tactics", "team": 0, "tactics": {"tempo": 3, "passing": 3, "press": 2}}), "valid live tactical command should be accepted")
+	runner.check(not sim.queue_command({"type": "set_tactics", "team": 2, "tactics": {}}), "tactical commands must reject invalid team indexes")
+	runner.check(int(sim.snapshot().teams[0].tactic.tempo) == 1, "queued tactics must not mutate the current state")
+	var updated := sim.step()
+	runner.check(int(updated.teams[0].tactic.tempo) == 3, "tactical command should apply on the next tick")
+	runner.check(int(updated.teams[0].tactic.passing) == 3, "passing instruction should be stored in simulation state")
