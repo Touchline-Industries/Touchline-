@@ -397,3 +397,26 @@ func test_tackle_cooldown_suppresses_immediate_repeat_challenges() -> void:
 	var result: Dictionary = Finishing.advance(players, {"position": Vector2(50.0, 34.0), "velocity": Vector2.ZERO, "in_play": true, "tackle_cooldown": 0.5}, 0, 9, 2.0, rng)
 	runner.check(str(result.event) != "tackle", "a recent challenge should not immediately trigger another tackle")
 	runner.check(is_equal_approx(float(result.ball.tackle_cooldown), 0.4), "tackle cooldown should decay by one simulation tick")
+
+
+func test_pressing_defenders_hold_separated_approach_lanes() -> void:
+	var players := _team_brain_players()
+	var ball_position := Vector2(50.0, 34.0)
+	var brain: Dictionary = TeamBrain.calculate(players, {"position": ball_position}, 0, [])
+	for index in brain.pressers[1]:
+		var target: Vector2 = brain.targets[int(index)]
+		runner.check(target.distance_to(ball_position) >= 3.5, "pressers should approach in lanes rather than all converging onto the carrier's coordinates")
+
+func test_same_team_players_separate_when_targets_overlap() -> void:
+	const Movement := preload("res://scripts/match/movement.gd")
+	var players: Array = []
+	for team in 2:
+		for shirt in 11:
+			var position := Vector2(20.0, 20.0) if team == 0 else Vector2(80.0 + float(shirt), 50.0)
+			players.append({"team": team, "shirt": shirt + 1, "position": position, "velocity": Vector2.ZERO, "pace": 60, "stamina": 90, "stamina_current": 90, "is_goalkeeper": shirt == 0})
+	var targets: Array = []
+	for player in players:
+		targets.append(Vector2(30.0, 20.0) if int(player.team) == 0 else Vector2(80.0, 50.0))
+	var moved: Dictionary = Movement.advance(players, {"position": Vector2(50.0, 34.0), "velocity": Vector2.ZERO}, -1, -1, 0.1, targets)
+	var gap := Vector2(moved.players[1].position).distance_to(Vector2(moved.players[2].position))
+	runner.check(gap > 0.01, "overlapping same-team players should receive deterministic separation")
