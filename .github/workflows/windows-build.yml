@@ -63,13 +63,13 @@ jobs:
           if (-not (Test-Path $makensis)) { throw "NSIS compiler not found." }
           Push-Location installer
           try { & $makensis touchline.nsi; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE } } finally { Pop-Location }
-          if (-not (Test-Path "build/Touchline-Setup-0.20.5.8.exe")) { throw "Installer missing." }
+          if (-not (Test-Path "build/Touchline-Setup-0.20.5.9.exe")) { throw "Installer missing." }
       - name: Upload Windows installer and portable executable
         uses: actions/upload-artifact@v4
         with:
-          name: Touchline-Windows-0.20.5.8
+          name: Touchline-Windows-0.20.5.9
           path: |
-            build/Touchline-Setup-0.20.5.8.exe
+            build/Touchline-Setup-0.20.5.9.exe
             build/Touchline.exe
           if-no-files-found: error
           retention-days: 14
