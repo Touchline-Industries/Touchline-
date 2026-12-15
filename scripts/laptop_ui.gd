@@ -4,6 +4,7 @@ const Minigame := preload("res://scripts/minigame.gd")
 const Career := preload("res://scripts/career.gd")
 const Lineup := preload("res://scripts/lineup.gd")
 const MatchView := preload("res://scripts/match_view.gd")
+const EngineMatchView := preload("res://scripts/match/engine_match_view.gd")
 var career := Career.new()
 var root := PanelContainer.new()
 var body: VBoxContainer
@@ -457,11 +458,21 @@ func _minigame() -> void:
 
 func _match() -> void:
 	_clear()
-	var view := MatchView.new()
-	view.live = career.data.live
-	view.sound.connect(play)
-	view.finished.connect(_desk, CONNECT_DEFERRED)
-	body.add_child(view)
+	if bool(career.data.live.get("engine_match", false)):
+		var view := EngineMatchView.new()
+		view.live = career.data.live
+		view.sound.connect(play)
+		view.finished.connect(func():
+			var result: Dictionary = view.simulation.result()
+			career.complete_live_match(int(result.get("home_goals", 0)), int(result.get("away_goals", 0)))
+			_desk(), CONNECT_DEFERRED)
+		body.add_child(view)
+	else:
+		var view := MatchView.new()
+		view.live = career.data.live
+		view.sound.connect(play)
+		view.finished.connect(_desk, CONNECT_DEFERRED)
+		body.add_child(view)
 
 func phone_call() -> void:
 	visible = true
