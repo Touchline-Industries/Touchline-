@@ -506,6 +506,29 @@ func _match_sheet(club: Dictionary, manager_sheet := false) -> Dictionary:
 			"is_goalkeeper": str(player.get("position", "")) == "GK"
 		}
 		bench.append({"name": player_name, "attributes": bench_attributes, "role": "Balanced", "learn": Tactics.learning(player_name)})
+	while bench.size() < 5:
+		var reserve_attributes: Dictionary = attributes[bench.size() % attributes.size()].duplicate(true) if not attributes.is_empty() else {"pace": 50, "passing": 50, "shooting": 50, "defending": 50, "stamina": 65, "keeping": 15, "composure": 50}
+		for stat in ["pace", "passing", "shooting", "defending", "stamina", "composure"]:
+			reserve_attributes[stat] = clampi(int(reserve_attributes.get(stat, 50)) - 2 + (bench.size() % 5), 1, 99)
+		reserve_attributes["is_goalkeeper"] = false
+		reserve_attributes["keeping"] = 15
+		var reserve_name := "Reserve Player %d" % (bench.size() + 1)
+		bench.append({"name": reserve_name, "attributes": reserve_attributes, "role": "Balanced", "learn": 60})
+	var has_bench_keeper := false
+	for reserve in bench:
+		if bool(reserve.get("attributes", {}).get("is_goalkeeper", false)):
+			has_bench_keeper = true
+			break
+	if not has_bench_keeper:
+		var keeper_attributes: Dictionary = {"pace": 35, "passing": 45, "shooting": 20, "defending": 25, "stamina": 65, "keeping": 60, "composure": 55, "is_goalkeeper": true}
+		for player_attributes in attributes:
+			if bool(player_attributes.get("is_goalkeeper", false)):
+				keeper_attributes = player_attributes.duplicate(true)
+				break
+		keeper_attributes["is_goalkeeper"] = true
+		if bench.size() >= 9:
+			bench.remove_at(bench.size() - 1)
+		bench.append({"name": "Reserve Goalkeeper", "attributes": keeper_attributes, "role": "Balanced", "learn": 60})
 	var slots: Array = base.get("slots", Tactics.slots("4-3-3")) if manager_sheet else Tactics.slots("4-3-3")
 	var roles: Array = base.get("roles", []) if manager_sheet else []
 	if roles.size() != 11:
