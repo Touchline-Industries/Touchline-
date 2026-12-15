@@ -340,3 +340,22 @@ func test_headless_steps_match_snapshot_steps_for_same_seed() -> void:
 		var no_snapshot: Dictionary = headless_sim.step(false)
 		runner.check(no_snapshot.is_empty(), "headless step should avoid allocating a snapshot")
 	runner.check(visible_sim.snapshot() == headless_sim.snapshot(), "headless stepping must preserve deterministic match state")
+
+func test_substitution_replaces_player_and_tracks_five_sub_limit() -> void:
+	var bench: Array = []
+	for i in 6:
+		bench.append({"name": "Bench %d" % (i + 1), "attributes": {"pace": 90 - i, "passing": 75, "shooting": 70, "defending": 65, "stamina": 90, "composure": 80}})
+	var setup := MatchSetup.build([{"bench": bench}, {}], 9030)
+	var sim := MatchSim.new(setup, 9030)
+	var original: Dictionary = sim.snapshot().players[0]
+	runner.check(sim.snapshot().bench[0].size() == 6, "six substitute profiles should be prepared")
+	for substitution in 5:
+		var command := {"type": "substitute", "team": 0, "off_shirt": substitution + 1, "bench_index": 0}
+		runner.check(sim.queue_command(command), "each of the first five substitutions should be accepted")
+		sim.step()
+	var state: Dictionary = sim.snapshot()
+	runner.check(int(state.substitutions[0]) == 5, "team should have five substitutions recorded")
+	runner.check(state.bench[0].size() == 1, "used substitutes should be removed from the bench")
+	runner.check(str(state.players[0].name) == "Bench 5", "replacement should occupy the outgoing player's match slot")
+	runner.check(int(state.players[0].shirt) == int(original.shirt), "replacement should inherit the outgoing shirt/slot index")
+	runner.check(not sim.queue_command({"type": "substitute", "team": 0, "off_shirt": 6, "bench_index": 0}), "sixth substitution should be rejected")

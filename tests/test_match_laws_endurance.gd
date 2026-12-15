@@ -113,3 +113,57 @@ func test_goal_kick_uses_goalkeeper_as_restart_taker() -> void:
 	var staged := Laws.stage_restart(players, {"type": "goal_kick", "team": 0, "position": Vector2(5.5, 34.0)})
 	runner.check(Vector2(staged[0].position).distance_to(Vector2(5.5, 34.0)) < 0.01, "goalkeeper should take a goal kick")
 	runner.check(Vector2(staged[1].position).distance_to(Vector2(5.5, 34.0)) > 0.1, "outfield players should not replace the goalkeeper as goal-kick taker")
+
+func test_penalty_area_and_spot_are_correct_for_both_attack_directions() -> void:
+	runner.check(Laws.is_penalty_area(0, Vector2(94.0, 34.0)), "team zero attacks the right-side penalty area")
+	runner.check(Laws.is_penalty_area(1, Vector2(11.0, 34.0)), "team one attacks the left-side penalty area")
+	runner.check(not Laws.is_penalty_area(0, Vector2(80.0, 34.0)), "outside the box should not be a penalty area")
+	runner.check(Laws.penalty_spot(0) == Vector2(94.0, 34.0), "team zero penalty spot should be eleven metres from the right goal")
+	runner.check(Laws.penalty_spot(1) == Vector2(11.0, 34.0), "team one penalty spot should be eleven metres from the left goal")
+
+func test_penalty_restart_positions_taker_keeper_and_other_players_legally() -> void:
+	var players := _players()
+	var restart := {"type": "penalty", "team": 0, "position": Laws.penalty_spot(0)}
+	var staged := Laws.stage_restart(players, restart)
+	var taker := -1
+	var nearest := INF
+	for i in staged.size():
+		if int(staged[i].team) == 0 and not bool(staged[i].is_goalkeeper):
+			var distance := Vector2(staged[i].position).distance_to(Vector2(restart.position))
+			if distance < nearest:
+				nearest = distance
+				taker = i
+	runner.check(taker >= 0 and nearest < 0.01, "penalty taker should stand on the spot")
+	runner.check(Vector2(staged[11].position).distance_to(Vector2(101.0, 34.0)) < 0.01, "defending goalkeeper should be on the goal line")
+	runner.check(Laws.restart_is_legal(staged, restart), "all other players should be outside the penalty area and arc")
+
+func test_penalty_outcome_is_seeded_and_composure_matters() -> void:
+	var players := _players()
+	players[9].shooting = 70
+	players[9].composure = 30
+	players[9].stamina = 100
+	players[9].stamina_current = 100
+	players[11].keeping = 70
+	players[11].stamina = 100
+	players[11].stamina_current = 100
+	var rng_a := RandomNumberGenerator.new()
+	var rng_b := RandomNumberGenerator.new()
+	rng_a.seed = 515
+	rng_b.seed = 515
+	var first := Laws.resolve_penalty(players, 0, 9, rng_a)
+	var second := Laws.resolve_penalty(players, 0, 9, rng_b)
+	runner.check(first == second, "same seed should produce the same penalty outcome")
+	var low_composure_goals := 0
+	var high_composure_goals := 0
+	var elite_players := players.duplicate(true)
+	elite_players[9].composure = 95
+	for seed_value in range(1, 201):
+		var low_rng := RandomNumberGenerator.new()
+		var high_rng := RandomNumberGenerator.new()
+		low_rng.seed = seed_value
+		high_rng.seed = seed_value
+		if bool(Laws.resolve_penalty(players, 0, 9, low_rng).goal):
+			low_composure_goals += 1
+		if bool(Laws.resolve_penalty(elite_players, 0, 9, high_rng).goal):
+			high_composure_goals += 1
+	runner.check(high_composure_goals > low_composure_goals, "higher composure should improve penalty conversion")
