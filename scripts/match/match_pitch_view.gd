@@ -47,7 +47,7 @@ func _draw() -> void:
 		var p := _at(Vector2(player.get("position", Vector2(52.5, 34.0))))
 		var radius := maxf(7.0, rect.size.x / FIELD.x * 1.05)
 		draw_circle(p + Vector2(1.5, 2.5), radius, Color(0, 0, 0, 0.35))
-		var fill := Color("f4d35e") if bool(player.get("is_goalkeeper", false)) else colors[clampi(team, 0, 1)]
+		var fill: Color = Color("f4d35e") if bool(player.get("is_goalkeeper", false)) else colors[clampi(team, 0, 1)]
 		draw_circle(p, radius, fill)
 		draw_arc(p, radius, 0.0, TAU, 24, Color("f4f2e9"), 1.4)
 		draw_string(font, p + Vector2(-radius, 4.5), str(shirt), HORIZONTAL_ALIGNMENT_CENTER, radius * 2.0, 12, Color("172023"))
