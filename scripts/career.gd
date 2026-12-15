@@ -522,6 +522,8 @@ func _record_fixture(home: int, away: int, home_goals: int, away_goals: int) -> 
 func complete_live_match(home_goals: int, away_goals: int) -> bool:
 	if not data.live is Dictionary or not bool(data.live.get("engine_match", false)) or not bool(data.live.get("pending_result", false)):
 		return false
+	if bool(data.live.get("youth_match", false)):
+		return _complete_live_youth_match(home_goals, away_goals)
 	var home := int(data.live.get("home_index", -1))
 	var away := int(data.live.get("away_index", -1))
 	if home < 0 or away < 0 or home >= data.table.size() or away >= data.table.size():
