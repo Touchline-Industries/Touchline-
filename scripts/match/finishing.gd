@@ -2,6 +2,7 @@ extends RefCounted
 ## Shot decisions, keeper outcomes, rebounds and tackles.
 const FIELD := Vector2(105.0, 68.0)
 const Endurance := preload("res://scripts/match/endurance.gd")
+const Calibration := preload("res://scripts/match/calibration.gd")
 const GOAL_Y := 34.0
 
 static func advance(players: Array, ball: Dictionary, team: int, shirt: int, elapsed: float, rng: RandomNumberGenerator) -> Dictionary:
@@ -18,13 +19,13 @@ static func advance(players: Array, ball: Dictionary, team: int, shirt: int, ela
 	var direction := 1.0 if team == 0 else -1.0
 	var goal_x := FIELD.x if team == 0 else 0.0
 	var distance := absf(goal_x - p.x)
-	if distance <= 25.0 and elapsed >= 1.0 and not b.has("pass") and rng.randf() < 0.055:
+	if distance <= 25.0 and elapsed >= 1.0 and not b.has("pass") and rng.randf() < Calibration.shot_decision_chance(carrier):
 		var keeper: Dictionary = players[11 if team == 0 else 0]
 		var kp: Vector2 = keeper.get("position", Vector2(goal_x - direction * 3.0, GOAL_Y))
 		var angle_quality := clampf(1.0 - absf(p.y - GOAL_Y) / 42.0, 0.35, 1.0)
 		var distance_quality := clampf(1.0 - distance / 38.0, 0.2, 0.95)
 		var shot_quality := clampf(Endurance.effective_rating(carrier, "shooting") / 100.0 * angle_quality * distance_quality, 0.05, 0.88)
-		var keeper_quality := clampf(float(keeper.get("keeping", 65)) / 100.0, 0.1, 0.95)
+		var keeper_quality := clampf(Endurance.effective_rating(keeper, "keeping") / 100.0, 0.1, 0.95)
 		var keeper_reach := clampf(1.0 - absf(kp.y - GOAL_Y) / 30.0, 0.45, 1.0)
 		var goal_chance := clampf(shot_quality * (1.0 - keeper_quality * 0.62 * keeper_reach), 0.025, 0.48)
 		b.erase("pass")
@@ -45,8 +46,7 @@ static func advance(players: Array, ball: Dictionary, team: int, shirt: int, ela
 	if tackler_index >= 0:
 		var tackler: Dictionary = players[tackler_index]
 		var tackle_distance := Vector2(tackler.position).distance_to(p)
-		# Do not consume RNG for defenders who are nowhere near a legal challenge.
-		if tackle_distance <= 1.35 and rng.randf() < clampf(float(tackler.get("defending", 50)) / 180.0, 0.08, 0.48):
+		if tackle_distance <= 1.35 and rng.randf() < Calibration.tackle_chance(tackler):
 			b.erase("pass")
 			b["position"] = p.lerp(Vector2(tackler.position), 0.5)
 			b["velocity"] = (Vector2(tackler.position) - p).normalized() * 1.8

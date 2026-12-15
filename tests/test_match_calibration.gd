@@ -1,0 +1,34 @@
+extends RefCounted
+const Calibration := preload("res://scripts/match/calibration.gd")
+const MatchSetup := preload("res://scripts/match/match_setup.gd")
+const MatchSim := preload("res://scripts/match/match_sim.gd")
+var runner
+
+func test_attributes_influence_shot_and_tackle_decisions() -> void:
+	var elite := {"shooting": 90, "defending": 90, "stamina": 90, "stamina_current": 100}
+	var weak := {"shooting": 35, "defending": 35, "stamina": 90, "stamina_current": 100}
+	runner.check(Calibration.shot_decision_chance(elite) > Calibration.shot_decision_chance(weak), "shooting should influence shot selection")
+	runner.check(Calibration.tackle_chance(elite) > Calibration.tackle_chance(weak), "defending should influence tackle outcomes")
+
+func test_fatigue_reduces_calibrated_decision_quality() -> void:
+	var player := {"shooting": 80, "defending": 80, "stamina": 80, "stamina_current": 100}
+	var fresh_shot := Calibration.shot_decision_chance(player)
+	var tired := player.duplicate(true)
+	tired.stamina_current = 20.0
+	runner.check(Calibration.shot_decision_chance(tired) < fresh_shot, "fatigue should reduce effective shooting influence")
+	runner.check(Calibration.tackle_chance(tired) < Calibration.tackle_chance(player), "fatigue should reduce effective defending influence")
+
+func test_profiler_reports_tick_cost_without_changing_determinism() -> void:
+	var setup := MatchSetup.build([], 7027)
+	var sim := MatchSim.new(setup, 7027)
+	var profile := Calibration.profile_steps(sim, 25)
+	runner.check(int(profile.ticks) == 25, "profiler should report requested tick count")
+	runner.check(is_equal_approx(float(profile.simulated_seconds), 2.5), "profiler should report simulated time")
+	runner.check(float(profile.wall_time_ms) >= 0.0, "profiler should report non-negative wall time")
+	runner.check(int(sim.snapshot().tick) == 25, "profiler should advance exactly the requested number of ticks")
+
+func test_profiler_handles_zero_ticks() -> void:
+	var sim := MatchSim.new(MatchSetup.build([], 7028), 7028)
+	var profile := Calibration.profile_steps(sim, 0)
+	runner.check(int(profile.ticks) == 0 and float(profile.average_ms_per_tick) == 0.0, "zero-tick profile should be safe")
+	runner.check(int(sim.snapshot().tick) == 0, "zero-tick profile must not advance simulation")
