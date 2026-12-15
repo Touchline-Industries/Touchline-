@@ -21,7 +21,8 @@ func _run() -> void:
 		sim.queue_command({"type": "set_phase", "phase": "first_half"})
 		var match_stats := {
 			"shots": 0, "tackles": 0,
-			"home_possession_seconds": 0.0, "away_possession_seconds": 0.0
+			"home_possession_seconds": 0.0, "away_possession_seconds": 0.0,
+			"previous_event": ""
 		}
 		for _tick in MATCH_TICKS_PER_HALF:
 			var state: Dictionary = sim.step()
@@ -74,10 +75,14 @@ func _run() -> void:
 
 func _record_tick(state: Dictionary, stats: Dictionary) -> void:
 	var event := str(state.get("last_event", ""))
-	if event in ["goal", "save", "miss"]:
-		stats.shots += 1
-	elif event == "tackle":
-		stats.tackles += 1
+	# Some restart states preserve last_event for multiple ticks. Count the
+	# transition into an event once, not once per snapshot that displays it.
+	if event != str(stats.previous_event):
+		if event in ["goal", "save", "miss"]:
+			stats.shots += 1
+		elif event == "tackle":
+			stats.tackles += 1
+	stats.previous_event = event
 	if int(state.get("possession_team", -1)) == 0:
 		stats.home_possession_seconds += 0.1
 	elif int(state.get("possession_team", -1)) == 1:
