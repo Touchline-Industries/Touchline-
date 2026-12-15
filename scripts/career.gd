@@ -258,51 +258,184 @@ func advance() -> void:
 func youth_team(i: int) -> String:
 	return clubs[(int(data.club) + i) % clubs.size()].name + " U18"
 
+func _youth_attributes(ability: int, position: String, fitness: int) -> Dictionary:
+	var rating := clampi(ability, 1, 99)
+	return {
+		"pace": clampi(rating + (5 if position in ["LW", "RW", "ST"] else 0), 1, 99),
+		"passing": clampi(rating + (5 if position in ["CM", "CAM"] else 0), 1, 99),
+		"shooting": clampi(rating + (6 if position in ["ST", "LW", "RW", "CAM"] else 0), 1, 99),
+		"defending": clampi(rating + (6 if position in ["CB", "LB", "RB"] else 0), 1, 99),
+		"stamina": clampi(fitness, 1, 99),
+		"keeping": clampi(rating + 8, 1, 99) if position == "GK" else 15,
+		"composure": rating,
+		"is_goalkeeper": position == "GK"
+	}
+
+func _youth_engine_sheet(y: Dictionary) -> Dictionary:
+	Tactics.ensure(y)
+	var base: Dictionary = Tactics.sheet(y)
+	var available: Array = y.players.filter(Academy.available)
+	available.sort_custom(func(a, b): return int(a.get("ability", 50)) > int(b.get("ability", 50)))
+	var selected: Array = []
+	for wanted in base.get("names", []):
+		var chosen: Dictionary = {}
+		for player in available:
+			if str(player.get("name", "")) == str(wanted) and not selected.has(player):
+				chosen = player
+				break
+		if chosen.is_empty():
+			for player in available:
+				if not selected.has(player):
+					chosen = player
+					break
+		selected.append(chosen)
+	var names: Array = []
+	var attributes: Array = []
+	var learning: Array = []
+	for player in selected:
+		if player.is_empty():
+			names.append("")
+			attributes.append({})
+			learning.append(60)
+		else:
+			var player_name := str(player.get("name", "Youth Player"))
+			var position := str(player.get("pos", "CM"))
+			names.append(player_name)
+			attributes.append(_youth_attributes(int(player.get("ability", 50)), position, int(player.get("fitness", 90))))
+			learning.append(Tactics.follow(player_name, int(y.familiar), Tactics.base_learning(y, player_name)))
+	while names.size() < 11:
+		names.append("")
+		attributes.append({})
+		learning.append(60)
+	y.xi = names.duplicate()
+	Academy.sync(y)
+	var youth_tactic: Dictionary = base.get("tactic", {}).duplicate(true)
+	youth_tactic["passing"] = clampi(int(y.style) + 1, 1, 3)
+	youth_tactic["tempo"] = clampi(int(y.mentality) + 1, 1, 3)
+	youth_tactic["press"] = clampi(int(y.mentality) + 1, 1, 3)
+	var bench: Array = []
+	for player in available:
+		if selected.has(player) or bench.size() >= 9:
+			continue
+		var player_name := str(player.get("name", "Youth Substitute"))
+		bench.append({
+			"name": player_name,
+			"attributes": _youth_attributes(int(player.get("ability", 50)), str(player.get("pos", "CM")), int(player.get("fitness", 90))),
+			"role": "Balanced",
+			"learn": Tactics.learning(player_name)
+		})
+	return {
+		"slots": base.get("slots", Tactics.slots("4-3-3")).duplicate(true),
+		"roles": base.get("roles", range(11).map(func(_i): return "Balanced")).duplicate(),
+		"names": names,
+		"learn": learning,
+		"tactic": youth_tactic,
+		"attributes": attributes,
+		"bench": bench
+	}
+
+func _generated_youth_sheet(club_index: int) -> Dictionary:
+	var names: Array = []
+	var attributes: Array = []
+	var positions: Array = Academy.POSITIONS
+	var base_rating := 48 + (club_index * 3) % 8
+	for i in 11:
+		var position := str(positions[i % positions.size()])
+		var rating := clampi(base_rating + ((i * 13 + club_index * 7) % 9) - 4, 35, 80)
+		names.append("U18 %02d" % (i + 1))
+		attributes.append(_youth_attributes(rating, position, 88))
+	var bench: Array = []
+	for i in 9:
+		var position := str(positions[(i + 2) % positions.size()])
+		var rating := clampi(base_rating + ((i * 11 + club_index * 5) % 9) - 4, 35, 80)
+		bench.append({
+			"name": "U18 Sub %02d" % (i + 1),
+			"attributes": _youth_attributes(rating, position, 88),
+			"role": "Balanced",
+			"learn": 60
+		})
+	return {
+		"slots": Tactics.slots("4-3-3"),
+		"roles": range(11).map(func(_i): return "Balanced"),
+		"names": names,
+		"learn": range(11).map(func(_i): return 60),
+		"tactic": {"width": 1, "line": 1, "press": 1 + club_index % 3, "tempo": 1 + club_index % 3, "passing": 1 + club_index % 3},
+		"attributes": attributes,
+		"bench": bench
+	}
+
+func _complete_live_youth_match(home_goals: int, away_goals: int, goal_scorers: Array = [], substitutions: Array = []) -> bool:
+	var opponent := int(data.live.get("youth_opponent_index", -1))
+	var user_side := int(data.live.get("user_team", 0))
+	var y: Dictionary = data.youth
+	if opponent < 1 or opponent >= y.table.size():
+		return false
+	var ours := home_goals if user_side == 0 else away_goals
+	var theirs := away_goals if user_side == 0 else home_goals
+	for side in [0, opponent]:
+		var goals_for := ours if side == 0 else theirs
+		var goals_against := theirs if side == 0 else ours
+		var row: Dictionary = y.table[side]
+		var difference := goals_for - goals_against
+		row.p += 1
+		row.gd += difference
+		row.pts += 3 if difference > 0 else (1 if difference == 0 else 0)
+	var youth_scorers: Array = goal_scorers.filter(func(scorer): return int(scorer.get("team", -1)) == user_side)
+	var youth_substitutions: Array = substitutions.filter(func(substitution): return int(substitution.get("team", -1)) == user_side)
+	Academy.record_engine_match(y, int(data.day), ours, theirs, youth_team(opponent), user_side == 0, int(data.live.get("seed", 1)), youth_scorers, youth_substitutions)
+	data.live["pending_result"] = false
+	data.live["result"] = {"home_goals": home_goals, "away_goals": away_goals}
+	mail("U18 full time: %s %d-%d %s" % [youth_team(0), ours, theirs, youth_team(opponent)])
+	save()
+	return true
+
 func _youth_round() -> void:
 	var y: Dictionary = data.youth
 	if int(y.round) >= 14:
 		return
+	Tactics.ensure(y)
 	for game in fixtures(int(y.round), 8):
-		var score := []
+		var score: Array = []
+		if 0 in game and int(data.role) in [1, 2]:
+			var other: int = game[1] if game[0] == 0 else game[0]
+			var ours: int = game.find(0)
+			var user_sheet := _youth_engine_sheet(y)
+			var opponent_sheet := _generated_youth_sheet(other)
+			var sheets := [opponent_sheet, opponent_sheet]
+			sheets[ours] = user_sheet
+			var seed_value := int(data.season) * 100000 + int(y.round) * 1000 + other * 37 + int(data.day) * 73
+			y.familiar = mini(10, int(y.familiar) + 1)
+			data.live = {
+				"engine_match": true,
+				"youth_match": true,
+				"pending_result": true,
+				"teams": sheets,
+				"home": youth_team(game[0]),
+				"away": youth_team(game[1]),
+				"user_team": ours,
+				"youth_opponent_index": other,
+				"seed": seed_value
+			}
+			continue
 		if 0 in game:
 			var other: int = game[1] if game[0] == 0 else game[0]
-			# Another coach picks the U18s unless that is your job.
 			var own: Array = y.xi.duplicate()
-			if not int(data.role) in [1, 2]:
-				var best: Array = y.players.filter(Academy.available)
-				best.sort_custom(func(p, q): return p.ability > q.ability)
-				for i in 11:
-					y.xi[i] = best[i].name if i < best.size() else ""
-			var result := Academy.play(y, int(data.day), 48.0 + (other * 3) % 8 - (Tactics.edge(y) if int(data.role) in [1, 2] else 0.0), youth_team(other), game[0] == 0)
+			var best: Array = y.players.filter(Academy.available)
+			best.sort_custom(func(p, q): return p.ability > q.ability)
+			for i in 11:
+				y.xi[i] = best[i].name if i < best.size() else ""
+			var result := Academy.play(y, int(data.day), 48.0 + (other * 3) % 8, youth_team(other), game[0] == 0)
 			y.xi = own
 			mail("U18 full time: %s %d-%d %s" % [youth_team(0), result[0], result[1], youth_team(other)])
 			score = result if game[0] == 0 else [result[1], result[0]]
-			if int(data.role) in [1, 2]:
-				var names := [youth_team(game[0]), youth_team(game[1])]
-				var ours: int = game.find(0)
-				var events := []
-				for line in y.reports[0]:
-					if "' Goal: " in line:
-						events.append([int(line.get_slice("'", 0)), ours, "GOAL! %s scores for %s." % [line.get_slice("Goal: ", 1), names[ours]]])
-				var used := events.map(func(e): return e[0])
-				for n in range(int(result[1])):
-					var m := randi_range(3, 89)
-					while m in used or m == 45:
-						m = randi_range(3, 89)
-					used.append(m)
-					events.append([m, 1 - ours, "GOAL! %s find the net." % names[1 - ours]])
-				var sheets := [Tactics.default_sheet(), Tactics.default_sheet()]
-				sheets[ours] = Tactics.sheet(y)
-				y.familiar = mini(10, int(y.familiar) + 1)
-				data.live = {"teams": sheets, "home": names[0], "away": names[1], "events": events, "possession": 50 + randi_range(-8, 8)}
 		else:
 			score = [_goals((game[0] * 3) % 8 - (game[1] * 3) % 8 + 2), _goals((game[1] * 3) % 8 - (game[0] * 3) % 8)]
 		for side in 2:
 			var row: Dictionary = y.table[game[side]]
-			var diff: int = score[side] - score[1 - side]
+			var difference: int = score[side] - score[1 - side]
 			row.p += 1
-			row.gd += diff
-			row.pts += 3 if diff > 0 else (1 if diff == 0 else 0)
+			row.gd += difference
+			row.pts += 3 if difference > 0 else (1 if difference == 0 else 0)
 	y.round = int(y.round) + 1
 
 func _new_season() -> void:
@@ -374,6 +507,29 @@ func _match_sheet(club: Dictionary, manager_sheet := false) -> Dictionary:
 			"is_goalkeeper": str(player.get("position", "")) == "GK"
 		}
 		bench.append({"name": player_name, "attributes": bench_attributes, "role": "Balanced", "learn": Tactics.learning(player_name)})
+	while bench.size() < 5:
+		var reserve_attributes: Dictionary = attributes[bench.size() % attributes.size()].duplicate(true) if not attributes.is_empty() else {"pace": 50, "passing": 50, "shooting": 50, "defending": 50, "stamina": 65, "keeping": 15, "composure": 50}
+		for stat in ["pace", "passing", "shooting", "defending", "stamina", "composure"]:
+			reserve_attributes[stat] = clampi(int(reserve_attributes.get(stat, 50)) - 2 + (bench.size() % 5), 1, 99)
+		reserve_attributes["is_goalkeeper"] = false
+		reserve_attributes["keeping"] = 15
+		var reserve_name := "Reserve Player %d" % (bench.size() + 1)
+		bench.append({"name": reserve_name, "attributes": reserve_attributes, "role": "Balanced", "learn": 60})
+	var has_bench_keeper := false
+	for reserve in bench:
+		if bool(reserve.get("attributes", {}).get("is_goalkeeper", false)):
+			has_bench_keeper = true
+			break
+	if not has_bench_keeper:
+		var keeper_attributes: Dictionary = {"pace": 35, "passing": 45, "shooting": 20, "defending": 25, "stamina": 65, "keeping": 60, "composure": 55, "is_goalkeeper": true}
+		for player_attributes in attributes:
+			if bool(player_attributes.get("is_goalkeeper", false)):
+				keeper_attributes = player_attributes.duplicate(true)
+				break
+		keeper_attributes["is_goalkeeper"] = true
+		if bench.size() >= 9:
+			bench.remove_at(bench.size() - 1)
+		bench.append({"name": "Reserve Goalkeeper", "attributes": keeper_attributes, "role": "Balanced", "learn": 60})
 	var slots: Array = base.get("slots", Tactics.slots("4-3-3")) if manager_sheet else Tactics.slots("4-3-3")
 	var roles: Array = base.get("roles", []) if manager_sheet else []
 	if roles.size() != 11:
@@ -382,6 +538,10 @@ func _match_sheet(club: Dictionary, manager_sheet := false) -> Dictionary:
 	if learning.size() != 11:
 		learning = names.map(func(n): return Tactics.learning(str(n)) if not str(n).is_empty() else 60)
 	var tactic: Dictionary = base.get("tactic", {}).duplicate(true) if manager_sheet else {"width": 1, "line": 1, "press": 1, "tempo": 1, "passing": 1}
+	if manager_sheet:
+		var mentality_offset := clampi(int(data.mentality), 0, 2) - 1
+		tactic["line"] = clampi(int(tactic.get("line", 1)) + mentality_offset, 1, 3)
+		tactic["press"] = clampi(int(tactic.get("press", 1)) + mentality_offset, 1, 3)
 	return {"slots": slots.duplicate(true), "roles": roles.duplicate(), "names": names, "learn": learning.duplicate(), "tactic": tactic, "attributes": attributes, "bench": bench}
 
 func _record_fixture(home: int, away: int, home_goals: int, away_goals: int) -> void:
@@ -394,9 +554,11 @@ func _record_fixture(home: int, away: int, home_goals: int, away_goals: int) -> 
 		row.ga += int(side[2])
 		row.pts += 3 if key == "w" else (1 if key == "d" else 0)
 
-func complete_live_match(home_goals: int, away_goals: int) -> bool:
+func complete_live_match(home_goals: int, away_goals: int, goal_scorers: Array = [], substitutions: Array = []) -> bool:
 	if not data.live is Dictionary or not bool(data.live.get("engine_match", false)) or not bool(data.live.get("pending_result", false)):
 		return false
+	if bool(data.live.get("youth_match", false)):
+		return _complete_live_youth_match(home_goals, away_goals, goal_scorers, substitutions)
 	var home := int(data.live.get("home_index", -1))
 	var away := int(data.live.get("away_index", -1))
 	if home < 0 or away < 0 or home >= data.table.size() or away >= data.table.size():
@@ -426,7 +588,7 @@ func _resolve_pending_live_match() -> void:
 	sim.queue_command({"type": "set_phase", "phase": "full_time"})
 	sim.step(false)
 	var result: Dictionary = sim.result()
-	complete_live_match(int(result.home_goals), int(result.away_goals))
+	complete_live_match(int(result.home_goals), int(result.away_goals), result.get("goal_scorers", []), result.get("substitution_log", []))
 
 func _play(h: int, a: int) -> void:
 	var diff := float(clubs[h].club_rating) - float(clubs[a].club_rating)

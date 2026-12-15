@@ -184,11 +184,21 @@ func _tick_once(fast := false) -> void:
 
 func _comment_event(event: String, snapshot: Dictionary, previous_team: int, play_sound := true) -> void:
 	var team := previous_team if previous_team in [0, 1] else int(snapshot.get("restart_team", 0))
+	if event == "goal":
+		var goal_list: Array = snapshot.get("goal_scorers", [])
+		if not goal_list.is_empty():
+			team = int(goal_list[goal_list.size() - 1].get("team", team))
+	elif event == "save" and previous_team < 0:
+		team = int(snapshot.get("possession_team", team))
+	elif event == "miss" and previous_team < 0:
+		team = 1 - int(snapshot.get("restart_team", team))
 	var name: String = str(live.get("home", "Home")) if team == 0 else str(live.get("away", "Away"))
 	var clock_minute := mini(90, int(float(_play_ticks) / 600.0))
 	match event:
 		"goal":
-			feed.append_text("[color=#5ef2d6]%d' GOAL! %s score![/color]\n" % [clock_minute, name])
+			var scorers: Array = snapshot.get("goal_scorers", [])
+			var scorer_name := str(scorers[scorers.size() - 1].get("name", "A player")) if not scorers.is_empty() else "A player"
+			feed.append_text("[color=#5ef2d6]%d' GOAL! %s scores for %s![/color]\n" % [clock_minute, scorer_name, name])
 			if play_sound:
 				sound.emit("goal")
 		"save":
@@ -210,12 +220,18 @@ func _comment_event(event: String, snapshot: Dictionary, previous_team: int, pla
 
 func _show() -> void:
 	var state: Dictionary = simulation.snapshot()
+	var minute := mini(90, int(float(_play_ticks) / 600.0))
 	var substitutions: Dictionary = state.get("substitutions", {0: 0, 1: 0})
 	var current_subs := int(substitutions.get(_user_team, 0))
 	if current_subs != _displayed_sub_count:
 		_displayed_sub_count = current_subs
 		_refresh_substitution_options()
-		feed.append_text("%d' Substitution made. (%d/5 used)\n" % [mini(90, int(float(_play_ticks) / 600.0)), current_subs])
+		var sub_log: Array = state.get("substitution_log", [])
+		if not sub_log.is_empty():
+			var last_sub: Dictionary = sub_log[sub_log.size() - 1]
+			feed.append_text("%d' Substitution: %s on for %s. (%d/5 used)\n" % [int(last_sub.get("minute", minute)), str(last_sub.get("incoming_name", "Substitute")), str(last_sub.get("outgoing_name", "Player")), current_subs])
+		else:
+			feed.append_text("%d' Substitution made. (%d/5 used)\n" % [mini(90, int(float(_play_ticks) / 600.0)), current_subs])
 	var cards: Array = state.get("cards", [])
 	while _displayed_card_count < cards.size():
 		var card: Dictionary = cards[_displayed_card_count]

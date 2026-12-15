@@ -1,7 +1,16 @@
 # Changelog
 
+## 0.20.5.11
+- Changed: Youth Coach and Scout U18 fixtures now run through the deterministic match engine.
+- Added: youth-specific player profiles derived from ability, position and fitness, plus youth benches.
+- Added: Academy style and mentality influence on youth match tactics.
+- Changed: Academy standings, appearances, goals, fitness, injuries and reports update from completed engine results.
+- Added: actual engine goal scorers are recorded in Academy reports and live commentary.
+- Added: deterministic headless resolution for skipped youth fixtures.
+- Improved: small senior squads receive reserve bench profiles when roster data is incomplete.
+
 ## 0.20.5.10
-- Added: five-substitution match command with bench player profiles and slot-preserving replacements.
+- Added: five-substitution match command with bench profiles and slot-preserving replacements.
 - Added: match-view substitution selectors and substitution count.
 - Added: penalty-area detection, penalty spot staging, goalkeeper positioning and seeded penalty outcomes.
 - Improved: composure now influences open-play finishing and penalty conversion.
@@ -13,9 +22,3 @@
 - Added: live tempo, passing-style and pressing commands.
 - Changed: first-team user fixtures for Kit Staff and Manager careers use the deterministic engine.
 - Changed: league standings and rewards use the engine's completed score; skipped fixtures resolve deterministically.
-- Preserved: youth fixtures continue using the Academy match/result path.
-
-## 0.20.5.8
-- Added: centralized calibration for fatigue-adjusted player attribute influence.
-- Added: tactical passing style and tempo influence on pass selection.
-- Added: deterministic simulation performance profiler and regression tests.

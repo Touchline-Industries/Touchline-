@@ -124,6 +124,65 @@ static func play(y: Dictionary, day: int, rival: float, opponent: String, home: 
 	y.reports.resize(mini(y.reports.size(), 10))
 	return [mine, theirs]
 
+
+# Applies academy development/reporting from a completed MatchSim score.
+# The seeded report keeps scorer, rating, fitness and injury updates reproducible.
+static func record_engine_match(y: Dictionary, day: int, mine: int, theirs: int, opponent: String, home: bool, seed_value: int, goal_scorers: Array = [], substitutions: Array = []) -> Array:
+	sync(y)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	var side := eleven(y)
+	var possession := clampi(50 + (mine - theirs) * 3 + rng.randi_range(-4, 4), 25, 75)
+	var lines := ["%s: %d-%d %s" % ["Home" if home else "Away", mine, theirs, opponent], "Engine match | Possession %d%%" % possession]
+	var scorers: Dictionary = {}
+	var recorded_goals := 0
+	for scorer in goal_scorers:
+		var scorer_name := str(scorer.get("name", ""))
+		var found: Dictionary = {}
+		for player in y.players:
+			if str(player.get("name", "")) == scorer_name:
+				found = player
+				break
+		if not found.is_empty():
+			found.goals += 1
+			scorers[scorer_name] = int(scorers.get(scorer_name, 0)) + 1
+			recorded_goals += 1
+			lines.append("%d' Goal: %s" % [int(scorer.get("minute", 0)), scorer_name])
+	for _i in maxi(0, mine - recorded_goals):
+		var forwards := side.filter(func(p): return p.pos in ["ST", "LW", "RW", "CAM"])
+		var pool: Array = forwards if forwards and rng.randf() < 0.75 else side
+		if pool:
+			var p: Dictionary = pool[rng.randi_range(0, pool.size() - 1)]
+			p.goals += 1
+			scorers[p.name] = int(scorers.get(p.name, 0)) + 1
+			lines.append("%d' Goal: %s" % [rng.randi_range(1, 90), p.name])
+	for p in side:
+		p.apps += 1
+		var rating := clampf(6.4 + (mine - theirs) * 0.2 + int(scorers.get(p.name, 0)) * 0.8 + rng.randf_range(-0.5, 0.5), 4.0, 10.0)
+		lines.append("%s (%s)  %.1f" % [p.name, p.pos, rating])
+		p.fitness = maxi(40, int(p.fitness) - 10)
+		if rng.randf() < (0.12 if p.fitness < 65 else 0.025) + (0.02 if p.plan == 1 else 0.0):
+			p.injury = rng.randi_range(7, 35)
+			note(p, day, "Injured for %d days" % p.injury)
+			lines.append("Injury: %s, %d days" % [p.name, p.injury])
+	var subbed_in: Dictionary = {}
+	for substitution in substitutions:
+		var incoming_name := str(substitution.get("incoming_name", ""))
+		if incoming_name.is_empty() or subbed_in.has(incoming_name):
+			continue
+		for player in y.players:
+			if str(player.get("name", "")) != incoming_name:
+				continue
+			player.apps += 1
+			player.fitness = maxi(40, int(player.fitness) - 5)
+			var sub_rating := clampf(6.2 + int(scorers.get(incoming_name, 0)) * 0.8 + rng.randf_range(-0.4, 0.4), 4.0, 10.0)
+			lines.append("Substitute: %s on for %s (%.1f)" % [incoming_name, str(substitution.get("outgoing_name", "Player")), sub_rating])
+			subbed_in[incoming_name] = true
+			break
+	y.reports.push_front(lines)
+	y.reports.resize(mini(y.reports.size(), 10))
+	return lines
+
 # Runs once per new day. Returns inbox messages.
 static func daily(y: Dictionary, day: int) -> Array:
 	var messages := []

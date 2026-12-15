@@ -357,6 +357,8 @@ func test_substitution_replaces_player_and_tracks_five_sub_limit() -> void:
 		sim.step()
 	var state: Dictionary = sim.snapshot()
 	runner.check(int(state.substitutions[0]) == 5, "team should have five substitutions recorded")
+	runner.check(sim.result().substitution_log.size() == 5, "final result should preserve the substitution log")
+	runner.check(str(sim.result().substitution_log[4].incoming_name) == "Bench 5", "substitution log should record the incoming player identity")
 	runner.check(state.bench[0].size() == 1, "used substitutes should be removed from the bench")
 	runner.check(str(state.players[4].name) == "Bench 5", "replacement should occupy the outgoing player's match slot")
 	runner.check(int(state.players[0].shirt) == int(original.shirt), "replacement should inherit the outgoing shirt/slot index")

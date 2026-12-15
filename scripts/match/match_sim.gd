@@ -59,6 +59,10 @@ func step(capture_snapshot: bool = true) -> Dictionary:
 				var outcome: Dictionary = MatchLaws.resolve_penalty(_state.players, penalty_team, taker, _rng)
 				if bool(outcome.get("goal", false)):
 					_state.goals[penalty_team] = int(_state.goals.get(penalty_team, 0)) + 1
+					var scorer_index := penalty_team * 11 + taker
+					if scorer_index >= 0 and scorer_index < _state.players.size():
+						var scorer: Dictionary = _state.players[scorer_index]
+						_state.goal_scorers.append({"team": penalty_team, "shirt": taker + 1, "name": str(scorer.get("name", "Player")), "minute": int(_state.elapsed_seconds / 60.0)})
 					_state.last_event = "goal"
 					var kickoff_team := 1 - penalty_team
 					var kickoff := {"type": "kickoff", "team": kickoff_team, "position": Vector2(52.5, 34.0)}
@@ -134,7 +138,14 @@ func step(capture_snapshot: bool = true) -> Dictionary:
 				_state.possession_player = -1
 				_state.last_event = "penalty" if restart_type == "penalty" else "foul"
 				return snapshot() if capture_snapshot else {}
+		var finishing_team := _state.possession_team
+		var finishing_player := _state.possession_player
 		var action: Dictionary = Finishing.advance(_state.players, _state.ball, _state.possession_team, _state.possession_player, _state.possession_elapsed, _rng)
+		if str(action.event) == "goal":
+			var scorer_index := finishing_team * 11 + finishing_player
+			if scorer_index >= 0 and scorer_index < _state.players.size():
+				var scorer: Dictionary = _state.players[scorer_index]
+				_state.goal_scorers.append({"team": finishing_team, "shirt": finishing_player + 1, "name": str(scorer.get("name", "Player")), "minute": int(_state.elapsed_seconds / 60.0)})
 		_state.ball = action.ball
 		_state.possession_team = int(action.possession_team)
 		_state.possession_player = int(action.possession_player)
@@ -239,6 +250,13 @@ func _apply_commands() -> void:
 				incoming["home_position"] = outgoing.get("home_position", incoming["position"])
 				incoming["velocity"] = Vector2.ZERO
 				incoming["role"] = str(outgoing.get("role", "Balanced"))
+				_state.substitution_log.append({
+					"team": team,
+					"minute": int(_state.elapsed_seconds / 60.0),
+					"outgoing_name": str(outgoing.get("name", "Player")),
+					"incoming_name": str(incoming.get("name", "Substitute")),
+					"shirt": int(outgoing.get("shirt", int(command.off_shirt)))
+				})
 				_state.players[active_index] = incoming
 				_state.bench[team].remove_at(bench_index)
 				_state.substitutions[team] = int(_state.substitutions.get(team, 0)) + 1
@@ -249,4 +267,4 @@ func snapshot() -> Dictionary:
 	return _state.snapshot()
 
 func result() -> Dictionary:
-	return {"completed": _completed, "phase": _state.phase, "elapsed_seconds": _state.elapsed_seconds, "home_goals": int(_state.goals.get(0, 0)), "away_goals": int(_state.goals.get(1, 0))}
+	return {"completed": _completed, "phase": _state.phase, "elapsed_seconds": _state.elapsed_seconds, "home_goals": int(_state.goals.get(0, 0)), "away_goals": int(_state.goals.get(1, 0)), "goal_scorers": _state.goal_scorers.duplicate(true), "substitution_log": _state.substitution_log.duplicate(true)}

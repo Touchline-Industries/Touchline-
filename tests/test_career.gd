@@ -106,7 +106,7 @@ func test_full_season_rolls_over() -> void:
 	var c := _new_career()
 	_hire_first_job(c)
 	# This test covers season progression, not the live first-team match path.
-	c.data.role = 2
+	c.data.role = -1
 	var rounds := c.season_rounds()
 	for i in (rounds + 1) * 7:
 		c.advance()
@@ -151,4 +151,63 @@ func test_skipped_first_team_fixture_is_resolved_before_advancing() -> void:
 	c.advance()
 	runner.check(c.data.live.is_empty(), "advancing should clear the completed live fixture")
 	runner.check(int(c.data.table[home].p) == 1, "skipped engine fixture should still be recorded in the table")
+	_cleanup()
+
+func test_youth_coach_fixture_uses_engine_and_updates_academy_table_on_completion() -> void:
+	var c := _new_career()
+	_hire_first_job(c)
+	c.data.role = 1
+	var y: Dictionary = c.data.youth
+	for i in 11:
+		y.xi[i] = y.players[i].name
+	var before_played := int(y.table[0].p)
+	var before_goal_difference := int(y.table[0].gd)
+	c._youth_round()
+	runner.check(bool(c.data.live.get("engine_match", false)), "youth coach fixture should use the replacement match engine")
+	runner.check(bool(c.data.live.get("youth_match", false)), "youth fixture should be marked for Academy result handoff")
+	runner.check(bool(c.data.live.get("pending_result", false)), "youth engine result should remain pending until full time")
+	runner.check(c.data.live.teams.size() == 2, "youth engine match should include both sides")
+	var user_side := int(c.data.live.user_team)
+	runner.check(c.data.live.teams[user_side].attributes.size() == 11, "youth XI should map player attributes into the engine")
+	runner.check(c.data.live.teams[user_side].bench.size() > 0, "youth match should include substitute players")
+	runner.check(int(y.table[0].p) == before_played, "youth standings must wait for the engine result")
+	var home_goals := 2 if user_side == 0 else 1
+	var away_goals := 1 if user_side == 0 else 2
+	var scorer_name := str(y.xi[0])
+	var scorer_before := 0
+	for player in y.players:
+		if str(player.name) == scorer_name:
+			scorer_before = int(player.goals)
+	var scorer_event := [{"team": user_side, "shirt": 1, "name": scorer_name, "minute": 12}]
+	var substitute_name := str(c.data.live.teams[user_side].bench[0].name)
+	var substitute_event := [{"team": user_side, "outgoing_name": scorer_name, "incoming_name": substitute_name, "minute": 60}]
+	var substitute_apps_before := 0
+	for player in y.players:
+		if str(player.name) == substitute_name:
+			substitute_apps_before = int(player.apps)
+	runner.check(c.complete_live_match(home_goals, away_goals, scorer_event, substitute_event), "completed youth engine result should be accepted")
+	var scorer_after := scorer_before
+	for player in y.players:
+		if str(player.name) == scorer_name:
+			scorer_after = int(player.goals)
+	runner.check(scorer_after == scorer_before + 1, "Academy goals should credit the actual engine scorer")
+	var substitute_apps_after := substitute_apps_before
+	for player in y.players:
+		if str(player.name) == substitute_name:
+			substitute_apps_after = int(player.apps)
+	runner.check(substitute_apps_after == substitute_apps_before + 1, "Academy should record appearances for substitute players")
+	runner.check(int(y.table[0].p) == before_played + 1, "completed youth result should update the academy table")
+	runner.check(int(y.table[0].gd) == before_goal_difference + 1, "academy goal difference should use the engine score")
+	var appeared: Array = y.players.filter(func(p): return int(p.apps) > 0)
+	runner.check(not appeared.is_empty(), "youth appearances should be recorded from the engine result")
+	_cleanup()
+
+func test_engine_sheet_generates_reserve_bench_for_small_roster() -> void:
+	var c := _new_career()
+	_hire_first_job(c)
+	var small_squad: Array = c.clubs[0].players.slice(0, 11)
+	var sheet: Dictionary = c._match_sheet({"players": small_squad})
+	runner.check(sheet.bench.size() >= 5, "small club rosters should still have enough substitutes to use the five-sub rule")
+	var reserve_keepers: Array = sheet.bench.filter(func(p): return bool(p.attributes.get("is_goalkeeper", false)))
+	runner.check(not reserve_keepers.is_empty(), "generated reserve bench should include a goalkeeper")
 	_cleanup()
