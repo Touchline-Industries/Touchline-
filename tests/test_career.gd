@@ -179,12 +179,23 @@ func test_youth_coach_fixture_uses_engine_and_updates_academy_table_on_completio
 		if str(player.name) == scorer_name:
 			scorer_before = int(player.goals)
 	var scorer_event := [{"team": user_side, "shirt": 1, "name": scorer_name, "minute": 12}]
-	runner.check(c.complete_live_match(home_goals, away_goals, scorer_event), "completed youth engine result should be accepted")
+	var substitute_name := str(c.data.live.teams[user_side].bench[0].name)
+	var substitute_event := [{"team": user_side, "outgoing_name": scorer_name, "incoming_name": substitute_name, "minute": 60}]
+	var substitute_apps_before := 0
+	for player in y.players:
+		if str(player.name) == substitute_name:
+			substitute_apps_before = int(player.apps)
+	runner.check(c.complete_live_match(home_goals, away_goals, scorer_event, substitute_event), "completed youth engine result should be accepted")
 	var scorer_after := scorer_before
 	for player in y.players:
 		if str(player.name) == scorer_name:
 			scorer_after = int(player.goals)
 	runner.check(scorer_after == scorer_before + 1, "Academy goals should credit the actual engine scorer")
+	var substitute_apps_after := substitute_apps_before
+	for player in y.players:
+		if str(player.name) == substitute_name:
+			substitute_apps_after = int(player.apps)
+	runner.check(substitute_apps_after == substitute_apps_before + 1, "Academy should record appearances for substitute players")
 	runner.check(int(y.table[0].p) == before_played + 1, "completed youth result should update the academy table")
 	runner.check(int(y.table[0].gd) == before_goal_difference + 1, "academy goal difference should use the engine score")
 	var appeared: Array = y.players.filter(func(p): return int(p.apps) > 0)
