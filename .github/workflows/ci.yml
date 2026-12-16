@@ -44,6 +44,16 @@ jobs:
         run: ~/godot/Godot_v${GODOT_VERSION}_linux.x86_64 --headless --import
       - name: Unit tests
         run: ~/godot/Godot_v${GODOT_VERSION}_linux.x86_64 --headless --script res://tests/run_tests.gd
+      - name: Run full-match calibration benchmark
+        if: github.head_ref == 'calibration/touchline-match-benchmark'
+        run: ~/godot/Godot_v${GODOT_VERSION}_linux.x86_64 --headless --script res://tools/match_engine_benchmark.gd
+      - name: Upload match-engine benchmark
+        if: github.head_ref == 'calibration/touchline-match-benchmark'
+        uses: actions/upload-artifact@v4
+        with:
+          name: touchline-match-engine-benchmark
+          path: artifacts/touchline_match_benchmark.json
+          if-no-files-found: error
       - name: Main scene smoke run
         run: tools/ci/godot_smoke.sh ~/godot/Godot_v${GODOT_VERSION}_linux.x86_64
 
