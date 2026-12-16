@@ -269,6 +269,12 @@ func _record_event(event_name: String) -> void:
 	_state.last_event = event_name
 	if not event_name.is_empty():
 		_state.event_sequence += 1
+		_state.event_log.append({
+			"sequence": _state.event_sequence,
+			"type": event_name,
+			"tick": _state.tick,
+			"elapsed_seconds": _state.elapsed_seconds
+		})
 
 func snapshot() -> Dictionary:
 	return _state.snapshot()
