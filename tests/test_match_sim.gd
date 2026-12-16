@@ -440,4 +440,4 @@ func test_final_third_supporters_attack_the_box_in_distinct_lanes() -> void:
 			box_runners += 1
 			runner_lanes.append(snappedf(target.y, 0.1))
 	runner.check(box_runners >= 2, "final-third possession should send at least two supporting players into the penalty area")
-	runner.check(runner_lanes.size() == runner_lanes.duplicate().size(), "box runners should retain distinct lane targets")
+	runner.check(runner_lanes.has(29.0) and runner_lanes.has(39.0), "box runners should attack separate near-post and far-post lanes")
