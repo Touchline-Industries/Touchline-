@@ -387,3 +387,7 @@ func test_repeated_identical_events_receive_distinct_sequence_numbers() -> void:
 	runner.check(int(first.event_sequence) == before + 1, "first event should advance the event sequence")
 	runner.check(int(second.event_sequence) == before + 2, "repeated identical events must still advance the sequence")
 	runner.check(str(second.last_event) == "goal", "event label should remain available alongside its sequence")
+	runner.check(second.event_log.size() == 2, "event history must retain both repeated events")
+	sim._record_event("corner")
+	var same_tick_events := sim.snapshot().event_log
+	runner.check(same_tick_events.size() == 3 and str(same_tick_events[2].type) == "corner", "multiple event types in one tick must remain individually observable")
