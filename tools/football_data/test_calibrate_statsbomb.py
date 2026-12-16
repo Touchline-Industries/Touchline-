@@ -21,12 +21,14 @@ class StatsBombCalibrationTests(unittest.TestCase):
     def test_aggregate_preserves_distribution(self):
         base={k:0 for k in ("goals","shots","passes_attempted","passes_completed","long_passes","tackles","interceptions","pressures","fouls","recoveries","clearances","offsides","corners","duels")}
         rows=[]
-        for goals,shots,passes in ((1,5,300),(3,9,400)):
-            m=dict(base,goals=goals,shots=shots,passes_attempted=passes,passes_completed=passes-60,
-                   pass_completion_pct=80,shots_per_90=shots,goals_per_90=goals,passes_attempted_per_90=passes)
-            rows.append({"metrics":m})
+        for goals,shots,passes,rate in ((1,5,300,1.0),(3,9,400,3.0)):
+            per_90=dict(base,goals=goals,shots=shots,passes_attempted=passes,passes_completed=passes-60)
+            per_90={k:float(v) for k,v in per_90.items()}
+            metrics=dict(base,goals=goals,shots=shots,passes_attempted=passes,passes_completed=passes-60,
+                         pass_completion_pct=80,per_90=per_90,possession_by_team_pct={"Home":55.0,"Away":45.0})
+            rows.append({"metrics":metrics})
         report=aggregate(rows)
-        self.assertEqual(report["reference_ranges"]["goals"],{"mean":2.0,"median":2.0,"min":1.0,"max":3.0})
+        self.assertEqual(report["reference_ranges"]["goals_per_90"],{"mean":2.0,"median":2.0,"min":1.0,"max":3.0})
         self.assertTrue(report["methodology"]["limitations"])
 
     def test_possession_clock_caps_long_gaps(self):
