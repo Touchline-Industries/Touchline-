@@ -69,3 +69,26 @@ func test_shot_conversion_is_calibrated_and_quality_sensitive() -> void:
 	runner.check(average_chance >= 0.004 and average_chance <= 0.18, "ordinary shot conversion should remain near professional match rates")
 	runner.check(elite_chance > average_chance, "better shooters should convert more often")
 	runner.check(elite_keeper_chance < average_chance, "better goalkeepers should reduce conversion")
+
+func test_pass_decision_records_pressure_or_tempo_trigger() -> void:
+	var players := _pass_test_players(false)
+	var tempo_result := Possession.advance(players, {"position": Vector2(20.0, 30.0)}, 0, 9, 8.0, 0.1, [{}, {}])
+	var tempo_pass: Dictionary = tempo_result.ball.get("pass", {})
+	runner.check(str(tempo_pass.get("decision_reason", "")) == "tempo", "elapsed possession should identify a tempo-triggered pass")
+
+	players = _pass_test_players(true)
+	var pressure_result := Possession.advance(players, {"position": Vector2(20.0, 30.0)}, 0, 9, 3.0, 0.1, [{}, {}])
+	var pressure_pass: Dictionary = pressure_result.ball.get("pass", {})
+	runner.check(str(pressure_pass.get("decision_reason", "")) == "pressure", "nearby defender should identify a pressure-triggered pass")
+
+func _pass_test_players(near_pressure: bool) -> Array:
+	var players: Array = []
+	for team in 2:
+		for shirt in 11:
+			var position := Vector2(10.0, 8.0 + float(shirt) * 4.0) if team == 0 else Vector2(85.0, 8.0 + float(shirt) * 4.0)
+			players.append({"team": team, "shirt": shirt + 1, "position": position, "velocity": Vector2.ZERO, "pace": 65, "passing": 70, "is_goalkeeper": shirt == 0})
+	players[9].position = Vector2(20.0, 30.0)
+	players[10].position = Vector2(27.0, 30.0)
+	if near_pressure:
+		players[12].position = Vector2(23.0, 30.0)
+	return players
