@@ -127,7 +127,8 @@ func _accumulate_tick(row: Dictionary, previous: Dictionary, current: Dictionary
 			row["passes_completed"] = int(row.passes_completed) + 1
 		else:
 			row["passes_lost_to_opponent"] = int(row.passes_lost_to_opponent) + 1
-	var previous_event_count := (previous.get("event_log", []) as Array).size()
+	var previous_events: Array = previous.get("event_log", [])
+	var previous_event_count := previous_events.size()
 	var current_events: Array = current.get("event_log", [])
 	for event_index in range(previous_event_count, current_events.size()):
 		var event_record: Dictionary = current_events[event_index]
