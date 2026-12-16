@@ -61,21 +61,30 @@ def summarize_match(events: list[dict[str,Any]], match_id: str) -> dict[str,Any]
 
 def aggregate(matches: list[dict[str,Any]]) -> dict[str,Any]:
     if not matches: raise ValueError("No valid match event files were found.")
-    keys=list(METRICS)+["pass_completion_pct","shots_per_90","goals_per_90","passes_attempted_per_90"]
+    # Aggregate every event count as a per-90 rate. Raw totals remain available
+    # in each match row, but must not be compared across matches of different
+    # durations (extra time and stoppage time can vary).
     ranges={}
-    for key in keys:
-        values=[float(m["metrics"][key]) for m in matches]
-        ranges[key]={"mean":round(mean(values),2),"median":round(median(values),2),
-                     "min":round(min(values),2),"max":round(max(values),2)}
+    for key in METRICS:
+        values=[float(m["metrics"]["per_90"][key]) for m in matches]
+        ranges[key+"_per_90"]={"mean":round(mean(values),2),"median":round(median(values),2),
+                               "min":round(min(values),2),"max":round(max(values),2)}
+    completion=[float(m["metrics"]["pass_completion_pct"]) for m in matches]
+    ranges["pass_completion_pct"]={"mean":round(mean(completion),2),"median":round(median(completion),2),
+                                   "min":round(min(completion),2),"max":round(max(completion),2)}
+    possession_values={}
+    for match in matches:
+        for team,share in match["metrics"]["possession_by_team_pct"].items():
+            possession_values.setdefault(team,[]).append(float(share))
     return {"schema_version":1,"source":"StatsBomb Open Data","source_url":SOURCE_URL,
             "license":"CC BY 4.0; attribute StatsBomb and re-check source terms before redistribution.",
             "match_count":len(matches),
             "methodology":{
-              "counts":"StatsBomb event types and outcomes, normalized to 90 minutes.",
+              "counts":"Raw per-match totals are retained; reference ranges use per-90 rates.",
               "possession":"Approximate event-to-event clock attribution; gaps capped at 30 seconds.",
               "limitations":[
                 "Event data is not optical tracking data and has no continuous player coordinates.",
-                "Possession time is approximate, not an official broadcast statistic.",
+                "Possession time is approximate, not an official statistic; team labels are reported per match.",
                 "Keep competition, season and tactical context separate when comparing profiles.",
                 "Aggregates are not player ratings or direct movement instructions."]},
             "reference_ranges":ranges,"matches":matches}
