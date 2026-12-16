@@ -33,6 +33,18 @@ jobs:
           python-version: "3.12"
       - name: Test StatsBomb importer
         run: python3 -m unittest discover -s tools/football_data -p 'test_*.py' -v
+      - name: Download 50 Premier League reference matches
+        if: github.event_name == 'pull_request' && github.head_ref == 'data/statsbomb-calibration-foundation'
+        run: |
+          python3 tools/football_data/download_statsbomb.py --competition-id 2 --season-id 27 --limit 50 --pause 0.2
+          python3 tools/football_data/calibrate_statsbomb.py --data-dir data/statsbomb_open_data --output data/match_reference/statsbomb_reference.json --min-matches 50
+      - name: Upload real-match reference report
+        if: github.event_name == 'pull_request' && github.head_ref == 'data/statsbomb-calibration-foundation'
+        uses: actions/upload-artifact@v4
+        with:
+          name: statsbomb-premier-league-50-match-reference
+          path: data/match_reference/statsbomb_reference.json
+          if-no-files-found: error
 
   godot:
     name: Godot tests and smoke run
