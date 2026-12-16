@@ -86,12 +86,15 @@ static func calculate(players: Array, ball: Dictionary, possession_team: int, te
 					var target_y := 29.0 if lane < 0.0 else 39.0
 					if rank == 1:
 						target_y = 39.0 if target_y < CENTER.y else 29.0
+						run_target = Vector2(target_x, target_y)
 					elif rank == 2:
 						target_x = minf(target_x, 84.0) if team == 0 else maxf(target_x, 21.0)
-						target_y = CENTER.y
-					run_target = Vector2(target_x, target_y)
-				elif rank == 0:
-					run_target.y = lerpf(home.y, ball_position.y, 0.35)
+						run_target = Vector2(target_x, CENTER.y)
+					else:
+						run_target = Vector2(target_x, target_y)
+				else:
+					if rank == 0:
+						run_target.y = lerpf(home.y, ball_position.y, 0.35)
 				targets[index] = _inside_field(run_target)
 	var offside := detect_offside(players, ball_position)
 	return {
