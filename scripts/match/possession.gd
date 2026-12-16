@@ -3,7 +3,7 @@ extends RefCounted
 const FIELD := Vector2(105.0, 68.0)
 const PASS_SPEED := 14.5
 const CONTROL_RADIUS := 1.8
-const INTERCEPTION_RADIUS := 1.0
+const INTERCEPTION_RADIUS := 0.85
 const MIN_PASS_DISTANCE := 5.0
 const MAX_PASS_DISTANCE := 32.0
 const Calibration := preload("res://scripts/match/calibration.gd")
@@ -186,6 +186,10 @@ static func _find_interceptor(players: Array, passing_team: int, start: Vector2,
 	var best_distance := INTERCEPTION_RADIUS
 	for i in players.size():
 		if int(players[i].team) == passing_team:
+			continue
+		# A defender standing immediately beside the passer should not be
+		# treated as intercepting the ball at the instant it leaves the foot.
+		if Vector2(players[i].position).distance_to(start) < 1.5:
 			continue
 		var distance := _distance_to_segment(Vector2(players[i].position), start, finish)
 		if distance < best_distance:
