@@ -51,7 +51,8 @@ static func advance(players: Array, ball: Dictionary, team: int, shirt: int, ela
 		next_team = -1
 		next_shirt = -1
 		next_elapsed = 0.0
-		return _result(b, next_team, next_shirt, next_elapsed, goals, event)
+		var shot_diagnostics := {"shot_distance": distance, "shot_x": p.x, "shot_y": p.y, "shot_angle_quality": angle_quality, "shot_distance_quality": distance_quality, "shot_goal_chance": goal_chance, "shot_keeper_quality": keeper_quality}
+		return _result(b, next_team, next_shirt, next_elapsed, goals, event, shot_diagnostics)
 	var tackler_index := _nearest_opponent(players, team, p)
 	if tackler_index >= 0:
 		var tackler: Dictionary = players[tackler_index]
@@ -78,5 +79,5 @@ static func _nearest_opponent(players: Array, team: int, position: Vector2) -> i
 			index = i
 	return index
 
-static func _result(ball: Dictionary, team: int, shirt: int, elapsed: float, goals: Dictionary, event: String) -> Dictionary:
-	return {"ball": ball, "possession_team": team, "possession_player": shirt, "possession_elapsed": elapsed, "goals": goals, "event": event}
+static func _result(ball: Dictionary, team: int, shirt: int, elapsed: float, goals: Dictionary, event: String, event_data: Dictionary = {}) -> Dictionary:
+	return {"ball": ball, "possession_team": team, "possession_player": shirt, "possession_elapsed": elapsed, "goals": goals, "event": event, "event_data": event_data.duplicate(true)}
