@@ -153,5 +153,3 @@ func _accumulate_tick(row: Dictionary, previous: Dictionary, current: Dictionary
 		var difference := int(current_fouls.get(team, 0)) - int(previous_fouls.get(team, 0))
 		if difference > 0:
 			row["fouls"] = int(row.fouls) + difference
-	if new_event and event == "corner":
-		row["corners"] = int(row.corners) + 1
