@@ -5,9 +5,9 @@ static func effective_attribute(player: Dictionary, attribute: String) -> float:
 	return Endurance.effective_rating(player, attribute)
 static func pass_delay_seconds(tempo: int) -> float:
 	match clampi(tempo, 1, 3):
-		1: return 7.2
-		3: return 5.6
-		_: return 6.4
+		1: return 8.3
+		3: return 6.5
+		_: return 7.4
 static func pass_range(passing_style: int) -> float:
 	match clampi(passing_style, 1, 3):
 		1: return 25.0
@@ -25,7 +25,7 @@ static func pass_score(forward_gain: float, distance: float, lane_clearance: flo
 static func shot_decision_chance(shooter: Dictionary) -> float:
 	## Per 0.1-second simulation tick, not per second. The previous multi-percent
 	## per-tick hazard produced roughly five times too many shots.
-	return clampf(0.0008 + effective_attribute(shooter, "shooting") * 0.00002, 0.0015, 0.003)
+	return clampf(0.0011 + effective_attribute(shooter, "shooting") * 0.0000275, 0.0025, 0.0045)
 static func tackle_chance(defender: Dictionary) -> float:
 	## Finishing.advance checks this every 0.1 seconds while in contact.
 	## Scale it as a per-tick hazard rather than a per-challenge probability.
