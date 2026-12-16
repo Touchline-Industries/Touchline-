@@ -10,7 +10,7 @@ const METRICS := [
 	"goals", "score_total", "goal_scorers", "shots", "passes_attempted", "passes_completed",
 	"passes_lost_to_opponent", "tackles", "fouls", "corners",
 	"penalties_awarded", "penalty_attempts", "penalty_goals",
-	"possession_seconds"
+	"possession_seconds", "shot_distance_total", "shot_goal_chance_total", "shot_angle_quality_total", "shot_distance_quality_total"
 ]
 
 func _init() -> void:
@@ -42,11 +42,17 @@ func _init() -> void:
 			"pass_attempts": "Counted when a pass flight begins.",
 			"pass_completions": "Counted when a pass flight ends with the original team in possession.",
 			"passes_lost_to_opponent": "Pass flights ending with the opponent in possession; not equivalent to official interceptions.",
-			"shots": "Counted from every discrete event emitted during each simulation tick.",
+			"shots": "Counted from every discrete event emitted during each simulation tick; shot diagnostics record actual attempt location and modeled conversion probability.",
 			"goal_validation": "Sequenced goal events, score total and scorer records must agree for every match.",
 			"possession": "Tick-based team possession; loose-ball and pass-flight ticks are unassigned."
 		},
 		"mean_per_match": aggregate,
+		"mean_per_shot": {
+			"distance_from_goal_m": aggregate.shot_distance_total / maxf(1.0, aggregate.shots),
+			"goal_probability": aggregate.shot_goal_chance_total / maxf(1.0, aggregate.shots),
+			"angle_quality": aggregate.shot_angle_quality_total / maxf(1.0, aggregate.shots),
+			"distance_quality": aggregate.shot_distance_quality_total / maxf(1.0, aggregate.shots)
+		},
 		"matches": matches
 	}
 	var output_path := "res://artifacts/touchline_match_benchmark.json"
@@ -83,7 +89,11 @@ func _run_match(seed_value: int) -> Dictionary:
 		"goal_scorers": 0,
 		"possession_seconds": 0.0,
 		"team_0_goals": 0,
-		"team_1_goals": 0
+		"team_1_goals": 0,
+		"shot_distance_total": 0.0,
+		"shot_goal_chance_total": 0.0,
+		"shot_angle_quality_total": 0.0,
+		"shot_distance_quality_total": 0.0
 	}
 	simulation.queue_command({"type": "set_phase", "phase": "first_half"})
 	var previous: Dictionary = simulation.snapshot()
@@ -136,6 +146,10 @@ func _accumulate_tick(row: Dictionary, previous: Dictionary, current: Dictionary
 			row["pending_penalty"] = true
 		if event in ["goal", "save", "miss"]:
 			row["shots"] = int(row.shots) + 1
+			row["shot_distance_total"] = float(row.shot_distance_total) + float(event_record.get("shot_distance", 0.0))
+			row["shot_goal_chance_total"] = float(row.shot_goal_chance_total) + float(event_record.get("shot_goal_chance", 0.0))
+			row["shot_angle_quality_total"] = float(row.shot_angle_quality_total) + float(event_record.get("shot_angle_quality", 0.0))
+			row["shot_distance_quality_total"] = float(row.shot_distance_quality_total) + float(event_record.get("shot_distance_quality", 0.0))
 			if bool(row.pending_penalty):
 				row["penalty_attempts"] = int(row.penalty_attempts) + 1
 				if event == "goal":
