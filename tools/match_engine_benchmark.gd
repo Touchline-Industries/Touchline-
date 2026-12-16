@@ -42,7 +42,7 @@ func _init() -> void:
 			"pass_attempts": "Counted when a pass flight begins.",
 			"pass_completions": "Counted when a pass flight ends with the original team in possession.",
 			"passes_lost_to_opponent": "Pass flights ending with the opponent in possession; not equivalent to official interceptions.",
-			"shots": "Counted from sequenced goal, save and miss events; repeated event labels remain distinct.",
+			"shots": "Counted from the complete event log, including multiple events in one tick.",
 			"goal_validation": "Sequenced goal events, score total and scorer records must agree for every match.",
 			"possession": "Tick-based team possession; loose-ball and pass-flight ticks are unassigned."
 		},
@@ -127,24 +127,27 @@ func _accumulate_tick(row: Dictionary, previous: Dictionary, current: Dictionary
 			row["passes_completed"] = int(row.passes_completed) + 1
 		else:
 			row["passes_lost_to_opponent"] = int(row.passes_lost_to_opponent) + 1
-	var event := str(current.get("last_event", ""))
-	var previous_sequence := int(previous.get("event_sequence", 0))
-	var current_sequence := int(current.get("event_sequence", 0))
-	var new_event := current_sequence > previous_sequence
-	if new_event and event == "penalty":
-		row["penalties_awarded"] = int(row.penalties_awarded) + 1
-		row["pending_penalty"] = true
-	if new_event and event in ["goal", "save", "miss"]:
-		row["shots"] = int(row.shots) + 1
-		if bool(row.pending_penalty):
-			row["penalty_attempts"] = int(row.penalty_attempts) + 1
-			if event == "goal":
-				row["penalty_goals"] = int(row.penalty_goals) + 1
-			row["pending_penalty"] = false
-	if new_event and event == "goal":
-		row["goals"] = int(row.goals) + 1
-	if new_event and event == "tackle":
-		row["tackles"] = int(row.tackles) + 1
+	var previous_event_count := (previous.get("event_log", []) as Array).size()
+	var current_events: Array = current.get("event_log", [])
+	for event_index in range(previous_event_count, current_events.size()):
+		var event_record: Dictionary = current_events[event_index]
+		var event := str(event_record.get("type", ""))
+		if event == "penalty":
+			row["penalties_awarded"] = int(row.penalties_awarded) + 1
+			row["pending_penalty"] = true
+		if event in ["goal", "save", "miss"]:
+			row["shots"] = int(row.shots) + 1
+			if bool(row.pending_penalty):
+				row["penalty_attempts"] = int(row.penalty_attempts) + 1
+				if event == "goal":
+					row["penalty_goals"] = int(row.penalty_goals) + 1
+				row["pending_penalty"] = false
+		if event == "goal":
+			row["goals"] = int(row.goals) + 1
+		if event == "tackle":
+			row["tackles"] = int(row.tackles) + 1
+		if event == "corner":
+			row["corners"] = int(row.corners) + 1
 	var previous_fouls: Dictionary = previous.get("fouls", {})
 	var current_fouls: Dictionary = current.get("fouls", {})
 	for team in [0, 1]:
