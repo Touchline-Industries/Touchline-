@@ -59,9 +59,12 @@ static func advance(players: Array, ball: Dictionary, possession_team: int, poss
 			var pressure := _nearest_opponent_distance(players, carrier_index)
 			var tactics := _tactics_for(team_sheets, next_team)
 			var tempo := int(tactics.get("tempo", 2))
-			if next_elapsed >= Calibration.pass_delay_seconds(tempo) or (next_elapsed >= 2.8 and pressure <= 4.5):
+			var decision_delay := Calibration.pass_delay_seconds(tempo)
+			var pressure_triggered := next_elapsed < decision_delay and next_elapsed >= 2.8 and pressure <= 4.5
+			if next_elapsed >= decision_delay or pressure_triggered:
 				var pass_choice := select_pass(players, carrier_index, team_sheets)
 				if not pass_choice.is_empty():
+					pass_choice["decision_reason"] = "pressure" if pressure_triggered else "tempo"
 					updated_ball["pass"] = pass_choice
 					updated_ball["position"] = pass_choice.start
 					updated_ball["velocity"] = (pass_choice.target - pass_choice.start).normalized() * PASS_SPEED
