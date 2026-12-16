@@ -38,6 +38,7 @@ func _init(setup: Dictionary = {}, seed_value: int = 1) -> void:
 func step(capture_snapshot: bool = true) -> Dictionary:
 	if _completed:
 		return snapshot() if capture_snapshot else {}
+	_state.events_this_tick.clear()
 	var phase_before_commands := _state.phase
 	_apply_commands()
 	if _completed:
@@ -269,7 +270,7 @@ func _record_event(event_name: String) -> void:
 	_state.last_event = event_name
 	if not event_name.is_empty():
 		_state.event_sequence += 1
-		_state.event_log.append({
+		_state.events_this_tick.append({
 			"sequence": _state.event_sequence,
 			"type": event_name,
 			"tick": _state.tick,
