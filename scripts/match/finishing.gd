@@ -25,6 +25,7 @@ static func advance(players: Array, ball: Dictionary, team: int, shirt: int, ela
 		var angle_quality := clampf(1.0 - absf(p.y - GOAL_Y) / 42.0, 0.35, 1.0)
 		var distance_quality := clampf(1.0 - distance / 38.0, 0.2, 0.95)
 		var keeper_reach := clampf(1.0 - absf(kp.y - GOAL_Y) / 30.0, 0.45, 1.0)
+		var keeper_quality := clampf(Endurance.effective_rating(keeper, "keeping") / 100.0, 0.1, 0.95)
 		var goal_chance := Calibration.shot_goal_chance(carrier, keeper, angle_quality, distance_quality, keeper_reach)
 		b.erase("pass")
 		if rng.randf() < goal_chance:
@@ -32,10 +33,21 @@ static func advance(players: Array, ball: Dictionary, team: int, shirt: int, ela
 			b = {"position": Vector2(goal_x, GOAL_Y), "velocity": Vector2.ZERO, "height": 0.0, "in_play": false}
 			event = "goal"
 		else:
-			b["position"] = Vector2(clampf(goal_x - direction * rng.randf_range(2.0, 9.0), 1.0, 104.0), clampf(p.y + rng.randf_range(-8.0, 8.0), 2.0, 66.0))
-			b["velocity"] = Vector2(-direction * rng.randf_range(2.0, 5.0), rng.randf_range(-2.0, 2.0))
+			var saved := rng.randf() < keeper_quality
+			var parried_wide := saved and rng.randf() < 0.20
+			var shot_y := clampf(p.y + rng.randf_range(-8.0, 8.0), 2.0, 66.0)
+			if saved and not parried_wide:
+				b["position"] = Vector2(clampf(goal_x - direction * rng.randf_range(1.0, 4.0), 1.0, 104.0), shot_y)
+				b["last_touch_team"] = 1 - team
+			else:
+				# A missed shot or a keeper parry crosses the end line. The
+				# restart resolver uses last_touch_team to distinguish a goal
+				# kick from a corner.
+				b["position"] = Vector2(goal_x + direction * 0.5, shot_y)
+				b["last_touch_team"] = team if not saved else 1 - team
+			b["velocity"] = Vector2.ZERO
 			b["in_play"] = true
-			event = "save" if rng.randf() < keeper_quality else "miss"
+			event = "save" if saved else "miss"
 		next_team = -1
 		next_shirt = -1
 		next_elapsed = 0.0
