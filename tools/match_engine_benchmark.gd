@@ -5,9 +5,13 @@ const MatchSetup := preload("res://scripts/match/match_setup.gd")
 const MatchSim := preload("res://scripts/match/match_sim.gd")
 const MATCH_SECONDS := 90.0 * 60.0
 const STEP_SECONDS := 0.1
-const SEEDS := [1103, 2207, 3301, 4409, 5519, 6619, 7723, 8831, 9941, 11003]
+const SEEDS := [
+	1103, 2207, 3301, 4409, 5519, 6619, 7723, 8831, 9941, 11003,
+	12107, 13217, 14327, 15437, 16547, 17657, 18767, 19877, 20987, 22097,
+	23207, 24317, 25427, 26537, 27647, 28757, 29867, 30977, 32087, 33197
+]
 const METRICS := [
-	"goals", "score_total", "goal_scorers", "shots", "passes_attempted", "passes_completed",
+	"goals", "score_total", "goal_scorers", "team_0_goals", "team_1_goals", "shots", "passes_attempted", "passes_completed",
 	"passes_lost_to_opponent", "tackles", "fouls", "corners",
 	"penalties_awarded", "penalty_attempts", "penalty_goals",
 	"possession_seconds", "shot_distance_total", "shot_goal_chance_total", "shot_angle_quality_total", "shot_distance_quality_total"
@@ -121,7 +125,6 @@ func _run_match(seed_value: int) -> Dictionary:
 	return row
 
 func _accumulate_tick(row: Dictionary, previous: Dictionary, current: Dictionary) -> void:
-	var previous_team := int(previous.get("possession_team", -1))
 	var current_team := int(current.get("possession_team", -1))
 	if current_team >= 0:
 		row["possession_seconds"] = float(row.possession_seconds) + STEP_SECONDS
