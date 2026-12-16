@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Improved: match-engine CI now runs the 50-match Premier League reference extraction; benchmark reports pass-decision triggers, pass distances and uncontrolled outcomes.
 - Added: offline StatsBomb Open Data importer with per-match metrics and per-90 reference distributions.
 - Added: calibration methodology, source attribution and event-data limitations documentation.
 - Added: automated tests for event counting, pass completion, per-90 aggregation and approximate possession timing.
