@@ -29,9 +29,9 @@ static func advance(players: Array, ball: Dictionary, team: int, shirt: int, ela
 		var keeper_quality := clampf(Endurance.effective_rating(keeper, "keeping") / 100.0, 0.1, 0.95)
 		var keeper_reach := clampf(1.0 - absf(kp.y - GOAL_Y) / 30.0, 0.45, 1.0)
 		## The baseline converted about one shot in three; professional match
-\t\t## data is closer to one in eleven. Keep keeper/shot quality, but
-\t\t## calibrate the overall conversion rate down.
-\t\tvar goal_chance := clampf(shot_quality * (1.0 - keeper_quality * 0.62 * keeper_reach) * 0.35, 0.01, 0.30)
+		## data is closer to one in eleven. Keep keeper/shot quality, but
+		## calibrate the overall conversion rate down.
+		var goal_chance := clampf(shot_quality * (1.0 - keeper_quality * 0.62 * keeper_reach) * 0.35, 0.01, 0.30)
 		b.erase("pass")
 		if rng.randf() < goal_chance:
 			goals[team] = 1
