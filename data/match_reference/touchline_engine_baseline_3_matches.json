@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "benchmark": "touchline_full_match_event_counts",
+  "simulation_version": "0.20.5.11",
+  "matches_analysed": 3,
+  "match_duration_minutes": 90,
+  "seeds": [1103, 2207, 3301],
+  "counts_are_both_teams_combined": true,
+  "touchline_mean_per_match": {
+    "goals": 40.33,
+    "shots": 119.67,
+    "passes_attempted": 134.33,
+    "passes_completed": 15.0,
+    "interceptions": 67.0,
+    "tackles": 3524.0,
+    "fouls": 544.0,
+    "corners": 0.0,
+    "possession_seconds": 3560.83
+  },
+  "statsbomb_reference_mean_per_match_per_90": {
+    "goals": 2.13,
+    "shots": 23.79,
+    "passes_attempted": 927.56,
+    "passes_completed": 706.89,
+    "interceptions": 18.15,
+    "tackles": 39.01,
+    "fouls": 23.74,
+    "corners": 9.47
+  },
+  "interpretation": {
+    "goals": "Severe overproduction: the current baseline is about 18.9 times the StatsBomb mean.",
+    "shots": "Severe overproduction: the current baseline is about 5.0 times the StatsBomb mean.",
+    "passing": "Severe underproduction: pass attempts are about 14.5% of the reference and completed passes about 2.1%.",
+    "fouls": "Severe overproduction: about 22.9 times the reference mean.",
+    "corners": "No corners were recorded in the three benchmark matches.",
+    "tackles": "Not directly comparable yet; the engine counter currently counts repeated tackle events at tick-level and needs challenge-level normalization.",
+    "possession": "Not directly comparable to StatsBomb possession; this is a tick-based estimate that leaves pass-flight and loose-ball ticks unassigned.",
+    "interceptions": "Indicative only; engine and StatsBomb event definitions still need alignment."
+  },
+  "limitations": [
+    "Only three fixed-seed matches were run.",
+    "The engine used its default generated teams, not matched professional team ratings or formations.",
+    "StatsBomb reference is a 50-match Premier League 2015/16 sample.",
+    "This is a diagnostic baseline, not a calibrated engine or a claim of equivalent event definitions."
+  ]
+}

@@ -1,0 +1,130 @@
+extends SceneTree
+## Repeatable full-match benchmark. Run with:
+## godot --headless --script res://tools/match_engine_benchmark.gd
+const MatchSetup := preload("res://scripts/match/match_setup.gd")
+const MatchSim := preload("res://scripts/match/match_sim.gd")
+const MATCH_SECONDS := 90.0 * 60.0
+const STEP_SECONDS := 0.1
+const SEEDS := [1103, 2207, 3301]
+const METRICS := [
+	"goals", "shots", "passes_attempted", "passes_completed",
+	"interceptions", "tackles", "fouls", "corners",
+	"possession_seconds"
+]
+
+func _init() -> void:
+	var matches: Array = []
+	for seed_value in SEEDS:
+		matches.append(_run_match(int(seed_value)))
+	var aggregate := {}
+	for metric in METRICS:
+		var total := 0.0
+		for match_row in matches:
+			total += float(match_row.get(metric, 0.0))
+		aggregate[metric] = total / float(matches.size())
+	var report := {
+			"schema_version": 1,
+			"benchmark": "touchline_full_match_event_counts",
+			"simulation_version": ProjectSettings.get_setting("application/config/version", "unknown"),
+			"match_count": matches.size(),
+			"match_duration_minutes": 90,
+			"seeds": SEEDS,
+			"methodology": {
+			"tick_seconds": STEP_SECONDS,
+			"ticks_per_match": int(MATCH_SECONDS / STEP_SECONDS),
+			"counts_are_both_teams_combined": true,
+			"pass_attempts": "Counted when a pass flight begins.",
+			"pass_completions": "Counted when a pass flight ends with the original team in possession.",
+			"shots": "Counted from the engine's goal, save and miss shot outcomes.",
+			"possession": "Tick-based team possession; loose-ball and pass-flight ticks are unassigned."
+		},
+		"mean_per_match": aggregate,
+		"matches": matches
+	}
+	var output_path := "res://artifacts/touchline_match_benchmark.json"
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://artifacts"))
+	var file := FileAccess.open(output_path, FileAccess.WRITE)
+	if file == null:
+		push_error("Could not write benchmark report: " + output_path)
+		quit(1)
+		return
+	file.store_string(JSON.stringify(report, "\t"))
+	file.close()
+	print("BENCHMARK_JSON=" + JSON.stringify(report))
+	print("BENCHMARK_FILE=" + ProjectSettings.globalize_path(output_path))
+	quit(0)
+
+func _run_match(seed_value: int) -> Dictionary:
+	var setup := MatchSetup.build([], seed_value)
+	var simulation := MatchSim.new(setup, seed_value)
+	var row := {
+		"seed": seed_value,
+		"goals": 0,
+		"shots": 0,
+		"passes_attempted": 0,
+		"passes_completed": 0,
+		"interceptions": 0,
+		"tackles": 0,
+		"fouls": 0,
+		"corners": 0,
+		"possession_seconds": 0.0,
+		"team_0_goals": 0,
+		"team_1_goals": 0
+	}
+	simulation.queue_command({"type": "set_phase", "phase": "first_half"})
+	var previous: Dictionary = simulation.snapshot()
+	var first_half_ticks := int(45.0 * 60.0 / STEP_SECONDS)
+	for tick in first_half_ticks:
+		simulation.step()
+		var current: Dictionary = simulation.snapshot()
+		_accumulate_tick(row, previous, current)
+		previous = current
+	simulation.queue_command({"type": "set_phase", "phase": "half_time"})
+	simulation.step()
+	simulation.step() # Applies halftime recovery and switches to second half.
+	previous = simulation.snapshot()
+	var second_half_ticks := first_half_ticks
+	for tick in second_half_ticks:
+		simulation.step()
+		var current: Dictionary = simulation.snapshot()
+		_accumulate_tick(row, previous, current)
+		previous = current
+	var result: Dictionary = simulation.result()
+	row["team_0_goals"] = int(result.get("home_goals", 0))
+	row["team_1_goals"] = int(result.get("away_goals", 0))
+	return row
+
+func _accumulate_tick(row: Dictionary, previous: Dictionary, current: Dictionary) -> void:
+	var previous_team := int(previous.get("possession_team", -1))
+	var current_team := int(current.get("possession_team", -1))
+	if current_team >= 0:
+		row["possession_seconds"] = float(row.possession_seconds) + STEP_SECONDS
+	var previous_ball: Dictionary = previous.get("ball", {})
+	var current_ball: Dictionary = current.get("ball", {})
+	var was_pass := previous_ball.has("pass")
+	var is_pass := current_ball.has("pass")
+	if not was_pass and is_pass:
+		row["passes_attempted"] = int(row.passes_attempted) + 1
+	if was_pass and not is_pass and current_team >= 0:
+		var pass_team := int(previous_ball.pass.get("team", -1))
+		if current_team == pass_team:
+			row["passes_completed"] = int(row.passes_completed) + 1
+		else:
+			row["interceptions"] = int(row.interceptions) + 1
+	var event := str(current.get("last_event", ""))
+	var previous_event := str(previous.get("last_event", ""))
+	var new_event := event != "" and event != previous_event
+	if new_event and event in ["goal", "save", "miss"]:
+		row["shots"] = int(row.shots) + 1
+	if new_event and event == "goal":
+		row["goals"] = int(row.goals) + 1
+	if new_event and event == "tackle":
+		row["tackles"] = int(row.tackles) + 1
+	var previous_fouls: Dictionary = previous.get("fouls", {})
+	var current_fouls: Dictionary = current.get("fouls", {})
+	for team in [0, 1]:
+		var difference := int(current_fouls.get(team, 0)) - int(previous_fouls.get(team, 0))
+		if difference > 0:
+			row["fouls"] = int(row.fouls) + difference
+	if new_event and event == "corner":
+		row["corners"] = int(row.corners) + 1
