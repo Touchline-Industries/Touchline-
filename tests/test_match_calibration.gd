@@ -50,3 +50,10 @@ func test_tactical_passing_style_changes_available_passes() -> void:
 func test_tempo_changes_possession_decision_interval() -> void:
 	runner.check(Calibration.pass_delay_seconds(3) < Calibration.pass_delay_seconds(1), "higher tempo should shorten the pass decision interval")
 	runner.check(Calibration.pass_range(3) > Calibration.pass_range(1), "direct style should increase maximum pass range")
+
+func test_shot_and_tackle_hazards_are_scaled_for_point_one_second_ticks() -> void:
+	var player := {"shooting": 75, "defending": 75, "stamina": 90, "stamina_current": 100}
+	var shot_hazard := Calibration.shot_decision_chance(player)
+	var tackle_hazard := Calibration.tackle_chance(player)
+	runner.check(shot_hazard >= 0.006 and shot_hazard <= 0.012, "shot chance must be a low per-tick hazard")
+	runner.check(tackle_hazard >= 0.001 and tackle_hazard <= 0.008, "tackle chance must be a low per-tick hazard")
