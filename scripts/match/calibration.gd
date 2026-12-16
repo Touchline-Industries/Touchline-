@@ -26,6 +26,15 @@ static func shot_decision_chance(shooter: Dictionary) -> float:
 	## Per 0.1-second simulation tick, not per second. The previous multi-percent
 	## per-tick hazard produced roughly five times too many shots.
 	return clampf(0.0011 + effective_attribute(shooter, "shooting") * 0.0000275, 0.0025, 0.0045)
+
+static func shot_goal_chance(shooter: Dictionary, keeper: Dictionary, angle_quality: float, distance_quality: float, keeper_reach: float) -> float:
+	## Calibrated against the 50-match StatsBomb EPL reference: 2.13 goals
+	## from 23.79 shots per match (about 8.9% conversion). This is a
+	## population-level baseline; player attributes and shot context still vary it.
+	var composure_factor := clampf(0.85 + effective_attribute(shooter, "composure") * 0.003, 0.85, 1.15)
+	var shot_quality := clampf(effective_attribute(shooter, "shooting") / 100.0 * angle_quality * distance_quality * composure_factor, 0.05, 0.88)
+	var keeper_quality := clampf(effective_attribute(keeper, "keeping") / 100.0, 0.1, 0.95)
+	return clampf(shot_quality * (1.0 - keeper_quality * 0.62 * keeper_reach) * 0.41, 0.004, 0.22)
 static func tackle_chance(defender: Dictionary) -> float:
 	## Finishing.advance checks this every 0.1 seconds while in contact.
 	## Scale it as a per-tick hazard rather than a per-challenge probability.
