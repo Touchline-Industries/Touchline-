@@ -41,7 +41,8 @@ func _init() -> void:
 		"mean_per_match": aggregate,
 		"matches": matches
 	}
-	var output_path := "user://touchline_match_benchmark.json"
+	var output_path := "res://artifacts/touchline_match_benchmark.json"
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://artifacts"))
 	var file := FileAccess.open(output_path, FileAccess.WRITE)
 	if file == null:
 		push_error("Could not write benchmark report: " + output_path)
@@ -111,11 +112,13 @@ func _accumulate_tick(row: Dictionary, previous: Dictionary, current: Dictionary
 		else:
 			row["interceptions"] = int(row.interceptions) + 1
 	var event := str(current.get("last_event", ""))
-	if event in ["goal", "save", "miss"]:
+	var previous_event := str(previous.get("last_event", ""))
+	var new_event := event != "" and event != previous_event
+	if new_event and event in ["goal", "save", "miss"]:
 		row["shots"] = int(row.shots) + 1
-	if event == "goal":
+	if new_event and event == "goal":
 		row["goals"] = int(row.goals) + 1
-	if event == "tackle":
+	if new_event and event == "tackle":
 		row["tackles"] = int(row.tackles) + 1
 	var previous_fouls: Dictionary = previous.get("fouls", {})
 	var current_fouls: Dictionary = current.get("fouls", {})
@@ -123,5 +126,5 @@ func _accumulate_tick(row: Dictionary, previous: Dictionary, current: Dictionary
 		var difference := int(current_fouls.get(team, 0)) - int(previous_fouls.get(team, 0))
 		if difference > 0:
 			row["fouls"] = int(row.fouls) + difference
-	if event == "corner":
+	if new_event and event == "corner":
 		row["corners"] = int(row.corners) + 1
