@@ -57,3 +57,15 @@ func test_shot_and_tackle_hazards_are_scaled_for_point_one_second_ticks() -> voi
 	var tackle_hazard := Calibration.tackle_chance(player)
 	runner.check(shot_hazard >= 0.0025 and shot_hazard <= 0.0045, "shot chance must be a low per-tick hazard")
 	runner.check(tackle_hazard >= 0.001 and tackle_hazard <= 0.008, "tackle chance must be a low per-tick hazard")
+
+func test_shot_conversion_is_calibrated_and_quality_sensitive() -> void:
+	var average_shooter := {"shooting": 65, "composure": 65, "stamina": 90, "stamina_current": 100}
+	var elite_shooter := {"shooting": 90, "composure": 90, "stamina": 90, "stamina_current": 100}
+	var average_keeper := {"keeping": 65, "stamina": 90, "stamina_current": 100}
+	var elite_keeper := {"keeping": 90, "stamina": 90, "stamina_current": 100}
+	var average_chance := Calibration.shot_goal_chance(average_shooter, average_keeper, 0.8, 0.7, 0.8)
+	var elite_chance := Calibration.shot_goal_chance(elite_shooter, average_keeper, 0.8, 0.7, 0.8)
+	var elite_keeper_chance := Calibration.shot_goal_chance(average_shooter, elite_keeper, 0.8, 0.7, 0.8)
+	runner.check(average_chance >= 0.004 and average_chance <= 0.12, "ordinary shot conversion should remain near professional match rates")
+	runner.check(elite_chance > average_chance, "better shooters should convert more often")
+	runner.check(elite_keeper_chance < average_chance, "better goalkeepers should reduce conversion")
