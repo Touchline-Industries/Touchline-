@@ -5,9 +5,9 @@ const MatchSetup := preload("res://scripts/match/match_setup.gd")
 const MatchSim := preload("res://scripts/match/match_sim.gd")
 const MATCH_SECONDS := 90.0 * 60.0
 const STEP_SECONDS := 0.1
-const SEEDS := [1103, 2207, 3301]
+const SEEDS := [1103, 2207, 3301, 4409, 5519, 6619, 7723, 8831, 9941, 11003]
 const METRICS := [
-	"goals", "shots", "passes_attempted", "passes_completed",
+	"goals", "score_total", "goal_scorers", "shots", "passes_attempted", "passes_completed",
 	"passes_lost_to_opponent", "tackles", "fouls", "corners",
 	"penalties_awarded", "penalty_attempts", "penalty_goals",
 	"possession_seconds"
@@ -17,6 +17,11 @@ func _init() -> void:
 	var matches: Array = []
 	for seed_value in SEEDS:
 		matches.append(_run_match(int(seed_value)))
+	for match_row in matches:
+		if int(match_row.goals) != int(match_row.score_total) or int(match_row.score_total) != int(match_row.goal_scorers):
+			push_error("Goal accounting mismatch for seed %d: events=%d score=%d scorers=%d" % [int(match_row.seed), int(match_row.goals), int(match_row.score_total), int(match_row.goal_scorers)])
+			quit(1)
+			return
 	var aggregate := {}
 	for metric in METRICS:
 		var total := 0.0
@@ -37,7 +42,8 @@ func _init() -> void:
 			"pass_attempts": "Counted when a pass flight begins.",
 			"pass_completions": "Counted when a pass flight ends with the original team in possession.",
 			"passes_lost_to_opponent": "Pass flights ending with the opponent in possession; not equivalent to official interceptions.",
-			"shots": "Counted from the engine's goal, save and miss shot outcomes.",
+			"shots": "Counted from sequenced goal, save and miss events; repeated event labels remain distinct.",
+			"goal_validation": "Sequenced goal events, score total and scorer records must agree for every match.",
 			"possession": "Tick-based team possession; loose-ball and pass-flight ticks are unassigned."
 		},
 		"mean_per_match": aggregate,
@@ -73,6 +79,8 @@ func _run_match(seed_value: int) -> Dictionary:
 		"penalty_attempts": 0,
 		"penalty_goals": 0,
 		"pending_penalty": false,
+		"score_total": 0,
+		"goal_scorers": 0,
 		"possession_seconds": 0.0,
 		"team_0_goals": 0,
 		"team_1_goals": 0
@@ -98,6 +106,8 @@ func _run_match(seed_value: int) -> Dictionary:
 	var result: Dictionary = simulation.result()
 	row["team_0_goals"] = int(result.get("home_goals", 0))
 	row["team_1_goals"] = int(result.get("away_goals", 0))
+	row["score_total"] = row["team_0_goals"] + row["team_1_goals"]
+	row["goal_scorers"] = result.get("goal_scorers", []).size()
 	return row
 
 func _accumulate_tick(row: Dictionary, previous: Dictionary, current: Dictionary) -> void:
@@ -118,8 +128,9 @@ func _accumulate_tick(row: Dictionary, previous: Dictionary, current: Dictionary
 		else:
 			row["passes_lost_to_opponent"] = int(row.passes_lost_to_opponent) + 1
 	var event := str(current.get("last_event", ""))
-	var previous_event := str(previous.get("last_event", ""))
-	var new_event := event != "" and event != previous_event
+	var previous_sequence := int(previous.get("event_sequence", 0))
+	var current_sequence := int(current.get("event_sequence", 0))
+	var new_event := current_sequence > previous_sequence
 	if new_event and event == "penalty":
 		row["penalties_awarded"] = int(row.penalties_awarded) + 1
 		row["pending_penalty"] = true
