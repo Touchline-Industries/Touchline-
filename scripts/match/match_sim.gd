@@ -153,7 +153,7 @@ func step(capture_snapshot: bool = true) -> Dictionary:
 		_state.possession_team = int(action.possession_team)
 		_state.possession_player = int(action.possession_player)
 		_state.possession_elapsed = float(action.possession_elapsed)
-		_record_event(str(action.event))
+		_record_event(str(action.event), action.get("event_data", {}))
 		var scoring_team_for_kickoff := 0
 		for scoring_team in action.goals:
 			_state.goals[int(scoring_team)] = int(_state.goals.get(int(scoring_team), 0)) + int(action.goals[scoring_team])
@@ -266,16 +266,18 @@ func _apply_commands() -> void:
 				_record_event("substitution")
 	_state.pending_commands.clear()
 
-func _record_event(event_name: String) -> void:
+func _record_event(event_name: String, event_data: Dictionary = {}) -> void:
 	_state.last_event = event_name
 	if not event_name.is_empty():
 		_state.event_sequence += 1
-		_state.events_this_tick.append({
+		var record := {
 			"sequence": _state.event_sequence,
 			"type": event_name,
 			"tick": _state.tick,
 			"elapsed_seconds": _state.elapsed_seconds
-		})
+		}
+		record.merge(event_data, true)
+		_state.events_this_tick.append(record)
 
 func snapshot() -> Dictionary:
 	return _state.snapshot()
