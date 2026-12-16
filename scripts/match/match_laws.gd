@@ -110,7 +110,10 @@ static func resolve_foul(players: Array, carrier_index: int, rng: RandomNumberGe
 		if d < nearest:
 			nearest = d
 			opponent = i
-	if opponent < 0 or rng.randf() > 0.45:
+	var foul_chance := 0.45
+	if is_penalty_area(int(carrier.get("team", -1)), Vector2(carrier.get("position", CENTER))):
+		foul_chance = 0.015
+	if opponent < 0 or rng.randf() > foul_chance:
 		return {}
 	var offender: Dictionary = players[opponent]
 	var severity := rng.randf()
