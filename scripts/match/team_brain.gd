@@ -71,13 +71,26 @@ static func calculate(players: Array, ball: Dictionary, possession_team: int, te
 		else:
 			var carrier_index := _carrier_index(players, team, possession_team, ball_position)
 			var support_indices := _nearest_supporters(players, team, carrier_index, ball_position, 3)
+			var attacking_distance := ball_position.x if team == 0 else FIELD.x - ball_position.x
+			var offside_line := float(detect_offside(players, ball_position).lines.get(team, ball_position.x))
 			for rank in support_indices.size():
 				var index := int(support_indices[rank])
 				var player: Dictionary = players[index]
 				var home: Vector2 = player.get("home_position", CENTER)
 				var lane := -1.0 if home.y < CENTER.y else 1.0
 				var run_target := ball_position + Vector2(direction * (5.0 + rank * 3.0), lane * (4.0 + rank * 2.5))
-				if rank == 0:
+				if attacking_distance >= 70.0:
+					# In the final third, support should become purposeful box movement:
+					# one near-post run, one far-post run, and one edge-of-box option.
+					var target_x := minf(90.0, offside_line - 1.0) if team == 0 else maxf(15.0, offside_line + 1.0)
+					var target_y := 29.0 if lane < 0.0 else 39.0
+					if rank == 1:
+						target_y = 39.0 if target_y < CENTER.y else 29.0
+					elif rank == 2:
+						target_x = minf(target_x, 84.0) if team == 0 else maxf(target_x, 21.0)
+						target_y = CENTER.y
+					run_target = Vector2(target_x, target_y)
+				elif rank == 0:
 					run_target.y = lerpf(home.y, ball_position.y, 0.35)
 				targets[index] = _inside_field(run_target)
 	var offside := detect_offside(players, ball_position)
