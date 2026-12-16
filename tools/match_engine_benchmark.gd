@@ -8,7 +8,7 @@ const STEP_SECONDS := 0.1
 const SEEDS := [1103, 2207, 3301]
 const METRICS := [
 	"goals", "shots", "passes_attempted", "passes_completed",
-	"interceptions", "tackles", "fouls", "corners",
+	"passes_lost_to_opponent", "tackles", "fouls", "corners",
 	"penalties_awarded", "penalty_attempts", "penalty_goals",
 	"possession_seconds"
 ]
@@ -36,6 +36,7 @@ func _init() -> void:
 			"counts_are_both_teams_combined": true,
 			"pass_attempts": "Counted when a pass flight begins.",
 			"pass_completions": "Counted when a pass flight ends with the original team in possession.",
+			"passes_lost_to_opponent": "Pass flights ending with the opponent in possession; not equivalent to official interceptions.",
 			"shots": "Counted from the engine's goal, save and miss shot outcomes.",
 			"possession": "Tick-based team possession; loose-ball and pass-flight ticks are unassigned."
 		},
@@ -64,7 +65,7 @@ func _run_match(seed_value: int) -> Dictionary:
 		"shots": 0,
 		"passes_attempted": 0,
 		"passes_completed": 0,
-		"interceptions": 0,
+		"passes_lost_to_opponent": 0,
 		"tackles": 0,
 		"fouls": 0,
 		"corners": 0,
@@ -115,7 +116,7 @@ func _accumulate_tick(row: Dictionary, previous: Dictionary, current: Dictionary
 		if current_team == pass_team:
 			row["passes_completed"] = int(row.passes_completed) + 1
 		else:
-			row["interceptions"] = int(row.interceptions) + 1
+			row["passes_lost_to_opponent"] = int(row.interceptions) + 1
 	var event := str(current.get("last_event", ""))
 	var previous_event := str(previous.get("last_event", ""))
 	var new_event := event != "" and event != previous_event
