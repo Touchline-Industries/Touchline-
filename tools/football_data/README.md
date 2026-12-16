@@ -11,6 +11,27 @@ Run:
 python3 tools/football_data/calibrate_statsbomb.py --data-dir /path/to/open-data/data --output data/match_reference/statsbomb_reference.json --min-matches 10
 ```
 
+## Downloading a focused sample
+
+List the competitions and seasons currently available in the open dataset:
+
+```bash
+python3 tools/football_data/download_statsbomb.py --list-competitions
+```
+
+Then download a selected competition/season. Use IDs printed by the listing; start
+with a manageable sample (for example, 50 matches), then expand it:
+
+```bash
+python3 tools/football_data/download_statsbomb.py --competition-id 2 --season-id 27 --limit 50
+python3 tools/football_data/calibrate_statsbomb.py --data-dir data/statsbomb_open_data --min-matches 10
+```
+
+The downloader requests only the selected match metadata and event files, pauses
+between requests, and skips files already present unless `--overwrite` is used.
+IDs above are examples only; check the live listing instead of assuming a season
+is available.
+
 ## First measurements
 Goals, shots, passes attempted/completed, long passes, tackles, interceptions,
 pressures, fouls, recoveries, clearances, offsides, corners and duels per 90;
