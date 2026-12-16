@@ -25,7 +25,7 @@ static func pass_score(forward_gain: float, distance: float, lane_clearance: flo
 static func shot_decision_chance(shooter: Dictionary) -> float:
 	## Per 0.1-second simulation tick, not per second. The previous multi-percent
 	## per-tick hazard produced roughly five times too many shots.
-	return clampf(0.004 + effective_attribute(shooter, "shooting") * 0.00008, 0.006, 0.012)
+	return clampf(0.0015 + effective_attribute(shooter, "shooting") * 0.00003, 0.002, 0.0045)
 static func tackle_chance(defender: Dictionary) -> float:
 	## Finishing.advance checks this every 0.1 seconds while in contact.
 	## Scale it as a per-tick hazard rather than a per-challenge probability.
