@@ -25,7 +25,9 @@ static func pass_score(forward_gain: float, distance: float, lane_clearance: flo
 static func shot_decision_chance(shooter: Dictionary) -> float:
 	## Per 0.1-second simulation tick, not per second. The previous multi-percent
 	## per-tick hazard produced roughly five times too many shots.
-	## The previous three-seed run produced 10.3 shots per match; raise the\n\t## per-tick hazard toward the 50-match reference of 23.79 shots.\n\treturn clampf(0.0025 + effective_attribute(shooter, "shooting") * 0.000063, 0.0055, 0.0105)
+	## The previous three-seed run produced 10.3 shots per match; raise the
+	## per-tick hazard toward the 50-match reference of 23.79 shots.
+	return clampf(0.0025 + effective_attribute(shooter, "shooting") * 0.000063, 0.0055, 0.0105)
 
 static func shot_goal_chance(shooter: Dictionary, keeper: Dictionary, angle_quality: float, distance_quality: float, keeper_reach: float) -> float:
 	## Calibrated against the 50-match StatsBomb EPL reference: 2.13 goals
