@@ -70,7 +70,7 @@ jobs:
       - name: Unit tests
         run: ~/godot/Godot_v${GODOT_VERSION}_linux.x86_64 --headless --script res://tests/run_tests.gd
       - name: Run full-match calibration benchmark
-        if: github.head_ref == 'calibration/touchline-match-benchmark'
+        if: github.head_ref == 'engine/calibration-action-rates-and-pass-reception'
         run: ~/godot/Godot_v${GODOT_VERSION}_linux.x86_64 --headless --script res://tools/match_engine_benchmark.gd
       - name: Upload match-engine benchmark
         if: github.head_ref == 'calibration/touchline-match-benchmark'
