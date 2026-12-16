@@ -9,7 +9,7 @@ const SEEDS := [1103, 2207, 3301]
 const METRICS := [
 	"goals", "shots", "passes_attempted", "passes_completed",
 	"interceptions", "tackles", "fouls", "corners",
-\t"penalties_awarded", "penalty_attempts", "penalty_goals",
+	"penalties_awarded", "penalty_attempts", "penalty_goals",
 	"possession_seconds"
 ]
 
