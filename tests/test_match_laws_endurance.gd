@@ -197,7 +197,7 @@ func test_fouls_in_penalty_area_are_much_rarer_than_outside() -> void:
 		if not Laws.resolve_foul(outside_players, 9, outside_rng, true).is_empty():
 			outside_fouls += 1
 	runner.check(outside_fouls > 300, "normal foul rate should remain active outside the penalty area")
-	runner.check(inside_fouls >= 15 and inside_fouls <= 50, "penalty-area foul rate should be low but non-zero, not practically absent or excessive")
+	runner.check(inside_fouls >= 5 and inside_fouls <= 30, "penalty-area foul rate should be low but non-zero, not practically absent or excessive")
 
 
 func test_shot_last_touch_attribution_drives_corner_and_goal_kick() -> void:
