@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+- Added: offline StatsBomb Open Data importer with per-match metrics and per-90 reference distributions.
+- Added: calibration methodology, source attribution and event-data limitations documentation.
+- Added: automated tests for event counting, pass completion, per-90 aggregation and approximate possession timing.
+
+
 ## 0.20.5.11
 - Changed: Youth Coach and Scout U18 fixtures now run through the deterministic match engine.
 - Added: youth-specific player profiles derived from ability, position and fitness, plus youth benches.
