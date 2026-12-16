@@ -33,7 +33,7 @@ static func shot_goal_chance(shooter: Dictionary, keeper: Dictionary, angle_qual
 	var composure_factor := clampf(0.85 + effective_attribute(shooter, "composure") * 0.003, 0.85, 1.15)
 	var shot_quality := clampf(effective_attribute(shooter, "shooting") / 100.0 * angle_quality * distance_quality * composure_factor, 0.05, 0.88)
 	var keeper_quality := clampf(effective_attribute(keeper, "keeping") / 100.0, 0.1, 0.95)
-	return clampf(shot_quality * (1.0 - keeper_quality * 0.62 * keeper_reach) * 0.41, 0.004, 0.22)
+	return clampf(shot_quality * (1.0 - keeper_quality * 0.62 * keeper_reach) * 0.60, 0.004, 0.22)
 static func tackle_chance(defender: Dictionary) -> float:
 	## Finishing.advance checks this every 0.1 seconds while in contact.
 	## Scale it as a per-tick hazard rather than a per-challenge probability.
