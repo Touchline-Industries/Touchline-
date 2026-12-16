@@ -24,14 +24,8 @@ static func advance(players: Array, ball: Dictionary, team: int, shirt: int, ela
 		var kp: Vector2 = keeper.get("position", Vector2(goal_x - direction * 3.0, GOAL_Y))
 		var angle_quality := clampf(1.0 - absf(p.y - GOAL_Y) / 42.0, 0.35, 1.0)
 		var distance_quality := clampf(1.0 - distance / 38.0, 0.2, 0.95)
-		var composure_factor := clampf(0.85 + Endurance.effective_rating(carrier, "composure") * 0.003, 0.85, 1.15)
-		var shot_quality := clampf(Endurance.effective_rating(carrier, "shooting") / 100.0 * angle_quality * distance_quality * composure_factor, 0.05, 0.88)
-		var keeper_quality := clampf(Endurance.effective_rating(keeper, "keeping") / 100.0, 0.1, 0.95)
 		var keeper_reach := clampf(1.0 - absf(kp.y - GOAL_Y) / 30.0, 0.45, 1.0)
-		## The baseline converted about one shot in three; professional match
-		## data is closer to one in eleven. Keep keeper/shot quality, but
-		## calibrate the overall conversion rate down.
-		var goal_chance := clampf(shot_quality * (1.0 - keeper_quality * 0.62 * keeper_reach) * 1.0, 0.01, 0.30)
+		var goal_chance := Calibration.shot_goal_chance(carrier, keeper, angle_quality, distance_quality, keeper_reach)
 		b.erase("pass")
 		if rng.randf() < goal_chance:
 			goals[team] = 1
