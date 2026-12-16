@@ -375,3 +375,15 @@ func test_pass_is_not_intercepted_at_the_kick_point() -> void:
 	var ball := {"position": Vector2(10.0, 10.0), "velocity": Vector2(19.0, 0.0), "in_play": true, "pass": flight}
 	var result: Dictionary = Possession.advance(players, ball, -1, -1, 0.0, 0.1)
 	runner.check(int(result.possession_team) == -1 and result.ball.has("pass"), "a defender at the kick point must not intercept the pass on release")
+
+
+func test_repeated_identical_events_receive_distinct_sequence_numbers() -> void:
+	var sim := MatchSim.new(MatchSetup.build([], 9917), 9917)
+	var before := int(sim.snapshot().event_sequence)
+	sim._record_event("goal")
+	var first := sim.snapshot()
+	sim._record_event("goal")
+	var second := sim.snapshot()
+	runner.check(int(first.event_sequence) == before + 1, "first event should advance the event sequence")
+	runner.check(int(second.event_sequence) == before + 2, "repeated identical events must still advance the sequence")
+	runner.check(str(second.last_event) == "goal", "event label should remain available alongside its sequence")
