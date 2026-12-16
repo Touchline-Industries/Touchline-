@@ -420,3 +420,24 @@ func test_same_team_players_separate_when_targets_overlap() -> void:
 	var moved: Dictionary = Movement.advance(players, {"position": Vector2(50.0, 34.0), "velocity": Vector2.ZERO}, -1, -1, 0.1, targets)
 	var gap := Vector2(moved.players[1].position).distance_to(Vector2(moved.players[2].position))
 	runner.check(gap > 0.01, "overlapping same-team players should receive deterministic separation")
+
+
+func test_final_third_supporters_attack_the_box_in_distinct_lanes() -> void:
+	var players := _team_brain_players()
+	# Simulate a high defensive line pinned near its own penalty area.
+	for index in range(11, 22):
+		players[index].position = Vector2(94.0 + float(index % 3) * 0.5, 8.0 + float(index % 5) * 12.0)
+	var ball_position := Vector2(80.0, 34.0)
+	players[9].position = Vector2(80.0, 34.0)
+	var brain: Dictionary = TeamBrain.calculate(players, {"position": ball_position}, 0, [])
+	var box_runners := 0
+	var runner_lanes: Array = []
+	for index in brain.targets.size():
+		if int(players[index].team) != 0 or index == 9:
+			continue
+		var target: Vector2 = brain.targets[index]
+		if target.x >= 88.0 and target.y >= 13.84 and target.y <= 54.16:
+			box_runners += 1
+			runner_lanes.append(snappedf(target.y, 0.1))
+	runner.check(box_runners >= 2, "final-third possession should send at least two supporting players into the penalty area")
+	runner.check(runner_lanes.has(29.0) and runner_lanes.has(39.0), "box runners should attack separate near-post and far-post lanes")
