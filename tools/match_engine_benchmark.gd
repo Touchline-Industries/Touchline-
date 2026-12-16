@@ -116,7 +116,7 @@ func _accumulate_tick(row: Dictionary, previous: Dictionary, current: Dictionary
 		if current_team == pass_team:
 			row["passes_completed"] = int(row.passes_completed) + 1
 		else:
-			row["passes_lost_to_opponent"] = int(row.interceptions) + 1
+			row["passes_lost_to_opponent"] = int(row.passes_lost_to_opponent) + 1
 	var event := str(current.get("last_event", ""))
 	var previous_event := str(previous.get("last_event", ""))
 	var new_event := event != "" and event != previous_event
