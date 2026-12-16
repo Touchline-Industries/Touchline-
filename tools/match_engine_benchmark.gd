@@ -8,7 +8,8 @@ const STEP_SECONDS := 0.1
 const SEEDS := [1103, 2207, 3301]
 const METRICS := [
 	"goals", "shots", "passes_attempted", "passes_completed",
-	"interceptions", "tackles", "fouls", "corners",\n\t"penalties_awarded", "penalty_attempts", "penalty_goals",
+	"interceptions", "tackles", "fouls", "corners",
+\t"penalties_awarded", "penalty_attempts", "penalty_goals",
 	"possession_seconds"
 ]
 
@@ -67,6 +68,10 @@ func _run_match(seed_value: int) -> Dictionary:
 		"tackles": 0,
 		"fouls": 0,
 		"corners": 0,
+		"penalties_awarded": 0,
+		"penalty_attempts": 0,
+		"penalty_goals": 0,
+		"pending_penalty": false,
 		"possession_seconds": 0.0,
 		"team_0_goals": 0,
 		"team_1_goals": 0
@@ -114,8 +119,16 @@ func _accumulate_tick(row: Dictionary, previous: Dictionary, current: Dictionary
 	var event := str(current.get("last_event", ""))
 	var previous_event := str(previous.get("last_event", ""))
 	var new_event := event != "" and event != previous_event
+	if new_event and event == "penalty":
+		row["penalties_awarded"] = int(row.penalties_awarded) + 1
+		row["pending_penalty"] = true
 	if new_event and event in ["goal", "save", "miss"]:
 		row["shots"] = int(row.shots) + 1
+		if bool(row.pending_penalty):
+			row["penalty_attempts"] = int(row.penalty_attempts) + 1
+			if event == "goal":
+				row["penalty_goals"] = int(row.penalty_goals) + 1
+			row["pending_penalty"] = false
 	if new_event and event == "goal":
 		row["goals"] = int(row.goals) + 1
 	if new_event and event == "tackle":
