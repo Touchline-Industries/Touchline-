@@ -21,6 +21,19 @@ jobs:
           lfs: true
       - run: python3 tools/ci/check_version.py
 
+  football-data:
+    name: Football data calibration tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Test StatsBomb importer
+        run: python3 -m unittest discover -s tools/football_data -p 'test_*.py' -v
+
   godot:
     name: Godot tests and smoke run
     runs-on: ubuntu-latest
