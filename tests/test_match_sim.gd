@@ -363,3 +363,15 @@ func test_substitution_replaces_player_and_tracks_five_sub_limit() -> void:
 	runner.check(str(state.players[4].name) == "Bench 5", "replacement should occupy the outgoing player's match slot")
 	runner.check(int(state.players[0].shirt) == int(original.shirt), "replacement should inherit the outgoing shirt/slot index")
 	runner.check(not sim.queue_command({"type": "substitute", "team": 0, "off_shirt": 6, "bench_index": 0}), "sixth substitution should be rejected")
+
+func test_pass_is_not_intercepted_at_the_kick_point() -> void:
+	var players := _passing_test_players()
+	players[11]["position"] = Vector2(10.0, 10.0)
+	var flight := {
+		"team": 0, "passer_index": 9, "receiver_index": 10, "receiver_shirt": 11,
+		"start": Vector2(10.0, 10.0), "target": Vector2(30.0, 10.0),
+		"elapsed": 0.0, "duration": 1.0, "arrival_time": 0.0, "lane_clearance": 0.0
+	}
+	var ball := {"position": Vector2(10.0, 10.0), "velocity": Vector2(19.0, 0.0), "in_play": true, "pass": flight}
+	var result: Dictionary = Possession.advance(players, ball, -1, -1, 0.0, 0.1)
+	runner.check(int(result.possession_team) == -1 and result.ball.has("pass"), "a defender at the kick point must not intercept the pass on release")
