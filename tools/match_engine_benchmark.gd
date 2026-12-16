@@ -12,7 +12,7 @@ const SEEDS := [
 ]
 const METRICS := [
 	"goals", "score_total", "goal_scorers", "team_0_goals", "team_1_goals", "shots", "passes_attempted", "passes_completed",
-	"passes_lost_to_opponent", "tackles", "fouls", "corners",
+	"passes_lost_to_opponent", "passes_uncontrolled", "passes_pressure_triggered", "passes_tempo_triggered", "pass_distance_total", "tackles", "fouls", "corners",
 	"penalties_awarded", "penalty_attempts", "penalty_goals",
 	"possession_seconds", "shot_distance_total", "shot_goal_chance_total", "shot_angle_quality_total", "shot_distance_quality_total"
 ]
@@ -46,11 +46,18 @@ func _init() -> void:
 			"pass_attempts": "Counted when a pass flight begins.",
 			"pass_completions": "Counted when a pass flight ends with the original team in possession.",
 			"passes_lost_to_opponent": "Pass flights ending with the opponent in possession; not equivalent to official interceptions.",
+			"passes_uncontrolled": "Pass flights ending without either team immediately controlling the ball.",
+			"pass_decision_reasons": "Pressure-triggered versus normal tempo-triggered pass decisions; diagnostic only.",
 			"shots": "Counted from every discrete event emitted during each simulation tick; shot diagnostics record actual attempt location and modeled conversion probability.",
 			"goal_validation": "Sequenced goal events, score total and scorer records must agree for every match.",
 			"possession": "Tick-based team possession; loose-ball and pass-flight ticks are unassigned."
 		},
 		"mean_per_match": aggregate,
+		"mean_per_pass": {
+			"distance_m": aggregate.pass_distance_total / maxf(1.0, aggregate.passes_attempted),
+			"pressure_triggered_pct": 100.0 * aggregate.passes_pressure_triggered / maxf(1.0, aggregate.passes_attempted),
+			"tempo_triggered_pct": 100.0 * aggregate.passes_tempo_triggered / maxf(1.0, aggregate.passes_attempted)
+		},
 		"mean_per_shot": {
 			"distance_from_goal_m": aggregate.shot_distance_total / maxf(1.0, aggregate.shots),
 			"goal_probability": aggregate.shot_goal_chance_total / maxf(1.0, aggregate.shots),
@@ -82,6 +89,10 @@ func _run_match(seed_value: int) -> Dictionary:
 		"passes_attempted": 0,
 		"passes_completed": 0,
 		"passes_lost_to_opponent": 0,
+		"passes_uncontrolled": 0,
+		"passes_pressure_triggered": 0,
+		"passes_tempo_triggered": 0,
+		"pass_distance_total": 0.0,
 		"tackles": 0,
 		"fouls": 0,
 		"corners": 0,
@@ -134,12 +145,23 @@ func _accumulate_tick(row: Dictionary, previous: Dictionary, current: Dictionary
 	var is_pass := current_ball.has("pass")
 	if not was_pass and is_pass:
 		row["passes_attempted"] = int(row.passes_attempted) + 1
-	if was_pass and not is_pass and current_team >= 0:
-		var pass_team := int(previous_ball.pass.get("team", -1))
-		if current_team == pass_team:
-			row["passes_completed"] = int(row.passes_completed) + 1
+		var pass_data: Dictionary = current_ball.get("pass", {})
+		var pass_start: Vector2 = pass_data.get("start", current_ball.get("position", Vector2.ZERO))
+		var pass_target: Vector2 = pass_data.get("target", pass_start)
+		row["pass_distance_total"] = float(row.pass_distance_total) + pass_start.distance_to(pass_target)
+		if str(pass_data.get("decision_reason", "")) == "pressure":
+			row["passes_pressure_triggered"] = int(row.passes_pressure_triggered) + 1
 		else:
-			row["passes_lost_to_opponent"] = int(row.passes_lost_to_opponent) + 1
+			row["passes_tempo_triggered"] = int(row.passes_tempo_triggered) + 1
+	if was_pass and not is_pass:
+		if current_team >= 0:
+			var pass_team := int(previous_ball.pass.get("team", -1))
+			if current_team == pass_team:
+				row["passes_completed"] = int(row.passes_completed) + 1
+			else:
+				row["passes_lost_to_opponent"] = int(row.passes_lost_to_opponent) + 1
+		else:
+			row["passes_uncontrolled"] = int(row.passes_uncontrolled) + 1
 	var current_events: Array = current.get("events_this_tick", [])
 	for event_record_variant in current_events:
 		var event_record: Dictionary = event_record_variant
