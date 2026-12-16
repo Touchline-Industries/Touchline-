@@ -42,7 +42,7 @@ func _init() -> void:
 			"pass_attempts": "Counted when a pass flight begins.",
 			"pass_completions": "Counted when a pass flight ends with the original team in possession.",
 			"passes_lost_to_opponent": "Pass flights ending with the opponent in possession; not equivalent to official interceptions.",
-			"shots": "Counted from the complete event log, including multiple events in one tick.",
+			"shots": "Counted from every discrete event emitted during each simulation tick.",
 			"goal_validation": "Sequenced goal events, score total and scorer records must agree for every match.",
 			"possession": "Tick-based team possession; loose-ball and pass-flight ticks are unassigned."
 		},
@@ -127,11 +127,9 @@ func _accumulate_tick(row: Dictionary, previous: Dictionary, current: Dictionary
 			row["passes_completed"] = int(row.passes_completed) + 1
 		else:
 			row["passes_lost_to_opponent"] = int(row.passes_lost_to_opponent) + 1
-	var previous_events: Array = previous.get("event_log", [])
-	var previous_event_count := previous_events.size()
-	var current_events: Array = current.get("event_log", [])
-	for event_index in range(previous_event_count, current_events.size()):
-		var event_record: Dictionary = current_events[event_index]
+	var current_events: Array = current.get("events_this_tick", [])
+	for event_record_variant in current_events:
+		var event_record: Dictionary = event_record_variant
 		var event := str(event_record.get("type", ""))
 		if event == "penalty":
 			row["penalties_awarded"] = int(row.penalties_awarded) + 1
