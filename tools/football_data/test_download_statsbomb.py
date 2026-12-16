@@ -47,13 +47,13 @@ class StatsBombDownloaderTests(unittest.TestCase):
             events = Path(temp) / "events"
             events.mkdir()
             (events / "123.json").write_text("[]")
-            with patch("download_statsbomb.urlopen") as mocked:
+            with patch("download_statsbomb.urlopen", return_value=FakeResponse([{"match_id": 123}])) as mocked:
                 count = download_season(
                     Path(temp), 2, 44, pause_seconds=0,
                     base_url="https://example.test"
-                ) if False else 0
+                )
                 self.assertEqual(count, 0)
-                mocked.assert_not_called()
+                mocked.assert_called_once()
 
 
 if __name__ == "__main__":
