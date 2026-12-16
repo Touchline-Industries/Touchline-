@@ -1,9 +1,9 @@
 extends RefCounted
 ## Possession, pass selection, pass flight, interceptions and loose-ball recovery.
 const FIELD := Vector2(105.0, 68.0)
-const PASS_SPEED := 19.0
+const PASS_SPEED := 14.5
 const CONTROL_RADIUS := 1.8
-const INTERCEPTION_RADIUS := 1.25
+const INTERCEPTION_RADIUS := 1.0
 const MIN_PASS_DISTANCE := 5.0
 const MAX_PASS_DISTANCE := 32.0
 const Calibration := preload("res://scripts/match/calibration.gd")
