@@ -65,6 +65,8 @@ static func advance(players: Array, ball: Dictionary, possession_team: int, poss
 				var pass_choice := select_pass(players, carrier_index, team_sheets)
 				if not pass_choice.is_empty():
 					pass_choice["decision_reason"] = "pressure" if pressure_triggered else "tempo"
+					pass_choice["decision_pressure_distance"] = pressure
+					pass_choice["decision_possession_elapsed"] = next_elapsed
 					updated_ball["pass"] = pass_choice
 					updated_ball["position"] = pass_choice.start
 					updated_ball["velocity"] = (pass_choice.target - pass_choice.start).normalized() * PASS_SPEED
