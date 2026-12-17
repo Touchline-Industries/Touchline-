@@ -57,7 +57,7 @@ static func advance(players: Array, ball: Dictionary, team: int, shirt: int, ela
 	if tackler_index >= 0:
 		var tackler: Dictionary = players[tackler_index]
 		var tackle_distance := Vector2(tackler.position).distance_to(p)
-		if tackle_distance <= 1.35 and rng.randf() < Calibration.tackle_chance(tackler):
+		if tackle_distance <= 1.55 and rng.randf() < Calibration.tackle_chance(tackler):
 			b.erase("pass")
 			b["position"] = p.lerp(Vector2(tackler.position), 0.5)
 			b["velocity"] = (Vector2(tackler.position) - p).normalized() * 1.8
