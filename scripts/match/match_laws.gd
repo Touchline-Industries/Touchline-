@@ -105,7 +105,7 @@ static func resolve_foul(players: Array, carrier_index: int, rng: RandomNumberGe
 		return {}
 	var carrier: Dictionary = players[carrier_index]
 	var opponent := -1
-	var nearest := 1.35
+	var nearest := 1.55
 	for i in players.size():
 		if int(players[i].get("team", -1)) == int(carrier.get("team", -1)) or bool(players[i].get("is_goalkeeper", false)):
 			continue
