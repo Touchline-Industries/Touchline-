@@ -12,7 +12,7 @@ const SEEDS := [
 ]
 const METRICS := [
 	"goals", "score_total", "goal_scorers", "team_0_goals", "team_1_goals", "shots", "passes_attempted", "passes_completed",
-	"passes_lost_to_opponent", "passes_uncontrolled", "passes_pressure_triggered", "passes_tempo_triggered", "pass_distance_total", "tackles", "fouls", "corners",
+	"passes_lost_to_opponent", "passes_uncontrolled", "passes_pressure_triggered", "passes_tempo_triggered", "pass_distance_total", "pass_pressure_distance_total", "pass_pressure_under_1m", "pass_pressure_under_1_5m", "pass_pressure_under_2_25m", "tackles", "fouls", "corners",
 	"penalties_awarded", "penalty_attempts", "penalty_goals",
 	"possession_seconds", "shot_distance_total", "shot_goal_chance_total", "shot_angle_quality_total", "shot_distance_quality_total"
 ]
@@ -55,6 +55,10 @@ func _init() -> void:
 		"mean_per_match": aggregate,
 		"mean_per_pass": {
 			"distance_m": aggregate.pass_distance_total / maxf(1.0, aggregate.passes_attempted),
+			"mean_nearest_defender_distance_m": aggregate.pass_pressure_distance_total / maxf(1.0, aggregate.passes_attempted),
+			"nearest_defender_under_1m_pct": 100.0 * aggregate.pass_pressure_under_1m / maxf(1.0, aggregate.passes_attempted),
+			"nearest_defender_under_1_5m_pct": 100.0 * aggregate.pass_pressure_under_1_5m / maxf(1.0, aggregate.passes_attempted),
+			"nearest_defender_under_2_25m_pct": 100.0 * aggregate.pass_pressure_under_2_25m / maxf(1.0, aggregate.passes_attempted),
 			"pressure_triggered_pct": 100.0 * aggregate.passes_pressure_triggered / maxf(1.0, aggregate.passes_attempted),
 			"tempo_triggered_pct": 100.0 * aggregate.passes_tempo_triggered / maxf(1.0, aggregate.passes_attempted)
 		},
@@ -93,6 +97,10 @@ func _run_match(seed_value: int) -> Dictionary:
 		"passes_pressure_triggered": 0,
 		"passes_tempo_triggered": 0,
 		"pass_distance_total": 0.0,
+		"pass_pressure_distance_total": 0.0,
+		"pass_pressure_under_1m": 0,
+		"pass_pressure_under_1_5m": 0,
+		"pass_pressure_under_2_25m": 0,
 		"tackles": 0,
 		"fouls": 0,
 		"corners": 0,
@@ -149,6 +157,14 @@ func _accumulate_tick(row: Dictionary, previous: Dictionary, current: Dictionary
 		var pass_start: Vector2 = pass_data.get("start", current_ball.get("position", Vector2.ZERO))
 		var pass_target: Vector2 = pass_data.get("target", pass_start)
 		row["pass_distance_total"] = float(row.pass_distance_total) + pass_start.distance_to(pass_target)
+		var pressure_distance := float(pass_data.get("decision_pressure_distance", 99.0))
+		row["pass_pressure_distance_total"] = float(row.pass_pressure_distance_total) + pressure_distance
+		if pressure_distance < 1.0:
+			row["pass_pressure_under_1m"] = int(row.pass_pressure_under_1m) + 1
+		if pressure_distance < 1.5:
+			row["pass_pressure_under_1_5m"] = int(row.pass_pressure_under_1_5m) + 1
+		if pressure_distance <= 2.25:
+			row["pass_pressure_under_2_25m"] = int(row.pass_pressure_under_2_25m) + 1
 		if str(pass_data.get("decision_reason", "")) == "pressure":
 			row["passes_pressure_triggered"] = int(row.passes_pressure_triggered) + 1
 		else:
