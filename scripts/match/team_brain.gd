@@ -56,8 +56,8 @@ static func calculate(players: Array, ball: Dictionary, possession_team: int, te
 				var index := int(selected_pressers[rank])
 				var player_position: Vector2 = players[index].get("position", CENTER)
 				var side := -1.0 if player_position.y < ball_position.y else 1.0
-				var approach_distance := 1.8 + float(rank) * 1.6
-				var press_target := ball_position - Vector2(direction * approach_distance, side * (1.2 + rank * 0.5))
+				var approach_distance := 3.2 + float(rank) * 2.0
+				var press_target := ball_position - Vector2(direction * approach_distance, side * (2.0 + rank * 0.7))
 				targets[index] = _inside_field(press_target)
 			var mark_assignments := _assign_marks(players, team, selected_pressers, ball_position)
 			marked[team] = mark_assignments.keys()
@@ -66,7 +66,7 @@ static func calculate(players: Array, ball: Dictionary, possession_team: int, te
 				var opponent_position: Vector2 = players[opponent_index].get("position", CENTER)
 				var goal_side := opponent_position - Vector2(direction * 2.2, 0.0)
 				var home_position: Vector2 = players[defender_index].get("home_position", CENTER)
-				var mark_target := goal_side.lerp(home_position, 0.18)
+				var mark_target := goal_side.lerp(home_position, 0.48)
 				targets[int(defender_index)] = _inside_field(mark_target)
 		else:
 			var carrier_index := _carrier_index(players, team, possession_team, ball_position)
