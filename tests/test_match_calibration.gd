@@ -106,3 +106,10 @@ func test_shot_selection_accounts_for_pressure_and_passing_outlets() -> void:
 	var with_outlets := Calibration.shot_decision_chance(shooter, 15.0, 0.8, 9.0, 3)
 	runner.check(pressured_shot > free_shot, "immediate pressure should sometimes accelerate a shot decision")
 	runner.check(free_shot > with_outlets, "a player should be less likely to shoot when several viable teammates offer passes")
+
+func test_selected_pass_leads_receiver_making_forward_run() -> void:
+	var players := _pass_test_players(false)
+	players[10].velocity = Vector2(4.0, 0.0)
+	var selected := Possession.select_pass(players, 9, [{}, {}])
+	runner.check(not selected.is_empty(), "the carrier should find the forward-running teammate as a passing option")
+	runner.check(float(selected.target.x) > float(players[10].position.x) + 0.5, "the pass target should lead the receiver into forward space")
