@@ -98,6 +98,9 @@ static func select_pass(players: Array, carrier_index: int, team_sheets: Array =
 	var direction := 1.0 if team == 0 else -1.0
 	var tactics := _tactics_for(team_sheets, team)
 	var passing_style := int(tactics.get("passing", 2))
+	var width_level := int(tactics.get("width", 1))
+	var risk_level := int(tactics.get("risk", tactics.get("mentality", 2)))
+	var carrier_pressure := _nearest_opponent_distance(players, carrier_index)
 	var max_distance := Calibration.pass_range(passing_style)
 	var best_score := -INF
 	var best: Dictionary = {}
@@ -122,6 +125,7 @@ static func select_pass(players: Array, carrier_index: int, team_sheets: Array =
 		var lane_clearance := _lane_clearance(players, team, origin, predicted_target)
 		var receiver_pressure := _nearest_opponent_to_point(players, team, predicted_target)
 		var score := DecisionModel.pass_utility(carrier, receiver, forward_gain, distance, lane_clearance, arrival_time, passing_style, receiver_pressure)
+		score += DecisionModel.build_up_utility(forward_gain, predicted_target.y - origin.y, carrier_pressure, receiver_pressure, width_level, risk_level)
 		if score > best_score:
 			best_score = score
 			best = {
@@ -136,7 +140,8 @@ static func select_pass(players: Array, carrier_index: int, team_sheets: Array =
 				"duration": maxf(0.18, origin.distance_to(predicted_target) / PASS_SPEED),
 				"arrival_time": arrival_time,
 				"lane_clearance": lane_clearance,
-				"receiver_pressure": receiver_pressure
+				"receiver_pressure": receiver_pressure,
+				"carrier_pressure": carrier_pressure
 			}
 	# Do not force a pass just because a teammate is technically reachable.
 	# Low-quality options are rejected; the carrier keeps possession and can
