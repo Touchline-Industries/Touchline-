@@ -149,7 +149,7 @@ static func select_pass(players: Array, carrier_index: int, team_sheets: Array =
 	# Do not force a pass just because a teammate is technically reachable.
 	# Low-quality options are rejected; the carrier keeps possession and can
 	# move, protect the ball or reassess on the next simulation tick.
-	if not best.is_empty() and not DecisionModel.should_pass(carrier, best_score, passing_style):
+	if not best.is_empty() and not DecisionModel.should_pass(carrier, best_score, passing_style, carrier_pressure):
 		return {}
 	return best
 
