@@ -198,3 +198,18 @@ func test_runner_prediction_leads_moving_attacker() -> void:
 	var attacker := {"position": Vector2(60.0, 30.0), "velocity": Vector2(-4.0, 2.0)}
 	var predicted := DecisionModel.predict_runner_position(attacker, 0.5)
 	runner.check(predicted.distance_to(Vector2(58.0, 31.0)) < 0.01, "marking should anticipate the attacker's movement rather than chase their previous location")
+
+func test_receiver_pressure_reduces_pass_utility_at_arrival() -> void:
+	var passer := {"passing": 80, "vision": 80, "decisions": 80, "teamwork": 75}
+	var receiver := {"first_touch": 75}
+	var safe_arrival := DecisionModel.pass_utility(passer, receiver, 8.0, 18.0, 6.0, 0.7, 2, 8.0)
+	var pressured_arrival := DecisionModel.pass_utility(passer, receiver, 8.0, 18.0, 6.0, 0.7, 2, 1.0)
+	runner.check(safe_arrival > pressured_arrival, "a pass should be less attractive when its receiver will be tightly marked on arrival")
+
+func test_first_touch_reduces_arrival_pressure_penalty() -> void:
+	var passer := {"passing": 75, "vision": 75, "decisions": 75, "teamwork": 75}
+	var poor_touch := {"first_touch": 35}
+	var secure_touch := {"first_touch": 90}
+	var poor_score := DecisionModel.pass_utility(passer, poor_touch, 6.0, 16.0, 5.0, 0.8, 2, 1.0)
+	var secure_score := DecisionModel.pass_utility(passer, secure_touch, 6.0, 16.0, 5.0, 0.8, 2, 1.0)
+	runner.check(secure_score > poor_score, "players with better first touch should be more capable of receiving under pressure")
