@@ -19,10 +19,13 @@ static func advance(players: Array, ball: Dictionary, team: int, shirt: int, ela
 	var direction := 1.0 if team == 0 else -1.0
 	var goal_x := FIELD.x if team == 0 else 0.0
 	var distance := absf(goal_x - p.x)
-	if distance <= 25.0 and elapsed >= 1.0 and not b.has("pass") and rng.randf() < Calibration.shot_decision_chance(carrier):
+	var angle_quality := clampf(1.0 - absf(p.y - GOAL_Y) / 42.0, 0.35, 1.0)
+	var pressure_distance := _nearest_opponent_distance(players, team, p)
+	var support_options := _nearby_support_count(players, team, team * 11 + shirt, p, 14.0)
+	var shot_chance := Calibration.shot_decision_chance(carrier, distance, angle_quality, pressure_distance, support_options)
+	if distance <= 25.0 and elapsed >= 1.0 and not b.has("pass") and rng.randf() < shot_chance:
 		var keeper: Dictionary = players[11 if team == 0 else 0]
 		var kp: Vector2 = keeper.get("position", Vector2(goal_x - direction * 3.0, GOAL_Y))
-		var angle_quality := clampf(1.0 - absf(p.y - GOAL_Y) / 42.0, 0.35, 1.0)
 		var distance_quality := clampf(1.0 - distance / 38.0, 0.2, 0.95)
 		var keeper_reach := clampf(1.0 - absf(kp.y - GOAL_Y) / 30.0, 0.45, 1.0)
 		var keeper_quality := clampf(Endurance.effective_rating(keeper, "keeping") / 100.0, 0.1, 0.95)
@@ -110,6 +113,24 @@ static func advance(players: Array, ball: Dictionary, team: int, shirt: int, ela
 				"carrier_dribbling": dribbling
 			}
 	return _result(b, next_team, next_shirt, next_elapsed, goals, event, tackle_data)
+
+
+static func _nearest_opponent_distance(players: Array, team: int, position: Vector2) -> float:
+	var nearest := INF
+	for player in players:
+		if int(player.get("team", -1)) == team or bool(player.get("is_goalkeeper", false)):
+			continue
+		nearest = minf(nearest, Vector2(player.get("position", position)).distance_to(position))
+	return nearest if is_finite(nearest) else 99.0
+
+static func _nearby_support_count(players: Array, team: int, carrier_index: int, position: Vector2, radius: float) -> int:
+	var count := 0
+	for i in players.size():
+		if i == carrier_index or int(players[i].get("team", -1)) != team or bool(players[i].get("is_goalkeeper", false)):
+			continue
+		if Vector2(players[i].get("position", position)).distance_to(position) <= radius:
+			count += 1
+	return count
 
 static func _nearest_opponent(players: Array, team: int, position: Vector2) -> int:
 	var best := INF
