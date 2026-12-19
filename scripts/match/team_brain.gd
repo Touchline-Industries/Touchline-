@@ -45,11 +45,15 @@ static func calculate(players: Array, ball: Dictionary, possession_team: int, te
 						if opponent_distance < nearest_distance:
 							nearest_distance = opponent_distance
 							nearest_opponent = opponent_position
+					var forward_space := (FIELD.x - carrier_position.x) if direction > 0.0 else carrier_position.x
+					var nearby_options := _nearby_support_count(players, team, i, carrier_position, 14.0)
+					var risk_level := int(tactic.get("risk", tactic.get("mentality", 2)))
+					var carries_ball := DecisionModel.should_dribble(player, nearest_distance, forward_space, nearby_options, risk_level)
 					var dribble_direction := Vector2(direction, 0.0)
-					if nearest_distance < 5.5:
+					if carries_ball and nearest_distance < 5.5:
 						var evade_side := -1.0 if carrier_position.y <= nearest_opponent.y else 1.0
 						dribble_direction = Vector2(direction * 0.55, evade_side * 0.85).normalized()
-					var advance_distance := clampf(nearest_distance * 1.1, 2.5, 7.0)
+					var advance_distance := clampf(nearest_distance * 1.1, 2.5, 7.0) if carries_ball else 1.2
 					target = _inside_field(carrier_position + dribble_direction * advance_distance)
 				var role := str(player.get("role", "Balanced")).to_lower()
 				var forward_push := 2.0
@@ -266,6 +270,16 @@ static func _nearest_supporters(players: Array, team: int, carrier_index: int, p
 				break
 	return result
 
+
+
+static func _nearby_support_count(players: Array, team: int, carrier_index: int, point: Vector2, radius: float) -> int:
+	var count := 0
+	for i in players.size():
+		if i == carrier_index or int(players[i].get("team", -1)) != team or bool(players[i].get("is_goalkeeper", false)):
+			continue
+		if Vector2(players[i].get("position", CENTER)).distance_to(point) <= radius:
+			count += 1
+	return count
 
 static func _nearby_defensive_support(players: Array, team: int, defender_index: int, ball_position: Vector2, radius: float) -> int:
 	var count := 0
