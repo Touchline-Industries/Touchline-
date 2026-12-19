@@ -164,3 +164,32 @@ static func goalkeeper_lateral_tracking(keeper: Dictionary, ball_y: float) -> fl
 	var decisions := Endurance.effective_rating(keeper, "decisions") / 100.0
 	var tracking := clampf(0.45 + positioning * 0.30 + decisions * 0.25, 0.45, 1.0)
 	return lerpf(34.0, ball_y, tracking)
+
+
+## Settled-possession movement balances penetration, width and defensive security.
+static func settled_support_role(player: Dictionary, home_y: float, center_y: float, forward_space: float, width_level: int, rank: int, pressure: float) -> String:
+	var role := str(player.get("role", "")).to_lower()
+	var off_ball := Endurance.effective_rating(player, "off_the_ball") / 100.0
+	var decisions := Endurance.effective_rating(player, "decisions") / 100.0
+	var vision := Endurance.effective_rating(player, "vision") / 100.0
+	var stamina := clampf(float(player.get("stamina_current", 100.0)) / 100.0, 0.0, 1.0)
+	var wide_role := "wing" in role or "wide" in role or "back" in role or "full" in role
+	var central_role := "mid" in role or "center" in role or "central" in role
+	var wide_lane := absf(home_y - center_y) >= 9.0
+	var urgency := clampf(pressure, 0.0, 1.0)
+	if rank >= 2:
+		return "outlet"
+	if stamina < 0.30 or decisions < 0.35:
+		return "hold"
+	if rank == 0 and forward_space > 9.0 and off_ball > 0.58 and stamina > 0.45:
+		if wide_role and wide_lane and width_level >= 2:
+			return "overlap"
+		if central_role and urgency < 0.8:
+			return "underlap"
+		if off_ball > 0.78 and urgency < 0.55:
+			return "runner"
+	if rank == 1 and wide_role and wide_lane and width_level >= 2 and stamina > 0.4:
+		return "overlap"
+	if rank == 1 and central_role and vision > 0.62 and decisions > 0.58:
+		return "outlet"
+	return "hold"
