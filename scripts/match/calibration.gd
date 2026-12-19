@@ -1,13 +1,17 @@
 extends RefCounted
 ## Central deterministic calibration. Timing/profiling data never enters match state.
 const Endurance := preload("res://scripts/match/endurance.gd")
+## First-pass rate ratios from the 30-match Touchline benchmark vs 50-match StatsBomb EPL reference.
+const PASS_RATE_RATIO := 1.0435702231
+const SHOT_RATE_RATIO := 1.1586038961
+const TACKLE_RATE_RATIO := 0.7669069463
 static func effective_attribute(player: Dictionary, attribute: String) -> float:
 	return Endurance.effective_rating(player, attribute)
 static func pass_delay_seconds(tempo: int) -> float:
 	match clampi(tempo, 1, 3):
-		1: return 8.3
-		3: return 6.5
-		_: return 7.4
+		1: return 8.3 / PASS_RATE_RATIO
+		3: return 6.5 / PASS_RATE_RATIO
+		_: return 7.4 / PASS_RATE_RATIO
 static func pass_range(passing_style: int) -> float:
 	match clampi(passing_style, 1, 3):
 		1: return 25.0
@@ -24,7 +28,7 @@ static func pass_score(forward_gain: float, distance: float, lane_clearance: flo
 	return score
 static func shot_decision_chance(shooter: Dictionary) -> float:
 	## Per 0.1-second simulation tick, not per second.
-	return clampf(0.0011 + effective_attribute(shooter, "shooting") * 0.0000275, 0.0025, 0.0045)
+	return clampf(0.0011 + effective_attribute(shooter, "shooting") * 0.0000275, 0.0025, 0.0045) * SHOT_RATE_RATIO
 
 static func shot_goal_chance(shooter: Dictionary, keeper: Dictionary, angle_quality: float, distance_quality: float, keeper_reach: float) -> float:
 	## Calibrated against the 50-match StatsBomb EPL reference: 2.13 goals
@@ -37,7 +41,7 @@ static func shot_goal_chance(shooter: Dictionary, keeper: Dictionary, angle_qual
 static func tackle_chance(defender: Dictionary) -> float:
 	## Finishing.advance checks this every 0.1 seconds while in contact.
 	## Scale it as a per-tick hazard rather than a per-challenge probability.
-	return clampf(effective_attribute(defender, "defending") / 14000.0, 0.001, 0.008)
+	return clampf(effective_attribute(defender, "defending") / 14000.0, 0.001, 0.008) * TACKLE_RATE_RATIO
 static func profile_steps(simulation: Object, step_count: int) -> Dictionary:
 	var count := maxi(0, step_count)
 	var started := Time.get_ticks_usec()
