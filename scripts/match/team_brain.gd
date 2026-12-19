@@ -148,14 +148,25 @@ static func calculate(players: Array, ball: Dictionary, possession_team: int, te
 				targets[int(defender_index)] = _inside_field(mark_target)
 		else:
 			var carrier_index := _carrier_index(players, team, possession_team, ball_position)
+			var attacking_transition := transition_team >= 0 and transition_team != team
 			var support_indices := _nearest_supporters(players, team, carrier_index, ball_position, 3)
+			if attacking_transition:
+				support_indices = _transition_supporters(players, team, carrier_index, ball_position, direction, 3)
 			for rank in support_indices.size():
 				var index := int(support_indices[rank])
 				var player: Dictionary = players[index]
 				var home: Vector2 = player.get("home_position", CENTER)
 				var lane := -1.0 if home.y < CENTER.y else 1.0
 				var run_target := ball_position + Vector2(direction * (5.0 + rank * 3.0), lane * (4.0 + rank * 2.5))
-				if rank == 0:
+				if attacking_transition:
+					var player_position: Vector2 = player.get("position", CENTER)
+					var forward_run := clampf(10.0 + Endurance.effective_rating(player, "pace") * 0.10 + Endurance.effective_rating(player, "off_the_ball") * 0.08, 10.0, 28.0)
+					var channel_offset := -1.0 if rank % 2 == 0 else 1.0
+					run_target = ball_position + Vector2(direction * forward_run, channel_offset * (7.0 + rank * 3.0))
+					# Avoid sending the runner beyond the goal line or into the
+					# carrier's lane; the receiver should offer a usable outlet.
+					run_target.y = lerpf(run_target.y, home.y, 0.25)
+				elif rank == 0:
 					run_target.y = lerpf(home.y, ball_position.y, 0.35)
 				targets[index] = _inside_field(run_target)
 	var offside := detect_offside(players, ball_position)
@@ -212,6 +223,23 @@ static func _nearest_outfield(players: Array, team: int, point: Vector2, count: 
 		if int(players[i].get("team", -1)) == team and not bool(players[i].get("is_goalkeeper", false)):
 			candidates.append({"index": i, "distance": Vector2(players[i].get("position", CENTER)).distance_to(point)})
 	candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.distance) < float(b.distance))
+	var result: Array = []
+	for i in mini(count, candidates.size()):
+		result.append(int(candidates[i].index))
+	return result
+
+static func _transition_supporters(players: Array, team: int, carrier_index: int, point: Vector2, direction: float, count: int) -> Array:
+	var candidates: Array = []
+	for i in players.size():
+		var player: Dictionary = players[i]
+		if int(player.get("team", -1)) != team or i == carrier_index or bool(player.get("is_goalkeeper", false)):
+			continue
+		var position: Vector2 = player.get("position", CENTER)
+		var distance := position.distance_to(point)
+		var forward_space := (FIELD.x - position.x) if direction > 0.0 else position.x
+		var utility := DecisionModel.attacking_transition_utility(player, distance, forward_space, 0.5)
+		candidates.append({"index": i, "utility": utility})
+	candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.utility) > float(b.utility))
 	var result: Array = []
 	for i in mini(count, candidates.size()):
 		result.append(int(candidates[i].index))
