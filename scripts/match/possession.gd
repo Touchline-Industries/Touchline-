@@ -117,6 +117,8 @@ static func select_pass(players: Array, carrier_index: int, team_sheets: Array =
 		var travel_time := distance / PASS_SPEED
 		var receiver_speed := lerpf(3.2, 7.0, Calibration.effective_attribute(receiver, "pace") / 99.0)
 		var predicted_target := receiver_position + Vector2(receiver.get("velocity", Vector2.ZERO)) * travel_time
+		var lead_distance := DecisionModel.pass_lead_distance(receiver, travel_time, direction)
+		predicted_target.x += direction * lead_distance
 		predicted_target = predicted_target.clamp(Vector2(0.5, 0.5), FIELD - Vector2(0.5, 0.5))
 		var arrival_time := receiver_position.distance_to(predicted_target) / maxf(receiver_speed, 0.1)
 		if arrival_time > travel_time + 1.0:
@@ -141,7 +143,8 @@ static func select_pass(players: Array, carrier_index: int, team_sheets: Array =
 				"arrival_time": arrival_time,
 				"lane_clearance": lane_clearance,
 				"receiver_pressure": receiver_pressure,
-				"carrier_pressure": carrier_pressure
+				"carrier_pressure": carrier_pressure,
+				"lead_distance": lead_distance
 			}
 	# Do not force a pass just because a teammate is technically reachable.
 	# Low-quality options are rejected; the carrier keeps possession and can
