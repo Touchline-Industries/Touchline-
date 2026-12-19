@@ -198,17 +198,33 @@ static func _assign_marks(players: Array, team: int, pressers: Array, ball_posit
 	var assignments := {}
 	var used_opponents: Array = []
 	var defenders := _nearest_outfield(players, team, ball_position, 11)
+	var direction := 1.0 if team == 0 else -1.0
+	var own_goal := Vector2(4.0 if team == 0 else FIELD.x - 4.0, CENTER.y)
 	for defender_index in defenders:
 		if pressers.has(defender_index):
 			continue
+		var defender: Dictionary = players[defender_index]
+		var defender_position: Vector2 = defender.get("position", CENTER)
 		var best_index := -1
-		var best_distance := INF
+		var best_utility := -INF
 		for opponent_index in players.size():
-			if int(players[opponent_index].get("team", -1)) == team or bool(players[opponent_index].get("is_goalkeeper", false)) or used_opponents.has(opponent_index):
+			var opponent: Dictionary = players[opponent_index]
+			if int(opponent.get("team", -1)) == team or bool(opponent.get("is_goalkeeper", false)) or used_opponents.has(opponent_index):
 				continue
-			var distance := Vector2(players[defender_index].get("position", CENTER)).distance_to(Vector2(players[opponent_index].get("position", CENTER)))
-			if distance < best_distance and distance <= 22.0:
-				best_distance = distance
+			var opponent_position: Vector2 = opponent.get("position", CENTER)
+			var distance := defender_position.distance_to(opponent_position)
+			if distance > 22.0:
+				continue
+			var goal_distance := opponent_position.distance_to(own_goal)
+			var centrality := 1.0 - clampf(absf(opponent_position.y - CENTER.y) / 34.0, 0.0, 1.0)
+			var utility := DecisionModel.marking_utility(defender, opponent, distance, goal_distance, centrality)
+			# Prefer goal-side protection: a threatening attacker between the
+			# defender and their own goal is more urgent to track.
+			var goal_side := (opponent_position.x - defender_position.x) * direction < 0.0
+			if goal_side:
+				utility += 0.12
+			if utility > best_utility:
+				best_utility = utility
 				best_index = opponent_index
 		if best_index >= 0:
 			assignments[defender_index] = best_index
