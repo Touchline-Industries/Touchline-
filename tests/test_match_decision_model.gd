@@ -92,3 +92,23 @@ func test_teamwork_and_positioning_improve_cover_decisions() -> void:
 	var organised_score := DecisionModel.defensive_cover_utility(organised, 10.0, 0.8, 0.2)
 	var disorganised_score := DecisionModel.defensive_cover_utility(disorganised, 10.0, 0.8, 0.2)
 	runner.check(organised_score > disorganised_score, "positioning, decisions and teamwork should improve coordinated cover")
+
+
+func test_counterpress_utility_rewards_close_high_work_rate_players() -> void:
+	var average := {"work_rate": 55, "decisions": 55, "aggression": 55}
+	var elite := {"work_rate": 90, "decisions": 85, "aggression": 80}
+	var close_score := DecisionModel.counterpress_utility(elite, 4.0, 3)
+	var distant_score := DecisionModel.counterpress_utility(elite, 22.0, 3)
+	var average_score := DecisionModel.counterpress_utility(average, 4.0, 3)
+	runner.check(close_score > distant_score, "nearby players should be more likely to counterpress immediately")
+	runner.check(close_score > average_score, "work rate, decisions and aggression should improve counterpress decisions")
+
+func test_fatigue_reduces_counterpress_urgency() -> void:
+	var fresh := {"work_rate": 85, "decisions": 75, "aggression": 70, "stamina_current": 100}
+	var tired := {"work_rate": 85, "decisions": 75, "aggression": 70, "stamina_current": 10}
+	runner.check(DecisionModel.counterpress_utility(fresh, 8.0, 2) > DecisionModel.counterpress_utility(tired, 8.0, 2), "fatigue should reduce a player's willingness to counterpress")
+
+func test_recovery_utility_rewards_positioning_and_teamwork() -> void:
+	var organised := {"positioning": 90, "teamwork": 90, "work_rate": 80}
+	var disorganised := {"positioning": 40, "teamwork": 40, "work_rate": 45}
+	runner.check(DecisionModel.recovery_utility(organised, 20.0) > DecisionModel.recovery_utility(disorganised, 20.0), "positioning and teamwork should improve defensive recovery decisions")
