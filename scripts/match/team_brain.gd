@@ -101,6 +101,8 @@ static func calculate(players: Array, ball: Dictionary, possession_team: int, te
 					var recovery := home_position.lerp(recovery_lane, 0.35)
 					targets[int(index)] = _inside_field(recovery)
 			for rank in selected_pressers.size():
+				if is_transition:
+					continue
 				var index := int(selected_pressers[rank])
 				var defender: Dictionary = players[index]
 				var player_position: Vector2 = defender.get("position", CENTER)
