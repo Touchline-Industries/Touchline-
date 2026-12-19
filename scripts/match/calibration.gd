@@ -26,9 +26,21 @@ static func pass_score(forward_gain: float, distance: float, lane_clearance: flo
 	if forward_gain < -5.0:
 		score -= 1.0 + maxf(0.0, directness) * 0.25
 	return score
-static func shot_decision_chance(shooter: Dictionary) -> float:
-	## Per 0.1-second simulation tick, not per second.
-	return clampf(0.0011 + effective_attribute(shooter, "shooting") * 0.0000275, 0.0025, 0.0045) * SHOT_RATE_RATIO
+static func shot_decision_chance(shooter: Dictionary, distance_to_goal: float = 18.0, angle_quality: float = 0.7, pressure_distance: float = 8.0, support_options: int = 2) -> float:
+	## Per 0.1-second simulation tick, not per second. Shot selection is
+	## contextual: central close-range chances are preferred, while a crowded
+	## shooting lane or a viable passing outlet makes shooting less attractive.
+	var shooting := effective_attribute(shooter, "shooting") / 100.0
+	var composure := effective_attribute(shooter, "composure") / 100.0
+	var decisions := effective_attribute(shooter, "decisions") / 100.0
+	var proximity := clampf((30.0 - distance_to_goal) / 25.0, 0.0, 1.0)
+	var pressure := 1.0 - clampf(pressure_distance / 7.0, 0.0, 1.0)
+	var outlet_penalty := clampf(float(support_options) / 4.0, 0.0, 1.0)
+	var context_factor := 0.42 + proximity * 0.55 + clampf(angle_quality, 0.0, 1.0) * 0.32
+	context_factor += pressure * (0.12 + (1.0 - decisions) * 0.08)
+	context_factor -= outlet_penalty * (0.12 + decisions * 0.10)
+	context_factor += (shooting + composure - 1.0) * 0.10
+	return clampf((0.0011 + effective_attribute(shooter, "shooting") * 0.0000275) * context_factor, 0.0005, 0.0075) * SHOT_RATE_RATIO
 
 static func shot_goal_chance(shooter: Dictionary, keeper: Dictionary, angle_quality: float, distance_quality: float, keeper_reach: float) -> float:
 	## Calibrated against the 50-match StatsBomb EPL reference: 2.13 goals
