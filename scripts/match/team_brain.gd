@@ -3,7 +3,7 @@ extends RefCounted
 const FIELD := Vector2(105.0, 68.0)
 const CENTER := Vector2(52.5, 34.0)
 
-static func calculate(players: Array, ball: Dictionary, possession_team: int, team_sheets: Array) -> Dictionary:
+static func calculate(players: Array, ball: Dictionary, possession_team: int, team_sheets: Array, transition_team: int = -1) -> Dictionary:
 	var ball_position: Vector2 = ball.get("position", CENTER)
 	var targets: Array = []
 	for player in players:
@@ -71,6 +71,35 @@ static func calculate(players: Array, ball: Dictionary, possession_team: int, te
 		if not has_ball:
 			var selected_pressers := _nearest_outfield(players, team, ball_position, 1 + press_level)
 			pressers[team] = selected_pressers
+			var is_transition := team == transition_team
+			if is_transition:
+				# On the first tick after losing the ball, only the nearest two
+				# players counterpress. Everyone else recovers toward goal-side
+				# cover instead of chasing the new carrier.
+				for rank in selected_pressers.size():
+					var index := int(selected_pressers[rank])
+					var defender: Dictionary = players[index]
+					var distance := Vector2(defender.get("position", CENTER)).distance_to(ball_position)
+					var urgency := DecisionModel.counterpress_utility(defender, distance, press_level)
+					if rank < 2 and urgency >= 0.48:
+						var player_position: Vector2 = defender.get("position", CENTER)
+						var side := -1.0 if player_position.y < ball_position.y else 1.0
+						targets[index] = _inside_field(ball_position + Vector2(-direction * 2.0, side * 1.2))
+					else:
+						var home_position: Vector2 = defender.get("home_position", defender.get("position", CENTER))
+						var own_goal_x := 4.0 if team == 0 else FIELD.x - 4.0
+						var recovery_lane := Vector2(own_goal_x + direction * 24.0, home_position.y)
+						var recovery := home_position.lerp(recovery_lane, 0.35)
+						targets[index] = _inside_field(recovery)
+				for index in _nearest_outfield(players, team, ball_position, 11):
+					if selected_pressers.has(index):
+						continue
+					var defender: Dictionary = players[int(index)]
+					var home_position: Vector2 = defender.get("home_position", defender.get("position", CENTER))
+					var own_goal_x := 4.0 if team == 0 else FIELD.x - 4.0
+					var recovery_lane := Vector2(own_goal_x + direction * 24.0, home_position.y)
+					var recovery := home_position.lerp(recovery_lane, 0.35)
+					targets[int(index)] = _inside_field(recovery)
 			for rank in selected_pressers.size():
 				var index := int(selected_pressers[rank])
 				var defender: Dictionary = players[index]
