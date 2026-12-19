@@ -220,7 +220,7 @@ static func _assign_marks(players: Array, team: int, pressers: Array, ball_posit
 			var utility := DecisionModel.marking_utility(defender, opponent, distance, goal_distance, centrality)
 			# Prefer goal-side protection: a threatening attacker between the
 			# defender and their own goal is more urgent to track.
-			var goal_side := (opponent_position.x - defender_position.x) * direction < 0.0
+			var goal_side := (opponent_position.x - defender_position.x) * direction > 0.0
 			if goal_side:
 				utility += 0.12
 			if utility > best_utility:
