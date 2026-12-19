@@ -112,3 +112,17 @@ func test_recovery_utility_rewards_positioning_and_teamwork() -> void:
 	var organised := {"positioning": 90, "teamwork": 90, "work_rate": 80}
 	var disorganised := {"positioning": 40, "teamwork": 40, "work_rate": 45}
 	runner.check(DecisionModel.recovery_utility(organised, 20.0) > DecisionModel.recovery_utility(disorganised, 20.0), "positioning and teamwork should improve defensive recovery decisions")
+
+
+func test_attacking_transition_prefers_forward_runners() -> void:
+	var smart_runner := {"off_the_ball": 90, "decisions": 85, "pace": 88, "work_rate": 80, "teamwork": 85}
+	var static_player := {"off_the_ball": 40, "decisions": 45, "pace": 45, "work_rate": 50, "teamwork": 45}
+	var smart_score := DecisionModel.attacking_transition_utility(smart_runner, 12.0, 25.0, 0.7)
+	var static_score := DecisionModel.attacking_transition_utility(static_player, 12.0, 25.0, 0.7)
+	runner.check(smart_score > static_score, "off-ball movement, decisions and pace should improve transition-run selection")
+
+func test_attacking_transition_prefers_players_with_forward_space() -> void:
+	var runner_profile := {"off_the_ball": 70, "decisions": 70, "pace": 70, "work_rate": 70, "teamwork": 70}
+	var open_lane := DecisionModel.attacking_transition_utility(runner_profile, 10.0, 28.0, 0.5)
+	var blocked_lane := DecisionModel.attacking_transition_utility(runner_profile, 10.0, 2.0, 0.5)
+	runner.check(open_lane > blocked_lane, "players with more forward space should be preferred for counterattacking runs")
