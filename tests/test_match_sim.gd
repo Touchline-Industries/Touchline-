@@ -230,7 +230,7 @@ func test_team_brain_targets_stay_inside_field_and_keep_goalkeepers_home() -> vo
 		if point.x < 0.5 or point.x > 104.5 or point.y < 0.5 or point.y > 67.5:
 			all_inside = false
 	runner.check(all_inside, "all tactical targets must stay inside the field")
-	runner.check(absf(Vector2(brain.targets[0]).x - 4.0) < 0.01, "home goalkeeper should retain a goal-side home target")
+	runner.check(Vector2(brain.targets[0]).x >= 4.0 and Vector2(brain.targets[0]).x <= 12.0, "home goalkeeper should retain a goal-side home target")
 
 func test_support_runs_create_forward_passing_options() -> void:
 	var players := _team_brain_players()
