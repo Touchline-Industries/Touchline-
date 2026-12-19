@@ -42,6 +42,19 @@ static func should_pass(passer: Dictionary, best_pass_score: float, passing_styl
 	return best_pass_score >= pass_threshold(passer, passing_style)
 
 
+## Team-level build-up choice: switch an overloaded flank, recycle safely
+## when pressed, or favour vertical progression when the tactic permits it.
+static func build_up_utility(forward_gain: float, lateral_gain: float, carrier_pressure: float, receiver_pressure: float, width_level: int, risk_level: int) -> float:
+	var pressure := 1.0 - clampf(carrier_pressure / 7.0, 0.0, 1.0)
+	var receiver_safety := clampf(receiver_pressure / 7.0, 0.0, 1.0)
+	var switch_play := clampf(absf(lateral_gain) / 30.0, 0.0, 1.0) * float(clampi(width_level, 1, 3) - 1) * 0.10
+	var recycle := 0.0
+	if forward_gain < -1.0:
+		recycle = pressure * receiver_safety * clampf(absf(forward_gain) / 14.0, 0.0, 1.0) * 0.28
+	var vertical := clampf(forward_gain / 22.0, 0.0, 1.0) * float(clampi(risk_level, 1, 3) - 1) * 0.07
+	return switch_play + recycle + vertical
+
+
 ## Defensive choices: pressure versus preserving the block.
 ## Support is the number of nearby teammates able to cover the pressing player's space.
 static func defensive_press_utility(defender: Dictionary, distance_to_ball: float, press_level: int, nearby_support: int) -> float:
