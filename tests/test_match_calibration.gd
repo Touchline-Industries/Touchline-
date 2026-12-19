@@ -92,3 +92,17 @@ func _pass_test_players(near_pressure: bool) -> Array:
 	if near_pressure:
 		players[12].position = Vector2(21.2, 30.0)
 	return players
+
+func test_shot_selection_prefers_close_central_chances() -> void:
+	var shooter := {"shooting": 75, "composure": 75, "decisions": 75, "stamina": 90, "stamina_current": 100}
+	var close_central := Calibration.shot_decision_chance(shooter, 8.0, 0.95, 8.0, 0)
+	var distant_wide := Calibration.shot_decision_chance(shooter, 24.0, 0.35, 8.0, 0)
+	runner.check(close_central > distant_wide, "players should favour close central chances over distant shots from tight angles")
+
+func test_shot_selection_accounts_for_pressure_and_passing_outlets() -> void:
+	var shooter := {"shooting": 75, "composure": 75, "decisions": 75, "stamina": 90, "stamina_current": 100}
+	var free_shot := Calibration.shot_decision_chance(shooter, 15.0, 0.8, 9.0, 0)
+	var pressured_shot := Calibration.shot_decision_chance(shooter, 15.0, 0.8, 1.0, 0)
+	var with_outlets := Calibration.shot_decision_chance(shooter, 15.0, 0.8, 9.0, 3)
+	runner.check(pressured_shot > free_shot, "immediate pressure should sometimes accelerate a shot decision")
+	runner.check(free_shot > with_outlets, "a player should be less likely to shoot when several viable teammates offer passes")
