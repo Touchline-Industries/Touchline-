@@ -74,6 +74,16 @@ static func calculate(players: Array, ball: Dictionary, possession_team: int, te
 				var keeper_depth := DecisionModel.goalkeeper_depth(player, ball_distance_from_goal, int(line_level))
 				keeper_target.x = own_goal_x + direction * keeper_depth
 				keeper_target.y = DecisionModel.goalkeeper_lateral_tracking(player, ball_position.y)
+				# Sweep only for a loose ball or an opponent's pass when the keeper
+				# has a realistic chance of reaching it before the nearest attacker.
+				var incoming_threat := possession_team < 0
+				if ball.has("pass"):
+					incoming_threat = int(ball["pass"].get("team", team)) != team
+				if incoming_threat and ball_distance_from_goal <= 28.0:
+					var keeper_distance := Vector2(player.get("position", CENTER)).distance_to(ball_position)
+					var attacker_distance := _nearest_opponent_distance(players, team, ball_position)
+					if DecisionModel.goalkeeper_should_sweep(player, keeper_distance, attacker_distance, ball_distance_from_goal, int(line_level)):
+						keeper_target = ball_position
 				targets[i] = _inside_field(keeper_target)
 		if not has_ball:
 			var selected_pressers := _nearest_outfield(players, team, ball_position, 1 + press_level)
