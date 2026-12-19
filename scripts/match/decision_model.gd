@@ -147,3 +147,20 @@ static func dribble_utility(player: Dictionary, nearest_opponent_distance: float
 
 static func should_dribble(player: Dictionary, nearest_opponent_distance: float, forward_space: float, support_options: int, risk_level: int) -> bool:
 	return dribble_utility(player, nearest_opponent_distance, forward_space, support_options, risk_level) >= 0.48
+
+
+## Goalkeeper starting depth adapts to the ball and the defensive line.
+static func goalkeeper_depth(keeper: Dictionary, ball_distance_from_goal: float, line_level: int) -> float:
+	var positioning := Endurance.effective_rating(keeper, "positioning") / 100.0
+	var decisions := Endurance.effective_rating(keeper, "decisions") / 100.0
+	var pace := Endurance.effective_rating(keeper, "pace") / 100.0
+	var line_push := float(clampi(line_level, 1, 3) - 1) * 0.9
+	var distance_factor := clampf(ball_distance_from_goal / 70.0, 0.0, 1.0)
+	var judgement := positioning * 0.45 + decisions * 0.35 + pace * 0.20
+	return clampf(1.5 + distance_factor * (2.0 + judgement * 4.0) + line_push, 1.5, 8.0)
+
+static func goalkeeper_lateral_tracking(keeper: Dictionary, ball_y: float) -> float:
+	var positioning := Endurance.effective_rating(keeper, "positioning") / 100.0
+	var decisions := Endurance.effective_rating(keeper, "decisions") / 100.0
+	var tracking := clampf(0.45 + positioning * 0.30 + decisions * 0.25, 0.45, 1.0)
+	return lerpf(34.0, ball_y, tracking)
