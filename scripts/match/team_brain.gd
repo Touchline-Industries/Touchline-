@@ -69,8 +69,11 @@ static func calculate(players: Array, ball: Dictionary, possession_team: int, te
 			targets[i] = _inside_field(target)
 			if bool(player.get("is_goalkeeper", false)):
 				var keeper_target: Vector2 = targets[i]
-				keeper_target.x = 4.0 if team == 0 else FIELD.x - 4.0
-				keeper_target.y = lerpf(CENTER.y, ball_position.y, 0.16)
+				var own_goal_x := 4.0 if team == 0 else FIELD.x - 4.0
+				var ball_distance_from_goal := maxf(0.0, (ball_position.x - own_goal_x) * direction)
+				var keeper_depth := DecisionModel.goalkeeper_depth(player, ball_distance_from_goal, int(line_level))
+				keeper_target.x = own_goal_x + direction * keeper_depth
+				keeper_target.y = DecisionModel.goalkeeper_lateral_tracking(player, ball_position.y)
 				targets[i] = _inside_field(keeper_target)
 		if not has_ball:
 			var selected_pressers := _nearest_outfield(players, team, ball_position, 1 + press_level)
