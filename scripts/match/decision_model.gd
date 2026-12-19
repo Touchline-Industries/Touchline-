@@ -67,3 +67,12 @@ static func marking_utility(defender: Dictionary, opponent: Dictionary, distance
 	var role := str(opponent.get("role", "")).to_lower()
 	var attacking_role_bonus := 0.12 if ("forward" in role or "wing" in role or "attack" in role) else 0.0
 	return marking * 0.25 + positioning * 0.25 + decisions * 0.15 + threat * 0.20 + central_threat * 0.15 + attacking_role_bonus - maxf(0.0, distance) * 0.025
+
+
+## A defender should cover space that is dangerous but not already protected.
+static func defensive_cover_utility(defender: Dictionary, distance_to_goal_lane: float, opponent_threat: float, teammate_coverage: float) -> float:
+	var positioning := Endurance.effective_rating(defender, "positioning") / 100.0
+	var decisions := Endurance.effective_rating(defender, "decisions") / 100.0
+	var teamwork := Endurance.effective_rating(defender, "teamwork") / 100.0
+	var uncovered := 1.0 - clampf(teammate_coverage, 0.0, 1.0)
+	return positioning * 0.30 + decisions * 0.25 + teamwork * 0.20 + clampf(opponent_threat, 0.0, 1.0) * 0.25 + uncovered * 0.20 - maxf(0.0, distance_to_goal_lane) * 0.025 - clampf(teammate_coverage, 0.0, 1.0) * 0.15
