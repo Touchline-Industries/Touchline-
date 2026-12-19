@@ -248,7 +248,7 @@ func test_pressing_selects_only_nearest_defenders() -> void:
 	var ball_position := Vector2(50.0, 34.0)
 	var brain: Dictionary = TeamBrain.calculate(players, {"position": ball_position}, 0, [])
 	var selected: Array = brain.pressers[1]
-	runner.check(selected.size() == 2, "default press instruction should select two primary pressers")
+	runner.check(selected.size() == 4, "default press instruction should select four coordinated pressers")
 	var nearest_distance := INF
 	for index in range(11, 22):
 		if not bool(players[index].is_goalkeeper):
