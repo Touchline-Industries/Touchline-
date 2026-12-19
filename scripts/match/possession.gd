@@ -208,6 +208,11 @@ static func _lane_clearance(players: Array, team: int, start: Vector2, finish: V
 	for player in players:
 		if int(player.team) == team:
 			continue
+		# A defender pressing the carrier can be close to the ball without
+		# occupying the actual passing lane. Ignore that immediate contact
+		# radius here; interception checks independently handle the pass flight.
+		if Vector2(player.position).distance_to(start) < 1.5:
+			continue
 		nearest = minf(nearest, _distance_to_segment(Vector2(player.position), start, finish))
 	return nearest if is_finite(nearest) else 20.0
 
