@@ -5,17 +5,27 @@ const MatchSetup := preload("res://scripts/match/match_setup.gd")
 const MatchSim := preload("res://scripts/match/match_sim.gd")
 const MATCH_SECONDS := 90.0 * 60.0
 const STEP_SECONDS := 0.1
-const SEEDS := [1103, 2207, 3301]
+const SEEDS := [
+	1103, 2207, 3301, 4409, 5519, 6619, 7723, 8831, 9941, 11003,
+	12107, 13217, 14327, 15437, 16547, 17657, 18767, 19877, 20987, 22097,
+	23207, 24317, 25427, 26537, 27647, 28757, 29867, 30977, 32087, 33197
+]
 const METRICS := [
-	"goals", "shots", "passes_attempted", "passes_completed",
-	"interceptions", "tackles", "fouls", "corners",
-	"possession_seconds"
+	"goals", "score_total", "goal_scorers", "team_0_goals", "team_1_goals", "shots", "passes_attempted", "passes_completed",
+	"passes_lost_to_opponent", "passes_uncontrolled", "passes_pressure_triggered", "passes_tempo_triggered", "pass_distance_total", "pass_pressure_distance_total", "pass_pressure_under_1m", "pass_pressure_under_1_5m", "pass_pressure_under_2_25m", "tackles", "clean_tackle_recoveries", "loose_ball_tackles", "attacker_retained_tackles", "missed_tackles", "fouls", "corners",
+	"penalties_awarded", "penalty_attempts", "penalty_goals",
+	"possession_seconds", "shot_distance_total", "shot_goal_chance_total", "shot_angle_quality_total", "shot_distance_quality_total"
 ]
 
 func _init() -> void:
 	var matches: Array = []
 	for seed_value in SEEDS:
 		matches.append(_run_match(int(seed_value)))
+	for match_row in matches:
+		if int(match_row.goals) != int(match_row.score_total) or int(match_row.score_total) != int(match_row.goal_scorers):
+			push_error("Goal accounting mismatch for seed %d: events=%d score=%d scorers=%d" % [int(match_row.seed), int(match_row.goals), int(match_row.score_total), int(match_row.goal_scorers)])
+			quit(1)
+			return
 	var aggregate := {}
 	for metric in METRICS:
 		var total := 0.0
@@ -35,10 +45,29 @@ func _init() -> void:
 			"counts_are_both_teams_combined": true,
 			"pass_attempts": "Counted when a pass flight begins.",
 			"pass_completions": "Counted when a pass flight ends with the original team in possession.",
-			"shots": "Counted from the engine's goal, save and miss shot outcomes.",
+			"passes_lost_to_opponent": "Pass flights ending with the opponent in possession; not equivalent to official interceptions.",
+			"passes_uncontrolled": "Pass flights ending without either team immediately controlling the ball.",
+			"pass_decision_reasons": "Pressure-triggered versus normal tempo-triggered pass decisions; diagnostic only.",
+			"shots": "Counted from every discrete event emitted during each simulation tick; shot diagnostics record actual attempt location and modeled conversion probability.",
+			"goal_validation": "Sequenced goal events, score total and scorer records must agree for every match.",
 			"possession": "Tick-based team possession; loose-ball and pass-flight ticks are unassigned."
 		},
 		"mean_per_match": aggregate,
+		"mean_per_pass": {
+			"distance_m": aggregate.pass_distance_total / maxf(1.0, aggregate.passes_attempted),
+			"mean_nearest_defender_distance_m": aggregate.pass_pressure_distance_total / maxf(1.0, aggregate.passes_attempted),
+			"nearest_defender_under_1m_pct": 100.0 * aggregate.pass_pressure_under_1m / maxf(1.0, aggregate.passes_attempted),
+			"nearest_defender_under_1_5m_pct": 100.0 * aggregate.pass_pressure_under_1_5m / maxf(1.0, aggregate.passes_attempted),
+			"nearest_defender_under_2_25m_pct": 100.0 * aggregate.pass_pressure_under_2_25m / maxf(1.0, aggregate.passes_attempted),
+			"pressure_triggered_pct": 100.0 * aggregate.passes_pressure_triggered / maxf(1.0, aggregate.passes_attempted),
+			"tempo_triggered_pct": 100.0 * aggregate.passes_tempo_triggered / maxf(1.0, aggregate.passes_attempted)
+		},
+		"mean_per_shot": {
+			"distance_from_goal_m": aggregate.shot_distance_total / maxf(1.0, aggregate.shots),
+			"goal_probability": aggregate.shot_goal_chance_total / maxf(1.0, aggregate.shots),
+			"angle_quality": aggregate.shot_angle_quality_total / maxf(1.0, aggregate.shots),
+			"distance_quality": aggregate.shot_distance_quality_total / maxf(1.0, aggregate.shots)
+		},
 		"matches": matches
 	}
 	var output_path := "res://artifacts/touchline_match_benchmark.json"
@@ -63,13 +92,35 @@ func _run_match(seed_value: int) -> Dictionary:
 		"shots": 0,
 		"passes_attempted": 0,
 		"passes_completed": 0,
-		"interceptions": 0,
+		"passes_lost_to_opponent": 0,
+		"passes_uncontrolled": 0,
+		"passes_pressure_triggered": 0,
+		"passes_tempo_triggered": 0,
+		"pass_distance_total": 0.0,
+		"pass_pressure_distance_total": 0.0,
+		"pass_pressure_under_1m": 0,
+		"pass_pressure_under_1_5m": 0,
+		"pass_pressure_under_2_25m": 0,
 		"tackles": 0,
+		"clean_tackle_recoveries": 0,
+		"loose_ball_tackles": 0,
+		"attacker_retained_tackles": 0,
+		"missed_tackles": 0,
 		"fouls": 0,
 		"corners": 0,
+		"penalties_awarded": 0,
+		"penalty_attempts": 0,
+		"penalty_goals": 0,
+		"pending_penalty": false,
+		"score_total": 0,
+		"goal_scorers": 0,
 		"possession_seconds": 0.0,
 		"team_0_goals": 0,
-		"team_1_goals": 0
+		"team_1_goals": 0,
+		"shot_distance_total": 0.0,
+		"shot_goal_chance_total": 0.0,
+		"shot_angle_quality_total": 0.0,
+		"shot_distance_quality_total": 0.0
 	}
 	simulation.queue_command({"type": "set_phase", "phase": "first_half"})
 	var previous: Dictionary = simulation.snapshot()
@@ -92,10 +143,11 @@ func _run_match(seed_value: int) -> Dictionary:
 	var result: Dictionary = simulation.result()
 	row["team_0_goals"] = int(result.get("home_goals", 0))
 	row["team_1_goals"] = int(result.get("away_goals", 0))
+	row["score_total"] = row["team_0_goals"] + row["team_1_goals"]
+	row["goal_scorers"] = result.get("goal_scorers", []).size()
 	return row
 
 func _accumulate_tick(row: Dictionary, previous: Dictionary, current: Dictionary) -> void:
-	var previous_team := int(previous.get("possession_team", -1))
 	var current_team := int(current.get("possession_team", -1))
 	if current_team >= 0:
 		row["possession_seconds"] = float(row.possession_seconds) + STEP_SECONDS
@@ -105,26 +157,67 @@ func _accumulate_tick(row: Dictionary, previous: Dictionary, current: Dictionary
 	var is_pass := current_ball.has("pass")
 	if not was_pass and is_pass:
 		row["passes_attempted"] = int(row.passes_attempted) + 1
-	if was_pass and not is_pass and current_team >= 0:
-		var pass_team := int(previous_ball.pass.get("team", -1))
-		if current_team == pass_team:
-			row["passes_completed"] = int(row.passes_completed) + 1
+		var pass_data: Dictionary = current_ball.get("pass", {})
+		var pass_start: Vector2 = pass_data.get("start", current_ball.get("position", Vector2.ZERO))
+		var pass_target: Vector2 = pass_data.get("target", pass_start)
+		row["pass_distance_total"] = float(row.pass_distance_total) + pass_start.distance_to(pass_target)
+		var pressure_distance := float(pass_data.get("decision_pressure_distance", 99.0))
+		row["pass_pressure_distance_total"] = float(row.pass_pressure_distance_total) + pressure_distance
+		if pressure_distance < 1.0:
+			row["pass_pressure_under_1m"] = int(row.pass_pressure_under_1m) + 1
+		if pressure_distance < 1.5:
+			row["pass_pressure_under_1_5m"] = int(row.pass_pressure_under_1_5m) + 1
+		if pressure_distance <= 2.25:
+			row["pass_pressure_under_2_25m"] = int(row.pass_pressure_under_2_25m) + 1
+		if str(pass_data.get("decision_reason", "")) == "pressure":
+			row["passes_pressure_triggered"] = int(row.passes_pressure_triggered) + 1
 		else:
-			row["interceptions"] = int(row.interceptions) + 1
-	var event := str(current.get("last_event", ""))
-	var previous_event := str(previous.get("last_event", ""))
-	var new_event := event != "" and event != previous_event
-	if new_event and event in ["goal", "save", "miss"]:
-		row["shots"] = int(row.shots) + 1
-	if new_event and event == "goal":
-		row["goals"] = int(row.goals) + 1
-	if new_event and event == "tackle":
-		row["tackles"] = int(row.tackles) + 1
+			row["passes_tempo_triggered"] = int(row.passes_tempo_triggered) + 1
+	if was_pass and not is_pass:
+		if current_team >= 0:
+			var pass_team := int(previous_ball.pass.get("team", -1))
+			if current_team == pass_team:
+				row["passes_completed"] = int(row.passes_completed) + 1
+			else:
+				row["passes_lost_to_opponent"] = int(row.passes_lost_to_opponent) + 1
+		else:
+			row["passes_uncontrolled"] = int(row.passes_uncontrolled) + 1
+	var current_events: Array = current.get("events_this_tick", [])
+	for event_record_variant in current_events:
+		var event_record: Dictionary = event_record_variant
+		var event := str(event_record.get("type", ""))
+		if event == "penalty":
+			row["penalties_awarded"] = int(row.penalties_awarded) + 1
+			row["pending_penalty"] = true
+		if event in ["goal", "save", "miss"]:
+			row["shots"] = int(row.shots) + 1
+			row["shot_distance_total"] = float(row.shot_distance_total) + float(event_record.get("shot_distance", 0.0))
+			row["shot_goal_chance_total"] = float(row.shot_goal_chance_total) + float(event_record.get("shot_goal_chance", 0.0))
+			row["shot_angle_quality_total"] = float(row.shot_angle_quality_total) + float(event_record.get("shot_angle_quality", 0.0))
+			row["shot_distance_quality_total"] = float(row.shot_distance_quality_total) + float(event_record.get("shot_distance_quality", 0.0))
+			if bool(row.pending_penalty):
+				row["penalty_attempts"] = int(row.penalty_attempts) + 1
+				if event == "goal":
+					row["penalty_goals"] = int(row.penalty_goals) + 1
+				row["pending_penalty"] = false
+		if event == "goal":
+			row["goals"] = int(row.goals) + 1
+		if event == "tackle":
+			row["tackles"] = int(row.tackles) + 1
+			match str(event_record.get("tackle_outcome", "")):
+				"clean_recovery":
+					row["clean_tackle_recoveries"] = int(row.clean_tackle_recoveries) + 1
+				"loose_ball":
+					row["loose_ball_tackles"] = int(row.loose_ball_tackles) + 1
+				"attacker_retains":
+					row["attacker_retained_tackles"] = int(row.attacker_retained_tackles) + 1
+				"missed":
+					row["missed_tackles"] = int(row.missed_tackles) + 1
+		if event == "corner":
+			row["corners"] = int(row.corners) + 1
 	var previous_fouls: Dictionary = previous.get("fouls", {})
 	var current_fouls: Dictionary = current.get("fouls", {})
 	for team in [0, 1]:
 		var difference := int(current_fouls.get(team, 0)) - int(previous_fouls.get(team, 0))
 		if difference > 0:
 			row["fouls"] = int(row.fouls) + difference
-	if new_event and event == "corner":
-		row["corners"] = int(row.corners) + 1

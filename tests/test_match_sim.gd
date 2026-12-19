@@ -179,7 +179,7 @@ func test_sustained_possession_uses_a_genuinely_viable_pass() -> void:
 	for index in range(11, 22):
 		players[index].position = Vector2(85.0 + float(index % 3), 55.0)
 	var ball := {"position": Vector2(28.0, 10.0), "velocity": Vector2.ZERO, "in_play": true}
-	var result: Dictionary = Possession.advance(players, ball, 0, 9, 5.4, 0.1)
+	var result: Dictionary = Possession.advance(players, ball, 0, 9, 7.4, 0.1)
 	runner.check(result.ball.has("pass"), "sustained possession should trigger a pass when a teammate is reachable and the lane is clear")
 	if result.ball.has("pass"):
 		runner.check(int(result.ball.pass.receiver_index) == 10, "the viable nearby teammate should receive the pass")
@@ -363,3 +363,31 @@ func test_substitution_replaces_player_and_tracks_five_sub_limit() -> void:
 	runner.check(str(state.players[4].name) == "Bench 5", "replacement should occupy the outgoing player's match slot")
 	runner.check(int(state.players[0].shirt) == int(original.shirt), "replacement should inherit the outgoing shirt/slot index")
 	runner.check(not sim.queue_command({"type": "substitute", "team": 0, "off_shirt": 6, "bench_index": 0}), "sixth substitution should be rejected")
+
+func test_pass_is_not_intercepted_at_the_kick_point() -> void:
+	var players := _passing_test_players()
+	players[11]["position"] = Vector2(10.0, 10.0)
+	var flight := {
+		"team": 0, "passer_index": 9, "receiver_index": 10, "receiver_shirt": 11,
+		"start": Vector2(10.0, 10.0), "target": Vector2(30.0, 10.0),
+		"elapsed": 0.0, "duration": 1.0, "arrival_time": 0.0, "lane_clearance": 0.0
+	}
+	var ball := {"position": Vector2(10.0, 10.0), "velocity": Vector2(19.0, 0.0), "in_play": true, "pass": flight}
+	var result: Dictionary = Possession.advance(players, ball, -1, -1, 0.0, 0.1)
+	runner.check(int(result.possession_team) == -1 and result.ball.has("pass"), "a defender at the kick point must not intercept the pass on release")
+
+
+func test_repeated_identical_events_receive_distinct_sequence_numbers() -> void:
+	var sim := MatchSim.new(MatchSetup.build([], 9917), 9917)
+	var before := int(sim.snapshot().event_sequence)
+	sim._record_event("goal")
+	var first := sim.snapshot()
+	sim._record_event("goal")
+	var second := sim.snapshot()
+	runner.check(int(first.event_sequence) == before + 1, "first event should advance the event sequence")
+	runner.check(int(second.event_sequence) == before + 2, "repeated identical events must still advance the sequence")
+	runner.check(str(second.last_event) == "goal", "event label should remain available alongside its sequence")
+	runner.check(second.events_this_tick.size() == 2, "event history must retain both repeated events")
+	sim._record_event("corner")
+	var same_tick_events: Array = sim.snapshot().events_this_tick
+	runner.check(same_tick_events.size() == 3 and str(same_tick_events[2].type) == "corner", "multiple event types in one tick must remain individually observable")

@@ -13,6 +13,7 @@ const VALID_PHASES := ["kickoff", "first_half", "half_time", "second_half", "ful
 var _rng := RandomNumberGenerator.new()
 var _state: MatchState
 var _completed := false
+var _last_possession_team := -1
 
 func _init(setup: Dictionary = {}, seed_value: int = 1) -> void:
 	_rng.seed = seed_value
@@ -38,6 +39,7 @@ func _init(setup: Dictionary = {}, seed_value: int = 1) -> void:
 func step(capture_snapshot: bool = true) -> Dictionary:
 	if _completed:
 		return snapshot() if capture_snapshot else {}
+	_state.events_this_tick.clear()
 	var phase_before_commands := _state.phase
 	_apply_commands()
 	if _completed:
@@ -47,7 +49,7 @@ func step(capture_snapshot: bool = true) -> Dictionary:
 	if _state.phase == "half_time" and phase_before_commands == "half_time":
 		_state.players = Endurance.halftime_recovery(_state.players)
 		_state.phase = "second_half"
-		_state.last_event = "half_time"
+		_record_event("half_time")
 		return snapshot() if capture_snapshot else {}
 	if _state.restart_timer > 0.0:
 		_state.restart_timer = maxf(0.0, _state.restart_timer - STEP_SECONDS)
@@ -63,7 +65,7 @@ func step(capture_snapshot: bool = true) -> Dictionary:
 					if scorer_index >= 0 and scorer_index < _state.players.size():
 						var scorer: Dictionary = _state.players[scorer_index]
 						_state.goal_scorers.append({"team": penalty_team, "shirt": taker + 1, "name": str(scorer.get("name", "Player")), "minute": int(_state.elapsed_seconds / 60.0)})
-					_state.last_event = "goal"
+					_record_event("goal")
 					var kickoff_team := 1 - penalty_team
 					var kickoff := {"type": "kickoff", "team": kickoff_team, "position": Vector2(52.5, 34.0)}
 					_state.players = MatchLaws.stage_restart(_state.players, kickoff)
@@ -74,7 +76,7 @@ func step(capture_snapshot: bool = true) -> Dictionary:
 					_state.possession_player = -1
 					_state.possession_elapsed = 0.0
 				elif str(outcome.get("event", "")) == "save":
-					_state.last_event = "save"
+					_record_event("save")
 					var keeper_team := 1 - penalty_team
 					var keeper_index := keeper_team * 11
 					var keeper_position: Vector2 = _state.players[keeper_index].get("position", Vector2(52.5, 34.0))
@@ -83,7 +85,7 @@ func step(capture_snapshot: bool = true) -> Dictionary:
 					_state.possession_player = 0
 					_state.possession_elapsed = 0.0
 				else:
-					_state.last_event = "miss"
+					_record_event("miss")
 					var defending_team := 1 - penalty_team
 					var goal_kick := {"type": "goal_kick", "team": defending_team, "position": Vector2(5.5 if defending_team == 0 else 99.5, 34.0)}
 					_state.players = MatchLaws.stage_restart(_state.players, goal_kick)
@@ -102,7 +104,10 @@ func step(capture_snapshot: bool = true) -> Dictionary:
 		return snapshot() if capture_snapshot else {}
 	if _state.phase == "first_half" or _state.phase == "second_half":
 		_state.players = Endurance.advance(_state.players, STEP_SECONDS, true)
-		var brain: Dictionary = TeamBrain.calculate(_state.players, _state.ball, _state.possession_team, _state.teams)
+		var transition_team := _last_possession_team if _last_possession_team >= 0 and _state.possession_team >= 0 and _last_possession_team != _state.possession_team else -1
+		var brain: Dictionary = TeamBrain.calculate(_state.players, _state.ball, _state.possession_team, _state.teams, transition_team)
+		if _state.possession_team >= 0:
+			_last_possession_team = _state.possession_team
 		_state.offside_team = int(brain.offside_team)
 		_state.offside_players = brain.offside_players.duplicate()
 		_state.offside_lines = brain.offside_lines.duplicate(true)
@@ -141,7 +146,7 @@ func step(capture_snapshot: bool = true) -> Dictionary:
 				_state.restart_team = int(foul.team)
 				_state.possession_team = -1
 				_state.possession_player = -1
-				_state.last_event = "penalty" if restart_type == "penalty" else "foul"
+				_record_event("penalty" if restart_type == "penalty" else "foul")
 				return snapshot() if capture_snapshot else {}
 		if str(action.event) == "goal":
 			var scorer_index := finishing_team * 11 + finishing_player
@@ -152,7 +157,7 @@ func step(capture_snapshot: bool = true) -> Dictionary:
 		_state.possession_team = int(action.possession_team)
 		_state.possession_player = int(action.possession_player)
 		_state.possession_elapsed = float(action.possession_elapsed)
-		_state.last_event = str(action.event)
+		_record_event(str(action.event), action.get("event_data", {}))
 		var scoring_team_for_kickoff := 0
 		for scoring_team in action.goals:
 			_state.goals[int(scoring_team)] = int(_state.goals.get(int(scoring_team), 0)) + int(action.goals[scoring_team])
@@ -176,7 +181,7 @@ func step(capture_snapshot: bool = true) -> Dictionary:
 				_state.restart_team = int(restart.team)
 				_state.possession_team = -1
 				_state.possession_player = -1
-				_state.last_event = str(restart.type)
+				_record_event(str(restart.type))
 	return snapshot() if capture_snapshot else {}
 
 func _nearest_player_for_team(team: int, point: Vector2) -> int:
@@ -262,8 +267,21 @@ func _apply_commands() -> void:
 				_state.players[active_index] = incoming
 				_state.bench[team].remove_at(bench_index)
 				_state.substitutions[team] = int(_state.substitutions.get(team, 0)) + 1
-				_state.last_event = "substitution"
+				_record_event("substitution")
 	_state.pending_commands.clear()
+
+func _record_event(event_name: String, event_data: Dictionary = {}) -> void:
+	_state.last_event = event_name
+	if not event_name.is_empty():
+		_state.event_sequence += 1
+		var record := {
+			"sequence": _state.event_sequence,
+			"type": event_name,
+			"tick": _state.tick,
+			"elapsed_seconds": _state.elapsed_seconds
+		}
+		record.merge(event_data, true)
+		_state.events_this_tick.append(record)
 
 func snapshot() -> Dictionary:
 	return _state.snapshot()

@@ -50,3 +50,45 @@ func test_tactical_passing_style_changes_available_passes() -> void:
 func test_tempo_changes_possession_decision_interval() -> void:
 	runner.check(Calibration.pass_delay_seconds(3) < Calibration.pass_delay_seconds(1), "higher tempo should shorten the pass decision interval")
 	runner.check(Calibration.pass_range(3) > Calibration.pass_range(1), "direct style should increase maximum pass range")
+
+func test_shot_and_tackle_hazards_are_scaled_for_point_one_second_ticks() -> void:
+	var player := {"shooting": 75, "defending": 75, "stamina": 90, "stamina_current": 100}
+	var shot_hazard := Calibration.shot_decision_chance(player)
+	var tackle_hazard := Calibration.tackle_chance(player)
+	runner.check(shot_hazard >= 0.0025 and shot_hazard <= 0.0045, "shot chance must be a low per-tick hazard")
+	runner.check(tackle_hazard >= 0.001 and tackle_hazard <= 0.008, "tackle chance must be a low per-tick hazard")
+
+func test_shot_conversion_is_calibrated_and_quality_sensitive() -> void:
+	var average_shooter := {"shooting": 65, "composure": 65, "stamina": 90, "stamina_current": 100}
+	var elite_shooter := {"shooting": 90, "composure": 90, "stamina": 90, "stamina_current": 100}
+	var average_keeper := {"keeping": 65, "stamina": 90, "stamina_current": 100}
+	var elite_keeper := {"keeping": 90, "stamina": 90, "stamina_current": 100}
+	var average_chance := Calibration.shot_goal_chance(average_shooter, average_keeper, 0.8, 0.7, 0.8)
+	var elite_chance := Calibration.shot_goal_chance(elite_shooter, average_keeper, 0.8, 0.7, 0.8)
+	var elite_keeper_chance := Calibration.shot_goal_chance(average_shooter, elite_keeper, 0.8, 0.7, 0.8)
+	runner.check(average_chance >= 0.004 and average_chance <= 0.18, "ordinary shot conversion should remain near professional match rates")
+	runner.check(elite_chance > average_chance, "better shooters should convert more often")
+	runner.check(elite_keeper_chance < average_chance, "better goalkeepers should reduce conversion")
+
+func test_pass_decision_records_pressure_or_tempo_trigger() -> void:
+	var players := _pass_test_players(false)
+	var tempo_result := Possession.advance(players, {"position": Vector2(20.0, 30.0)}, 0, 9, 8.0, 0.1, [{}, {}])
+	var tempo_pass: Dictionary = tempo_result.ball.get("pass", {})
+	runner.check(str(tempo_pass.get("decision_reason", "")) == "tempo", "elapsed possession should identify a tempo-triggered pass")
+
+	players = _pass_test_players(true)
+	var pressure_result := Possession.advance(players, {"position": Vector2(20.0, 30.0)}, 0, 9, 3.0, 0.1, [{}, {}])
+	var pressure_pass: Dictionary = pressure_result.ball.get("pass", {})
+	runner.check(str(pressure_pass.get("decision_reason", "")) == "pressure", "nearby defender should identify a pressure-triggered pass")
+
+func _pass_test_players(near_pressure: bool) -> Array:
+	var players: Array = []
+	for team in 2:
+		for shirt in 11:
+			var position := Vector2(10.0, 8.0 + float(shirt) * 4.0) if team == 0 else Vector2(85.0, 8.0 + float(shirt) * 4.0)
+			players.append({"team": team, "shirt": shirt + 1, "position": position, "velocity": Vector2.ZERO, "pace": 65, "passing": 70, "is_goalkeeper": shirt == 0})
+	players[9].position = Vector2(20.0, 30.0)
+	players[10].position = Vector2(27.0, 30.0)
+	if near_pressure:
+		players[12].position = Vector2(21.2, 30.0)
+	return players

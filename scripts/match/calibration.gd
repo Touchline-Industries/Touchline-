@@ -1,13 +1,17 @@
 extends RefCounted
 ## Central deterministic calibration. Timing/profiling data never enters match state.
 const Endurance := preload("res://scripts/match/endurance.gd")
+## First-pass rate ratios from the 30-match Touchline benchmark vs 50-match StatsBomb EPL reference.
+const PASS_RATE_RATIO := 1.0435702231
+const SHOT_RATE_RATIO := 1.1586038961
+const TACKLE_RATE_RATIO := 0.7669069463
 static func effective_attribute(player: Dictionary, attribute: String) -> float:
 	return Endurance.effective_rating(player, attribute)
 static func pass_delay_seconds(tempo: int) -> float:
 	match clampi(tempo, 1, 3):
-		1: return 6.2
-		3: return 4.8
-		_: return 5.5
+		1: return 8.3 / PASS_RATE_RATIO
+		3: return 6.5 / PASS_RATE_RATIO
+		_: return 7.4 / PASS_RATE_RATIO
 static func pass_range(passing_style: int) -> float:
 	match clampi(passing_style, 1, 3):
 		1: return 25.0
@@ -23,9 +27,21 @@ static func pass_score(forward_gain: float, distance: float, lane_clearance: flo
 		score -= 1.0 + maxf(0.0, directness) * 0.25
 	return score
 static func shot_decision_chance(shooter: Dictionary) -> float:
-	return clampf(0.035 + effective_attribute(shooter, "shooting") * 0.0003, 0.035, 0.065)
+	## Per 0.1-second simulation tick, not per second.
+	return clampf(0.0011 + effective_attribute(shooter, "shooting") * 0.0000275, 0.0025, 0.0045) * SHOT_RATE_RATIO
+
+static func shot_goal_chance(shooter: Dictionary, keeper: Dictionary, angle_quality: float, distance_quality: float, keeper_reach: float) -> float:
+	## Calibrated against the 50-match StatsBomb EPL reference: 2.13 goals
+	## from 23.79 shots per match (about 8.9% conversion). This is a
+	## population-level baseline; player attributes and shot context still vary it.
+	var composure_factor := clampf(0.85 + effective_attribute(shooter, "composure") * 0.003, 0.85, 1.15)
+	var shot_quality := clampf(effective_attribute(shooter, "shooting") / 100.0 * angle_quality * distance_quality * composure_factor, 0.05, 0.88)
+	var keeper_quality := clampf(effective_attribute(keeper, "keeping") / 100.0, 0.1, 0.95)
+	return clampf(shot_quality * (1.0 - keeper_quality * 0.62 * keeper_reach) * 0.60, 0.004, 0.22)
 static func tackle_chance(defender: Dictionary) -> float:
-	return clampf(effective_attribute(defender, "defending") / 180.0, 0.04, 0.48)
+	## Finishing.advance checks this every 0.1 seconds while in contact.
+	## Scale it as a per-tick hazard rather than a per-challenge probability.
+	return clampf(effective_attribute(defender, "defending") / 14000.0, 0.001, 0.008) * TACKLE_RATE_RATIO
 static func profile_steps(simulation: Object, step_count: int) -> Dictionary:
 	var count := maxi(0, step_count)
 	var started := Time.get_ticks_usec()

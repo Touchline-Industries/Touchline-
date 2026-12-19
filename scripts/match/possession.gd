@@ -1,12 +1,13 @@
 extends RefCounted
 ## Possession, pass selection, pass flight, interceptions and loose-ball recovery.
 const FIELD := Vector2(105.0, 68.0)
-const PASS_SPEED := 19.0
+const PASS_SPEED := 14.5
 const CONTROL_RADIUS := 1.8
-const INTERCEPTION_RADIUS := 1.25
+const INTERCEPTION_RADIUS := 1.10
 const MIN_PASS_DISTANCE := 5.0
 const MAX_PASS_DISTANCE := 32.0
 const Calibration := preload("res://scripts/match/calibration.gd")
+const DecisionModel := preload("res://scripts/match/decision_model.gd")
 
 static func advance(players: Array, ball: Dictionary, possession_team: int, possession_player: int, possession_elapsed: float, delta: float, team_sheets: Array = []) -> Dictionary:
 	var updated_ball: Dictionary = ball.duplicate(true)
@@ -59,9 +60,14 @@ static func advance(players: Array, ball: Dictionary, possession_team: int, poss
 			var pressure := _nearest_opponent_distance(players, carrier_index)
 			var tactics := _tactics_for(team_sheets, next_team)
 			var tempo := int(tactics.get("tempo", 2))
-			if next_elapsed >= Calibration.pass_delay_seconds(tempo) or (next_elapsed >= 2.8 and pressure <= 4.5):
+			var decision_delay := Calibration.pass_delay_seconds(tempo)
+			var pressure_triggered := next_elapsed < decision_delay and next_elapsed >= 2.8 and pressure <= 1.5
+			if next_elapsed >= decision_delay or pressure_triggered:
 				var pass_choice := select_pass(players, carrier_index, team_sheets)
 				if not pass_choice.is_empty():
+					pass_choice["decision_reason"] = "pressure" if pressure_triggered else "tempo"
+					pass_choice["decision_pressure_distance"] = pressure
+					pass_choice["decision_possession_elapsed"] = next_elapsed
 					updated_ball["pass"] = pass_choice
 					updated_ball["position"] = pass_choice.start
 					updated_ball["velocity"] = (pass_choice.target - pass_choice.start).normalized() * PASS_SPEED
@@ -114,10 +120,11 @@ static func select_pass(players: Array, carrier_index: int, team_sheets: Array =
 			continue
 		var forward_gain := (predicted_target.x - origin.x) * direction
 		var lane_clearance := _lane_clearance(players, team, origin, predicted_target)
-		var score := Calibration.pass_score(forward_gain, distance, lane_clearance, arrival_time, carrier, passing_style)
+		var score := DecisionModel.pass_utility(carrier, receiver, forward_gain, distance, lane_clearance, arrival_time, passing_style)
 		if score > best_score:
 			best_score = score
 			best = {
+				"decision_score": score,
 				"team": team,
 				"passer_index": carrier_index,
 				"receiver_index": i,
@@ -129,6 +136,11 @@ static func select_pass(players: Array, carrier_index: int, team_sheets: Array =
 				"arrival_time": arrival_time,
 				"lane_clearance": lane_clearance
 			}
+	# Do not force a pass just because a teammate is technically reachable.
+	# Low-quality options are rejected; the carrier keeps possession and can
+	# move, protect the ball or reassess on the next simulation tick.
+	if not best.is_empty() and not DecisionModel.should_pass(carrier, best_score, passing_style):
+		return {}
 	return best
 
 ## Law 11: a teammate is offside at the moment the ball is played if they are
@@ -186,6 +198,10 @@ static func _find_interceptor(players: Array, passing_team: int, start: Vector2,
 	var best_distance := INTERCEPTION_RADIUS
 	for i in players.size():
 		if int(players[i].team) == passing_team:
+			continue
+		# A defender standing immediately beside the passer should not be
+		# treated as intercepting the ball at the instant it leaves the foot.
+		if Vector2(players[i].position).distance_to(start) < 1.0:
 			continue
 		var distance := _distance_to_segment(Vector2(players[i].position), start, finish)
 		if distance < best_distance:

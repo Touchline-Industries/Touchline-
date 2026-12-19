@@ -17,6 +17,13 @@ static func advance(players: Array, ball: Dictionary, possession_team: int, poss
 		var team := int(player.get("team", 0))
 		var direction := 1.0 if team == 0 else -1.0
 		var target: Vector2 = tactical_targets[i] if i < tactical_targets.size() and tactical_targets[i] is Vector2 else _support_target(player, ball_position, direction, i == carrier_index)
+		# During a pass flight, the intended receiver must attack the predicted
+		# arrival point. Without this, teammates keep following their formation
+		# targets and most passes arrive in empty space.
+		if ball_state.has("pass"):
+			var pass_state: Dictionary = ball_state["pass"]
+			if i == int(pass_state.get("receiver_index", -1)):
+				target = Vector2(pass_state.get("target", ball_position))
 		var pace := float(player.get("pace", 50))
 		var stamina := clampf(float(player.get("stamina_current", player.get("stamina", 65))), 0.0, 100.0)
 		var fatigue_factor := 0.65 + stamina * 0.0035
@@ -25,6 +32,9 @@ static func advance(players: Array, ball: Dictionary, possession_team: int, poss
 			max_speed = lerpf(2.4, 5.0, pace / 99.0) * fatigue_factor
 		var desired_velocity := (target - current).normalized() * max_speed
 		var acceleration := 12.0 if i == carrier_index else 16.0
+		if ball_state.has("pass") and i == int(ball_state["pass"].get("receiver_index", -1)):
+			max_speed = maxf(max_speed, 7.0)
+			acceleration = 24.0
 		velocity = velocity.move_toward(desired_velocity, acceleration * delta)
 		var updated_position := current + velocity * delta
 		updated_position.x = clampf(updated_position.x, 0.5, FIELD.x - 0.5)
