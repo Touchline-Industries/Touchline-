@@ -213,3 +213,20 @@ func test_first_touch_reduces_arrival_pressure_penalty() -> void:
 	var poor_score := DecisionModel.pass_utility(passer, poor_touch, 6.0, 16.0, 5.0, 0.8, 2, 1.0)
 	var secure_score := DecisionModel.pass_utility(passer, secure_touch, 6.0, 16.0, 5.0, 0.8, 2, 1.0)
 	runner.check(secure_score > poor_score, "players with better first touch should be more capable of receiving under pressure")
+
+func test_build_up_rewards_switches_with_width_instruction() -> void:
+	var narrow_switch := DecisionModel.build_up_utility(3.0, 25.0, 9.0, 8.0, 1, 2)
+	var wide_switch := DecisionModel.build_up_utility(3.0, 25.0, 9.0, 8.0, 3, 2)
+	runner.check(wide_switch > narrow_switch, "wide tactics should make switching play more attractive")
+
+func test_build_up_recycles_when_carrier_is_pressed_and_receiver_is_safe() -> void:
+	var safe_recycle := DecisionModel.build_up_utility(-8.0, 3.0, 1.0, 9.0, 2, 2)
+	var risky_recycle := DecisionModel.build_up_utility(-8.0, 3.0, 1.0, 1.0, 2, 2)
+	var unpressured_recycle := DecisionModel.build_up_utility(-8.0, 3.0, 9.0, 9.0, 2, 2)
+	runner.check(safe_recycle > risky_recycle, "recycling should favour a receiver who is safe from pressure")
+	runner.check(safe_recycle > unpressured_recycle, "recycling should be most attractive when the carrier is under pressure")
+
+func test_build_up_vertical_risk_follows_team_instruction() -> void:
+	var cautious := DecisionModel.build_up_utility(18.0, 2.0, 8.0, 8.0, 2, 1)
+	var aggressive := DecisionModel.build_up_utility(18.0, 2.0, 8.0, 8.0, 2, 3)
+	runner.check(aggressive > cautious, "higher risk tactics should favour forward progression")
