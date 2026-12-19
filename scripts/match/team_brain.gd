@@ -73,17 +73,28 @@ static func calculate(players: Array, ball: Dictionary, possession_team: int, te
 			pressers[team] = selected_pressers
 			for rank in selected_pressers.size():
 				var index := int(selected_pressers[rank])
-				var player_position: Vector2 = players[index].get("position", CENTER)
-				var side := -1.0 if player_position.y < ball_position.y else 1.0
-				var approach_distance := 2.7 + float(rank) * 1.7
-				var press_target := ball_position - Vector2(direction * approach_distance, side * (1.7 + rank * 0.6))
-				# When nobody owns the ball, the nearest player on each side must
-				# actually contest it. The normal pressing offset leaves players
-				# several metres away, outside the loose-ball control radius, which
-				# can strand a stationary ball and effectively end the match.
+				var defender: Dictionary = players[index]
+				var player_position: Vector2 = defender.get("position", CENTER)
+				var distance_to_ball := player_position.distance_to(ball_position)
+				var nearby_support := _nearby_defensive_support(players, team, index, ball_position, 12.0)
+				var commits_to_press := DecisionModel.should_press(defender, distance_to_ball, press_level, nearby_support)
+				# A loose ball must always be contested by the closest player; for
+				# an opponent in possession, the defender weighs pressure against
+				# the risk of opening a gap in the defensive block.
 				if possession_team < 0 and rank == 0:
-					press_target = ball_position
-				targets[index] = _inside_field(press_target)
+					commits_to_press = true
+				if commits_to_press:
+					var side := -1.0 if player_position.y < ball_position.y else 1.0
+					var approach_distance := 2.7 + float(rank) * 1.7
+					var press_target := ball_position - Vector2(direction * approach_distance, side * (1.7 + rank * 0.6))
+					if possession_team < 0 and rank == 0:
+						press_target = ball_position
+					targets[index] = _inside_field(press_target)
+				else:
+					var home_position: Vector2 = defender.get("home_position", player_position)
+					var cover_direction := Vector2(-direction, 0.0)
+					var cover_target := home_position.lerp(ball_position + cover_direction * 5.0, 0.18)
+					targets[index] = _inside_field(cover_target)
 			var mark_assignments := _assign_marks(players, team, selected_pressers, ball_position)
 			marked[team] = mark_assignments.keys()
 			for defender_index in mark_assignments:
@@ -172,6 +183,16 @@ static func _nearest_supporters(players: Array, team: int, carrier_index: int, p
 			if result.size() >= count:
 				break
 	return result
+
+
+static func _nearby_defensive_support(players: Array, team: int, defender_index: int, ball_position: Vector2, radius: float) -> int:
+	var count := 0
+	for i in players.size():
+		if i == defender_index or int(players[i].get("team", -1)) != team or bool(players[i].get("is_goalkeeper", false)):
+			continue
+		if Vector2(players[i].get("position", CENTER)).distance_to(ball_position) <= radius:
+			count += 1
+	return count
 
 static func _assign_marks(players: Array, team: int, pressers: Array, ball_position: Vector2) -> Dictionary:
 	var assignments := {}
