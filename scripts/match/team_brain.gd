@@ -55,7 +55,7 @@ static func calculate(players: Array, ball: Dictionary, possession_team: int, te
 					if carries_ball and nearest_distance < 5.5:
 						var evade_side := -1.0 if carrier_position.y <= nearest_opponent.y else 1.0
 						dribble_direction = Vector2(direction * 0.55, evade_side * 0.85).normalized()
-					var advance_distance := clampf(nearest_distance * 1.1, 2.5, 7.0) if carries_ball else 1.2
+					var advance_distance := clampf(nearest_distance * 1.1, 2.5, 7.0) if carries_ball else 3.5
 					target = _inside_field(carrier_position + dribble_direction * advance_distance)
 				var role := str(player.get("role", "Balanced")).to_lower()
 				var forward_push := 2.0
