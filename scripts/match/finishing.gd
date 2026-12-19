@@ -34,7 +34,7 @@ static func advance(players: Array, ball: Dictionary, team: int, shirt: int, ela
 			event = "goal"
 		else:
 			var saved := rng.randf() < keeper_quality
-			var parried_wide := saved and rng.randf() < 0.20
+			var parried_wide := saved and rng.randf() < 0.2571
 			var shot_y := clampf(p.y + rng.randf_range(-8.0, 8.0), 2.0, 66.0)
 			if saved and not parried_wide:
 				b["position"] = Vector2(clampf(goal_x - direction * rng.randf_range(1.0, 4.0), 1.0, 104.0), shot_y)
