@@ -1,5 +1,7 @@
 extends RefCounted
 ## Formation-aware team behaviour: support, pressing, marking and offside-line reads.
+const DecisionModel := preload("res://scripts/match/decision_model.gd")
+const Endurance := preload("res://scripts/match/endurance.gd")
 const FIELD := Vector2(105.0, 68.0)
 const CENTER := Vector2(52.5, 34.0)
 
