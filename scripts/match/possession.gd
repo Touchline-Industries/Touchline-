@@ -124,6 +124,7 @@ static func select_pass(players: Array, carrier_index: int, team_sheets: Array =
 		if score > best_score:
 			best_score = score
 			best = {
+				"decision_score": score,
 				"team": team,
 				"passer_index": carrier_index,
 				"receiver_index": i,
@@ -135,6 +136,11 @@ static func select_pass(players: Array, carrier_index: int, team_sheets: Array =
 				"arrival_time": arrival_time,
 				"lane_clearance": lane_clearance
 			}
+	# Do not force a pass just because a teammate is technically reachable.
+	# Low-quality options are rejected; the carrier keeps possession and can
+	# move, protect the ball or reassess on the next simulation tick.
+	if not best.is_empty() and not DecisionModel.should_pass(carrier, best_score, passing_style):
+		return {}
 	return best
 
 ## Law 11: a teammate is offside at the moment the ball is played if they are
