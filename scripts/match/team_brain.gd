@@ -137,7 +137,7 @@ static func calculate(players: Array, ball: Dictionary, possession_team: int, te
 			marked[team] = mark_assignments.keys()
 			for defender_index in mark_assignments:
 				var opponent_index := int(mark_assignments[defender_index])
-				var opponent_position: Vector2 = players[opponent_index].get("position", CENTER)
+				var opponent_position: Vector2 = DecisionModel.predict_runner_position(players[opponent_index], 0.55)
 				var defender: Dictionary = players[int(defender_index)]
 				var goal_side := opponent_position - Vector2(direction * 2.2, 0.0)
 				var home_position: Vector2 = defender.get("home_position", CENTER)
@@ -326,12 +326,14 @@ static func _assign_marks(players: Array, team: int, pressers: Array, ball_posit
 			if int(opponent.get("team", -1)) == team or bool(opponent.get("is_goalkeeper", false)) or used_opponents.has(opponent_index):
 				continue
 			var opponent_position: Vector2 = opponent.get("position", CENTER)
-			var distance := defender_position.distance_to(opponent_position)
-			if distance > 22.0:
+			var predicted_position := DecisionModel.predict_runner_position(opponent, 0.55)
+			var distance := defender_position.distance_to(predicted_position)
+			if distance > 24.0:
 				continue
-			var goal_distance := opponent_position.distance_to(own_goal)
-			var centrality := 1.0 - clampf(absf(opponent_position.y - CENTER.y) / 34.0, 0.0, 1.0)
+			var goal_distance := predicted_position.distance_to(own_goal)
+			var centrality := 1.0 - clampf(absf(predicted_position.y - CENTER.y) / 34.0, 0.0, 1.0)
 			var utility := DecisionModel.marking_utility(defender, opponent, distance, goal_distance, centrality)
+			utility += DecisionModel.runner_threat_utility(opponent, goal_distance, centrality) * 0.30
 			# Prefer goal-side protection: a threatening attacker between the
 			# defender and their own goal is more urgent to track.
 			var goal_side := (opponent_position.x - defender_position.x) * direction > 0.0
