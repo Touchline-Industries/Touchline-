@@ -57,3 +57,22 @@ func test_positioning_and_distance_favour_holding_shape() -> void:
 func test_supported_close_defender_can_commit_to_press() -> void:
 	var defender := {"defending": 75, "work_rate": 80, "decisions": 75, "positioning": 60, "teamwork": 70}
 	runner.check(DecisionModel.should_press(defender, 4.0, 3, 3), "a capable defender with nearby cover should engage a nearby ball carrier")
+
+ 
+func test_marking_prioritises_central_dangerous_attackers() -> void:
+	var defender := {"marking": 75, "positioning": 75, "decisions": 75}
+	var central_forward := {"role": "Forward"}
+	var wide_midfielder := {"role": "Midfielder"}
+	var central_score := DecisionModel.marking_utility(defender, central_forward, 8.0, 12.0, 0.95)
+	var wide_score := DecisionModel.marking_utility(defender, wide_midfielder, 8.0, 27.0, 0.15)
+	runner.check(central_score > wide_score, "marking priority should favour a central attacker closer to goal")
+
+func test_marking_distance_and_defender_attributes_matter() -> void:
+	var capable := {"marking": 90, "positioning": 85, "decisions": 80}
+	var inexperienced := {"marking": 35, "positioning": 40, "decisions": 45}
+	var attacker := {"role": "Forward"}
+	var capable_score := DecisionModel.marking_utility(capable, attacker, 7.0, 18.0, 0.7)
+	var weak_score := DecisionModel.marking_utility(inexperienced, attacker, 7.0, 18.0, 0.7)
+	var distant_score := DecisionModel.marking_utility(capable, attacker, 18.0, 18.0, 0.7)
+	runner.check(capable_score > weak_score, "marking, positioning and decisions should improve marking quality")
+	runner.check(capable_score > distant_score, "a defender should prefer an otherwise equal opponent who is closer")
