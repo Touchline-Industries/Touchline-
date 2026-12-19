@@ -58,6 +58,12 @@ static func calculate(players: Array, ball: Dictionary, possession_team: int, te
 				var side := -1.0 if player_position.y < ball_position.y else 1.0
 				var approach_distance := 2.7 + float(rank) * 1.7
 				var press_target := ball_position - Vector2(direction * approach_distance, side * (1.7 + rank * 0.6))
+				# When nobody owns the ball, the nearest player on each side must
+				# actually contest it. The normal pressing offset leaves players
+				# several metres away, outside the loose-ball control radius, which
+				# can strand a stationary ball and effectively end the match.
+				if possession_team < 0 and rank == 0:
+					press_target = ball_position
 				targets[index] = _inside_field(press_target)
 			var mark_assignments := _assign_marks(players, team, selected_pressers, ball_position)
 			marked[team] = mark_assignments.keys()
