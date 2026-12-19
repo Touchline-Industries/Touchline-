@@ -23,7 +23,7 @@ static func pass_utility(passer: Dictionary, receiver: Dictionary, forward_gain:
 	# difficult to control; open lanes soften that penalty.
 	score -= (1.0 - first_touch) * clampf(1.5 - lane_clearance * 0.12, 0.0, 1.5)
 	if forward_gain < -5.0:
-		score -= 1.0 + maxf(0.0, directness) * 0.25
+		score -= 0.25 + maxf(0.0, directness) * 0.10
 	# Decisions and vision affect how reliably a player identifies the best
 	# option, without overriding the actual spatial risk of the pass.
 	score += (decisions + vision - 1.0) * 0.35
