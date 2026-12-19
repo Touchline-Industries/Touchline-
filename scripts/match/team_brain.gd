@@ -88,7 +88,7 @@ static func calculate(players: Array, ball: Dictionary, possession_team: int, te
 						keeper_target = ball_position
 				targets[i] = _inside_field(keeper_target)
 		if not has_ball:
-			var selected_pressers := _nearest_outfield(players, team, ball_position, 1 + press_level)
+			var selected_pressers := _nearest_outfield(players, team, ball_position, 3 + press_level)
 			pressers[team] = selected_pressers
 			var is_transition := team == transition_team
 			if is_transition:
