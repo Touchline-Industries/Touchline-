@@ -24,3 +24,15 @@ static func pass_utility(passer: Dictionary, receiver: Dictionary, forward_gain:
 	# option, without overriding the actual spatial risk of the pass.
 	score += (decisions + vision - 1.0) * 0.35
 	return score
+
+## A player should not pass merely because a teammate is reachable. The option
+## must beat a context-sensitive quality threshold; otherwise they retain the
+## ball and continue looking for a better action on subsequent ticks.
+static func pass_threshold(passer: Dictionary, passing_style: int) -> float:
+	var decisions := Endurance.effective_rating(passer, "decisions") / 100.0
+	var vision := Endurance.effective_rating(passer, "vision") / 100.0
+	var directness := float(clampi(passing_style, 1, 3) - 2)
+	return 1.05 - (decisions * 0.18 + vision * 0.12) - directness * 0.08
+
+static func should_pass(passer: Dictionary, best_pass_score: float, passing_style: int) -> bool:
+	return best_pass_score >= pass_threshold(passer, passing_style)
