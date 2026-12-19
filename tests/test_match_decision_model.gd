@@ -242,3 +242,17 @@ func test_goalkeeper_does_not_sweep_for_distant_low_danger_ball() -> void:
 	var proactive_keeper := {"pace": 90, "decisions": 90, "positioning": 90, "stamina": 90, "stamina_current": 100}
 	var sweep := DecisionModel.goalkeeper_should_sweep(proactive_keeper, 24.0, 28.0, 45.0, 3)
 	runner.check(not sweep, "even an athletic goalkeeper should not abandon the goal for a distant ball")
+
+func test_pass_leads_fast_goalward_runners() -> void:
+	var runner_profile := {"velocity": Vector2(5.0, 0.0), "off_the_ball": 85, "pace": 88, "decisions": 80}
+	var static_profile := {"velocity": Vector2.ZERO, "off_the_ball": 85, "pace": 88, "decisions": 80}
+	var runner_lead := DecisionModel.pass_lead_distance(runner_profile, 1.2, 1.0)
+	var static_lead := DecisionModel.pass_lead_distance(static_profile, 1.2, 1.0)
+	runner.check(runner_lead > static_lead, "passes should lead players already making a fast forward run")
+
+func test_pass_lead_respects_attacking_direction_and_is_capped() -> void:
+	var runner_profile := {"velocity": Vector2(8.0, 0.0), "off_the_ball": 95, "pace": 95, "decisions": 90}
+	var wrong_way_lead := DecisionModel.pass_lead_distance(runner_profile, 1.0, -1.0)
+	var capped_lead := DecisionModel.pass_lead_distance(runner_profile, 5.0, 1.0)
+	runner.check(is_equal_approx(wrong_way_lead, 0.0), "the pass lead should not send a runner away from the attacking direction")
+	runner.check(capped_lead <= 2.5, "the lead distance should remain controllable rather than overhit the pass")
