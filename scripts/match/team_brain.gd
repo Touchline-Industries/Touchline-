@@ -100,9 +100,20 @@ static func calculate(players: Array, ball: Dictionary, possession_team: int, te
 			for defender_index in mark_assignments:
 				var opponent_index := int(mark_assignments[defender_index])
 				var opponent_position: Vector2 = players[opponent_index].get("position", CENTER)
+				var defender: Dictionary = players[int(defender_index)]
 				var goal_side := opponent_position - Vector2(direction * 2.2, 0.0)
-				var home_position: Vector2 = players[defender_index].get("home_position", CENTER)
+				var home_position: Vector2 = defender.get("home_position", CENTER)
 				var mark_target := goal_side.lerp(home_position, 0.30)
+				# Coordinate the mark with nearby teammates. If another defender
+				# already occupies the same cover pocket, preserve more of this
+				# player's home lane instead of collapsing two defenders together.
+				var nearby_coverage := _teammate_coverage(players, team, int(defender_index), mark_target, 5.5)
+				var own_goal := Vector2(4.0 if team == 0 else FIELD.x - 4.0, CENTER.y)
+				var goal_lane_distance := mark_target.distance_to(own_goal)
+				var threat := clampf((35.0 - opponent_position.distance_to(own_goal)) / 30.0, 0.0, 1.0)
+				var cover_utility := DecisionModel.defensive_cover_utility(defender, goal_lane_distance, threat, nearby_coverage)
+				var home_weight := clampf(0.22 + nearby_coverage * 0.35 - cover_utility * 0.12, 0.18, 0.62)
+				mark_target = goal_side.lerp(home_position, home_weight)
 				targets[int(defender_index)] = _inside_field(mark_target)
 		else:
 			var carrier_index := _carrier_index(players, team, possession_team, ball_position)
@@ -193,6 +204,16 @@ static func _nearby_defensive_support(players: Array, team: int, defender_index:
 		if Vector2(players[i].get("position", CENTER)).distance_to(ball_position) <= radius:
 			count += 1
 	return count
+
+
+static func _teammate_coverage(players: Array, team: int, defender_index: int, target: Vector2, radius: float) -> float:
+	var count := 0
+	for i in players.size():
+		if i == defender_index or int(players[i].get("team", -1)) != team or bool(players[i].get("is_goalkeeper", false)):
+			continue
+		if Vector2(players[i].get("position", CENTER)).distance_to(target) <= radius:
+			count += 1
+	return clampf(float(count) / 2.0, 0.0, 1.0)
 
 static func _assign_marks(players: Array, team: int, pressers: Array, ball_position: Vector2) -> Dictionary:
 	var assignments := {}
