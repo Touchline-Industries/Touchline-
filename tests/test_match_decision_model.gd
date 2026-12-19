@@ -156,3 +156,19 @@ func test_dribbling_becomes_less_attractive_under_close_pressure() -> void:
 	var space_to_carry := DecisionModel.dribble_utility(carrier, 10.0, 20.0, 2, 2)
 	var defender_on_carrier := DecisionModel.dribble_utility(carrier, 1.5, 20.0, 2, 2)
 	runner.check(space_to_carry > defender_on_carrier, "close defensive pressure should discourage a risky dribble")
+
+func test_goalkeeper_steps_out_with_advanced_defensive_line() -> void:
+	var keeper := {"positioning": 75, "decisions": 75, "pace": 65}
+	var conservative := DecisionModel.goalkeeper_depth(keeper, 45.0, 1)
+	var high_line := DecisionModel.goalkeeper_depth(keeper, 45.0, 3)
+	runner.check(high_line > conservative, "a higher defensive line should encourage the goalkeeper to hold a more advanced starting position")
+	var deep_ball := DecisionModel.goalkeeper_depth(keeper, 8.0, 1)
+	runner.check(deep_ball < conservative, "the goalkeeper should protect the goal rather than sweep when the ball is close")
+
+func test_goalkeeper_attributes_improve_lateral_tracking() -> void:
+	var aware_keeper := {"positioning": 90, "decisions": 90}
+	var weak_keeper := {"positioning": 40, "decisions": 40}
+	var ball_y := 55.0
+	var aware_target := DecisionModel.goalkeeper_lateral_tracking(aware_keeper, ball_y)
+	var weak_target := DecisionModel.goalkeeper_lateral_tracking(weak_keeper, ball_y)
+	runner.check(absf(aware_target - ball_y) < absf(weak_target - ball_y), "better positioning and decisions should improve lateral alignment with the ball")
