@@ -172,3 +172,17 @@ func test_goalkeeper_attributes_improve_lateral_tracking() -> void:
 	var aware_target := DecisionModel.goalkeeper_lateral_tracking(aware_keeper, ball_y)
 	var weak_target := DecisionModel.goalkeeper_lateral_tracking(weak_keeper, ball_y)
 	runner.check(absf(aware_target - ball_y) < absf(weak_target - ball_y), "better positioning and decisions should improve lateral alignment with the ball")
+
+func test_settled_support_uses_width_and_player_role() -> void:
+	var fullback := {"role": "Fullback", "off_the_ball": 82, "decisions": 75, "vision": 65, "stamina_current": 90}
+	var central_midfielder := {"role": "Central Midfielder", "off_the_ball": 78, "decisions": 80, "vision": 82, "stamina_current": 90}
+	runner.check(DecisionModel.settled_support_role(fullback, 12.0, 34.0, 30.0, 3, 0, 0.2) == "overlap", "a wide fullback should stretch the pitch with an overlap")
+	runner.check(DecisionModel.settled_support_role(central_midfielder, 34.0, 34.0, 30.0, 2, 0, 0.2) == "underlap", "a central midfielder should attack an inside channel when space is available")
+
+func test_settled_support_preserves_outlet_under_pressure_and_fatigue() -> void:
+	var midfielder := {"role": "Central Midfielder", "off_the_ball": 85, "decisions": 80, "vision": 85, "stamina_current": 90}
+	var pressured := DecisionModel.settled_support_role(midfielder, 34.0, 34.0, 22.0, 2, 1, 0.95)
+	var tired := {"role": "Winger", "off_the_ball": 90, "decisions": 80, "vision": 75, "stamina_current": 15}
+	var tired_role := DecisionModel.settled_support_role(tired, 10.0, 34.0, 22.0, 3, 0, 0.2)
+	runner.check(pressured == "outlet", "under pressure, a capable midfielder should remain a passing outlet")
+	runner.check(tired_role == "hold", "a heavily fatigued player should hold rather than repeatedly make ambitious runs")
