@@ -188,9 +188,9 @@ func test_settled_support_preserves_outlet_under_pressure_and_fatigue() -> void:
 	runner.check(tired_role == "hold", "a heavily fatigued player should hold rather than repeatedly make ambitious runs")
 
 func test_runner_threat_rewards_goalward_movement() -> void:
-	var runner := {"team": 1, "position": Vector2(60.0, 34.0), "velocity": Vector2(-5.0, 0.0), "pace": 85, "off_the_ball": 85}
+	var moving_runner := {"team": 1, "position": Vector2(60.0, 34.0), "velocity": Vector2(-5.0, 0.0), "pace": 85, "off_the_ball": 85}
 	var static_attacker := {"team": 1, "position": Vector2(60.0, 34.0), "velocity": Vector2.ZERO, "pace": 85, "off_the_ball": 85}
-	var running_threat := DecisionModel.runner_threat_utility(runner, 20.0, 0.8)
+	var running_threat := DecisionModel.runner_threat_utility(moving_runner, 20.0, 0.8)
 	var static_threat := DecisionModel.runner_threat_utility(static_attacker, 20.0, 0.8)
 	runner.check(running_threat > static_threat, "defenders should prioritise an attacker making a goalward run")
 
