@@ -163,31 +163,27 @@ static func calculate(players: Array, ball: Dictionary, possession_team: int, te
 				var index := int(support_indices[rank])
 				var player: Dictionary = players[index]
 				var home: Vector2 = player.get("home_position", CENTER)
-				var lane := -1.0 if home.y < CENTER.y else 1.0
-				var run_target := ball_position + Vector2(direction * (5.0 + rank * 3.0), lane * (4.0 + rank * 2.5))
-				if attacking_transition:
-					var player_position: Vector2 = player.get("position", CENTER)
-					var forward_space := (FIELD.x - player_position.x) if direction > 0.0 else player_position.x
-					var support_role := DecisionModel.attacking_support_role(player, home.y, CENTER.y, forward_space, rank)
-					var forward_run := clampf(8.0 + Endurance.effective_rating(player, "pace") * 0.09 + Endurance.effective_rating(player, "off_the_ball") * 0.07, 8.0, 23.0)
-					var lateral := signf(home.y - CENTER.y)
-					if support_role == "overlap":
-						# Fullbacks and wide players stretch beyond the carrier's lane.
-						run_target = ball_position + Vector2(direction * forward_run * 0.85, lateral * 12.0)
-					elif support_role == "underlap":
-						# Central runners attack the inside channel rather than crowding the touchline.
-						run_target = ball_position + Vector2(direction * forward_run, lateral * 4.0)
-					elif support_role == "outlet":
-						# Keep one player behind the ball as a safe recycling option.
-						run_target = ball_position + Vector2(-direction * 5.0, lateral * 8.0)
+				var lateral := signf(home.y - CENTER.y)
+				var player_position: Vector2 = player.get("position", CENTER)
+				var forward_space := (FIELD.x - player_position.x) if direction > 0.0 else player_position.x
+				var nearest_opponent_distance := _nearest_opponent_distance(players, team, player_position)
+				var pressure := 1.0 - clampf(nearest_opponent_distance / 12.0, 0.0, 1.0)
+				var support_role := DecisionModel.attacking_support_role(player, home.y, CENTER.y, forward_space, rank) if attacking_transition else DecisionModel.settled_support_role(player, home.y, CENTER.y, forward_space, int(width_level), rank, pressure)
+				var forward_run := clampf(8.0 + Endurance.effective_rating(player, "pace") * 0.09 + Endurance.effective_rating(player, "off_the_ball") * 0.07, 8.0, 23.0)
+				var run_target := ball_position + Vector2(direction * (5.0 + rank * 3.0), lateral * (4.0 + rank * 2.5))
+				if support_role == "overlap":
+					run_target = ball_position + Vector2(direction * forward_run * (0.85 if attacking_transition else 0.55), lateral * (12.0 if attacking_transition else 9.0))
+				elif support_role == "underlap":
+					run_target = ball_position + Vector2(direction * forward_run * (1.0 if attacking_transition else 0.55), lateral * 4.0)
+				elif support_role == "outlet":
+					run_target = ball_position + Vector2(-direction * 5.0, lateral * 8.0)
 				elif support_role == "hold":
-						run_target = home.lerp(ball_position, 0.22)
-					else:
-						run_target = ball_position + Vector2(direction * forward_run, lateral * 7.0)
-					run_target.y = lerpf(run_target.y, home.y, 0.30)
-				elif rank == 0:
-					run_target.y = lerpf(home.y, ball_position.y, 0.35)
+					run_target = home.lerp(ball_position, 0.22)
+				else:
+					run_target = ball_position + Vector2(direction * forward_run, lateral * 7.0)
+				run_target.y = lerpf(run_target.y, home.y, 0.30)
 				targets[index] = _inside_field(run_target)
+
 	var offside := detect_offside(players, ball_position)
 	return {
 		"targets": targets,
@@ -274,6 +270,15 @@ static func _nearest_supporters(players: Array, team: int, carrier_index: int, p
 	return result
 
 
+
+
+static func _nearest_opponent_distance(players: Array, team: int, point: Vector2) -> float:
+	var nearest := INF
+	for opponent in players:
+		if int(opponent.get("team", -1)) == team or bool(opponent.get("is_goalkeeper", false)):
+			continue
+		nearest = minf(nearest, point.distance_to(Vector2(opponent.get("position", CENTER))))
+	return nearest
 
 static func _nearby_support_count(players: Array, team: int, carrier_index: int, point: Vector2, radius: float) -> int:
 	var count := 0
