@@ -91,3 +91,13 @@ static func recovery_utility(player: Dictionary, distance_to_own_goal: float) ->
 	var teamwork := Endurance.effective_rating(player, "teamwork") / 100.0
 	var work_rate := Endurance.effective_rating(player, "work_rate") / 100.0
 	return positioning * 0.40 + teamwork * 0.30 + work_rate * 0.20 + clampf(distance_to_own_goal / 50.0, 0.0, 1.0) * 0.10
+
+
+## Forward support during a turnover: reward off-ball movement, pace and awareness.
+static func attacking_transition_utility(player: Dictionary, distance_to_ball: float, forward_space: float, teamwork: float) -> float:
+	var off_ball := Endurance.effective_rating(player, "off_the_ball") / 100.0
+	var decisions := Endurance.effective_rating(player, "decisions") / 100.0
+	var pace := Endurance.effective_rating(player, "pace") / 100.0
+	var work_rate := Endurance.effective_rating(player, "work_rate") / 100.0
+	var support_quality := Endurance.effective_rating(player, "teamwork") / 100.0
+	return off_ball * 0.30 + decisions * 0.20 + pace * 0.20 + work_rate * 0.10 + support_quality * 0.20 + clampf(forward_space / 30.0, 0.0, 1.0) * 0.20 + clampf(teamwork, 0.0, 1.0) * 0.10 - maxf(0.0, distance_to_ball) * 0.012
