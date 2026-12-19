@@ -140,3 +140,19 @@ func test_fatigued_support_player_holds_or_offers_outlet() -> void:
 	var tired_winger := {"role": "Winger", "off_the_ball": 90, "decisions": 80, "pace": 90, "stamina_current": 20}
 	var role := DecisionModel.attacking_support_role(tired_winger, 10.0, 34.0, 25.0, 0)
 	runner.check(role != "overlap" and role != "underlap" and role != "runner", "a heavily fatigued player should avoid an ambitious forward support run")
+
+func test_dribbling_utility_rewards_skill_and_forward_space() -> void:
+	var skilled := {"dribbling": 90, "agility": 88, "balance": 85, "decisions": 82, "pace": 80}
+	var limited := {"dribbling": 40, "agility": 45, "balance": 45, "decisions": 45, "pace": 50}
+	var skilled_score := DecisionModel.dribble_utility(skilled, 8.0, 22.0, 2, 2)
+	var limited_score := DecisionModel.dribble_utility(limited, 8.0, 22.0, 2, 2)
+	runner.check(skilled_score > limited_score, "technical and athletic ability should improve the decision to carry the ball")
+	var open_space := DecisionModel.dribble_utility(skilled, 8.0, 25.0, 2, 2)
+	var blocked_space := DecisionModel.dribble_utility(skilled, 8.0, 2.0, 2, 2)
+	runner.check(open_space > blocked_space, "open forward space should make carrying more attractive")
+
+func test_dribbling_becomes_less_attractive_under_close_pressure() -> void:
+	var carrier := {"dribbling": 85, "agility": 85, "balance": 80, "decisions": 80, "pace": 80}
+	var space_to_carry := DecisionModel.dribble_utility(carrier, 10.0, 20.0, 2, 2)
+	var defender_on_carrier := DecisionModel.dribble_utility(carrier, 1.5, 20.0, 2, 2)
+	runner.check(space_to_carry > defender_on_carrier, "close defensive pressure should discourage a risky dribble")
