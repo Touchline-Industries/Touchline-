@@ -27,3 +27,13 @@ func test_receiver_first_touch_matters_more_for_tight_lanes() -> void:
 	var secure_open := DecisionModel.pass_utility(passer, secure_receiver, 5.0, 14.0, 8.0, 0.7, 2)
 	runner.check(secure_tight > poor_tight, "first touch should influence difficult receptions")
 	runner.check((secure_tight - poor_tight) > (secure_open - poor_open), "first touch should matter more when the passing lane is pressured")
+
+func test_carrier_rejects_weak_pass_options() -> void:
+	var average := {"decisions": 55, "vision": 55}
+	runner.check(not DecisionModel.should_pass(average, 0.55, 2), "a player should retain possession when the best available pass is poor")
+
+func test_elite_decision_making_accepts_more_marginal_passes() -> void:
+	var average := {"decisions": 50, "vision": 50}
+	var elite := {"decisions": 90, "vision": 90}
+	runner.check(DecisionModel.pass_threshold(elite, 2) < DecisionModel.pass_threshold(average, 2), "better decisions and vision should lower the pass commitment threshold")
+	runner.check(DecisionModel.should_pass(elite, 0.95, 2), "an elite decision-maker should recognise a reasonable passing option")
