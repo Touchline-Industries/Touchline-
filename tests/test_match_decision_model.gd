@@ -76,3 +76,19 @@ func test_marking_distance_and_defender_attributes_matter() -> void:
 	var distant_score := DecisionModel.marking_utility(capable, attacker, 18.0, 18.0, 0.7)
 	runner.check(capable_score > weak_score, "marking, positioning and decisions should improve marking quality")
 	runner.check(capable_score > distant_score, "a defender should prefer an otherwise equal opponent who is closer")
+
+
+func test_defensive_cover_prioritises_uncovered_threats() -> void:
+	var defender := {"positioning": 80, "decisions": 80, "teamwork": 75}
+	var uncovered := DecisionModel.defensive_cover_utility(defender, 12.0, 0.9, 0.0)
+	var already_covered := DecisionModel.defensive_cover_utility(defender, 12.0, 0.9, 1.0)
+	var low_threat := DecisionModel.defensive_cover_utility(defender, 12.0, 0.2, 0.0)
+	runner.check(uncovered > already_covered, "defenders should prefer spaces not already covered by teammates")
+	runner.check(uncovered > low_threat, "defenders should prioritise cover for more dangerous opponents")
+
+func test_teamwork_and_positioning_improve_cover_decisions() -> void:
+	var organised := {"positioning": 90, "decisions": 85, "teamwork": 90}
+	var disorganised := {"positioning": 45, "decisions": 45, "teamwork": 40}
+	var organised_score := DecisionModel.defensive_cover_utility(organised, 10.0, 0.8, 0.2)
+	var disorganised_score := DecisionModel.defensive_cover_utility(disorganised, 10.0, 0.8, 0.2)
+	runner.check(organised_score > disorganised_score, "positioning, decisions and teamwork should improve coordinated cover")
