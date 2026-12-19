@@ -7,6 +7,7 @@ const INTERCEPTION_RADIUS := 1.10
 const MIN_PASS_DISTANCE := 5.0
 const MAX_PASS_DISTANCE := 32.0
 const Calibration := preload("res://scripts/match/calibration.gd")
+const DecisionModel := preload("res://scripts/match/decision_model.gd")
 
 static func advance(players: Array, ball: Dictionary, possession_team: int, possession_player: int, possession_elapsed: float, delta: float, team_sheets: Array = []) -> Dictionary:
 	var updated_ball: Dictionary = ball.duplicate(true)
@@ -119,7 +120,7 @@ static func select_pass(players: Array, carrier_index: int, team_sheets: Array =
 			continue
 		var forward_gain := (predicted_target.x - origin.x) * direction
 		var lane_clearance := _lane_clearance(players, team, origin, predicted_target)
-		var score := Calibration.pass_score(forward_gain, distance, lane_clearance, arrival_time, carrier, passing_style)
+		var score := DecisionModel.pass_utility(carrier, receiver, forward_gain, distance, lane_clearance, arrival_time, passing_style)
 		if score > best_score:
 			best_score = score
 			best = {
