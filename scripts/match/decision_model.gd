@@ -42,6 +42,18 @@ static func should_pass(passer: Dictionary, best_pass_score: float, passing_styl
 	return best_pass_score >= pass_threshold(passer, passing_style)
 
 
+## Lead a runner into space only when their movement and awareness support it.
+## The lead is deliberately capped so the receiver still has a controllable pass.
+static func pass_lead_distance(receiver: Dictionary, travel_time: float, attacking_direction: float) -> float:
+	var velocity: Vector2 = receiver.get("velocity", Vector2.ZERO)
+	var goalward_speed := maxf(0.0, velocity.x * attacking_direction)
+	var off_ball := Endurance.effective_rating(receiver, "off_the_ball") / 100.0
+	var pace := Endurance.effective_rating(receiver, "pace") / 100.0
+	var decisions := Endurance.effective_rating(receiver, "decisions") / 100.0
+	var run_quality := off_ball * 0.45 + pace * 0.25 + decisions * 0.30
+	return clampf(goalward_speed * maxf(0.0, travel_time) * (0.18 + run_quality * 0.22), 0.0, 2.5)
+
+
 ## Team-level build-up choice: switch an overloaded flank, recycle safely
 ## when pressed, or favour vertical progression when the tactic permits it.
 static func build_up_utility(forward_gain: float, lateral_gain: float, carrier_pressure: float, receiver_pressure: float, width_level: int, risk_level: int) -> float:
