@@ -130,3 +130,20 @@ static func attacking_support_role(player: Dictionary, home_y: float, center_y: 
 	if rank >= 2 or stamina <= 0.35 or decisions < 0.4:
 		return "outlet"
 	return "hold"
+
+
+## Carrying is a choice, not the default whenever a pass is unavailable.
+## Space, close pressure, technical ability and tactical risk all contribute.
+static func dribble_utility(player: Dictionary, nearest_opponent_distance: float, forward_space: float, support_options: int, risk_level: int) -> float:
+	var dribbling := Endurance.effective_rating(player, "dribbling") / 100.0
+	var agility := Endurance.effective_rating(player, "agility") / 100.0
+	var balance := Endurance.effective_rating(player, "balance") / 100.0
+	var decisions := Endurance.effective_rating(player, "decisions") / 100.0
+	var pace := Endurance.effective_rating(player, "pace") / 100.0
+	var pressure := 1.0 - clampf(nearest_opponent_distance / 12.0, 0.0, 1.0)
+	var space := clampf(forward_space / 24.0, 0.0, 1.0)
+	var support := clampf(float(support_options) / 3.0, 0.0, 1.0)
+	return dribbling * 0.28 + agility * 0.18 + balance * 0.12 + decisions * 0.16 + pace * 0.10 + space * 0.22 - pressure * 0.30 + support * 0.08 + float(clampi(risk_level, 1, 3) - 2) * 0.06
+
+static func should_dribble(player: Dictionary, nearest_opponent_distance: float, forward_space: float, support_options: int, risk_level: int) -> bool:
+	return dribble_utility(player, nearest_opponent_distance, forward_space, support_options, risk_level) >= 0.48
