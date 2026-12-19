@@ -12,7 +12,7 @@ const SEEDS := [
 ]
 const METRICS := [
 	"goals", "score_total", "goal_scorers", "team_0_goals", "team_1_goals", "shots", "passes_attempted", "passes_completed",
-	"passes_lost_to_opponent", "passes_uncontrolled", "passes_pressure_triggered", "passes_tempo_triggered", "pass_distance_total", "pass_pressure_distance_total", "pass_pressure_under_1m", "pass_pressure_under_1_5m", "pass_pressure_under_2_25m", "tackles", "fouls", "corners",
+	"passes_lost_to_opponent", "passes_uncontrolled", "passes_pressure_triggered", "passes_tempo_triggered", "pass_distance_total", "pass_pressure_distance_total", "pass_pressure_under_1m", "pass_pressure_under_1_5m", "pass_pressure_under_2_25m", "tackles", "clean_tackle_recoveries", "loose_ball_tackles", "attacker_retained_tackles", "missed_tackles", "fouls", "corners",
 	"penalties_awarded", "penalty_attempts", "penalty_goals",
 	"possession_seconds", "shot_distance_total", "shot_goal_chance_total", "shot_angle_quality_total", "shot_distance_quality_total"
 ]
@@ -102,6 +102,10 @@ func _run_match(seed_value: int) -> Dictionary:
 		"pass_pressure_under_1_5m": 0,
 		"pass_pressure_under_2_25m": 0,
 		"tackles": 0,
+		"clean_tackle_recoveries": 0,
+		"loose_ball_tackles": 0,
+		"attacker_retained_tackles": 0,
+		"missed_tackles": 0,
 		"fouls": 0,
 		"corners": 0,
 		"penalties_awarded": 0,
@@ -200,6 +204,15 @@ func _accumulate_tick(row: Dictionary, previous: Dictionary, current: Dictionary
 			row["goals"] = int(row.goals) + 1
 		if event == "tackle":
 			row["tackles"] = int(row.tackles) + 1
+			match str(event_record.get("tackle_outcome", "")):
+				"clean_recovery":
+					row["clean_tackle_recoveries"] = int(row.clean_tackle_recoveries) + 1
+				"loose_ball":
+					row["loose_ball_tackles"] = int(row.loose_ball_tackles) + 1
+				"attacker_retains":
+					row["attacker_retained_tackles"] = int(row.attacker_retained_tackles) + 1
+				"missed":
+					row["missed_tackles"] = int(row.missed_tackles) + 1
 		if event == "corner":
 			row["corners"] = int(row.corners) + 1
 	var previous_fouls: Dictionary = previous.get("fouls", {})
