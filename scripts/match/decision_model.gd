@@ -76,3 +76,18 @@ static func defensive_cover_utility(defender: Dictionary, distance_to_goal_lane:
 	var teamwork := Endurance.effective_rating(defender, "teamwork") / 100.0
 	var uncovered := 1.0 - clampf(teammate_coverage, 0.0, 1.0)
 	return positioning * 0.30 + decisions * 0.25 + teamwork * 0.20 + clampf(opponent_threat, 0.0, 1.0) * 0.25 + uncovered * 0.20 - maxf(0.0, distance_to_goal_lane) * 0.025 - clampf(teammate_coverage, 0.0, 1.0) * 0.15
+
+
+## Immediate reaction after losing possession. Effective ratings include fatigue.
+static func counterpress_utility(player: Dictionary, distance_to_ball: float, press_level: int) -> float:
+	var work_rate := Endurance.effective_rating(player, "work_rate") / 100.0
+	var decisions := Endurance.effective_rating(player, "decisions") / 100.0
+	var aggression := Endurance.effective_rating(player, "aggression") / 100.0
+	var urgency := 1.0 - clampf(distance_to_ball / 24.0, 0.0, 1.0)
+	return work_rate * 0.35 + decisions * 0.20 + aggression * 0.15 + urgency * 0.30 + float(clampi(press_level, 1, 3) - 1) * 0.08
+
+static func recovery_utility(player: Dictionary, distance_to_own_goal: float) -> float:
+	var positioning := Endurance.effective_rating(player, "positioning") / 100.0
+	var teamwork := Endurance.effective_rating(player, "teamwork") / 100.0
+	var work_rate := Endurance.effective_rating(player, "work_rate") / 100.0
+	return positioning * 0.40 + teamwork * 0.30 + work_rate * 0.20 + clampf(distance_to_own_goal / 50.0, 0.0, 1.0) * 0.10
