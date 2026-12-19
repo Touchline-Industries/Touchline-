@@ -2,7 +2,7 @@ extends RefCounted
 ## Attribute- and context-weighted decision utility for on-ball choices.
 const Endurance := preload("res://scripts/match/endurance.gd")
 
-static func pass_utility(passer: Dictionary, receiver: Dictionary, forward_gain: float, distance: float, lane_clearance: float, arrival_time: float, passing_style: int) -> float:
+static func pass_utility(passer: Dictionary, receiver: Dictionary, forward_gain: float, distance: float, lane_clearance: float, arrival_time: float, passing_style: int, receiver_pressure: float = 99.0) -> float:
 	var passing := Endurance.effective_rating(passer, "passing") / 100.0
 	var vision := Endurance.effective_rating(passer, "vision") / 100.0
 	var decisions := Endurance.effective_rating(passer, "decisions") / 100.0
@@ -15,6 +15,10 @@ static func pass_utility(passer: Dictionary, receiver: Dictionary, forward_gain:
 	score -= distance * (0.018 - directness * 0.004)
 	score += minf(lane_clearance, 8.0) * 0.075
 	score -= arrival_time * 0.15
+	# A clear flight path can still deliver the receiver into immediate pressure.
+	var arrival_pressure := 1.0 - clampf(receiver_pressure / 6.0, 0.0, 1.0)
+	var pressure_resistance := Endurance.effective_rating(receiver, "first_touch") / 100.0
+	score -= arrival_pressure * (0.48 - pressure_resistance * 0.18)
 	# A receiver with poor first touch is less attractive when the pass is
 	# difficult to control; open lanes soften that penalty.
 	score -= (1.0 - first_touch) * clampf(1.5 - lane_clearance * 0.12, 0.0, 1.5)
