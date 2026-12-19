@@ -90,6 +90,9 @@ func _pass_test_players(near_pressure: bool) -> Array:
 	players[9].position = Vector2(20.0, 30.0)
 	players[10].position = Vector2(27.0, 30.0)
 	if near_pressure:
+		# Keep the carrier under immediate pressure while leaving a genuinely
+		# safe outlet away from the defender's challenge and passing lane.
+		players[10].position = Vector2(20.0, 42.0)
 		players[12].position = Vector2(21.2, 30.0)
 	return players
 
