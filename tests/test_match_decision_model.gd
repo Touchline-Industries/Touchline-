@@ -230,3 +230,15 @@ func test_build_up_vertical_risk_follows_team_instruction() -> void:
 	var cautious := DecisionModel.build_up_utility(18.0, 2.0, 8.0, 8.0, 2, 1)
 	var aggressive := DecisionModel.build_up_utility(18.0, 2.0, 8.0, 8.0, 2, 3)
 	runner.check(aggressive > cautious, "higher risk tactics should favour forward progression")
+
+func test_goalkeeper_sweeps_when_reaching_ball_before_attacker() -> void:
+	var proactive_keeper := {"pace": 85, "decisions": 85, "positioning": 85, "stamina": 90, "stamina_current": 100}
+	var should_claim := DecisionModel.goalkeeper_should_sweep(proactive_keeper, 7.0, 14.0, 16.0, 2)
+	var should_hold := DecisionModel.goalkeeper_should_sweep(proactive_keeper, 12.0, 5.0, 16.0, 2)
+	runner.check(should_claim, "a capable goalkeeper should sweep when clearly favoured to reach a dangerous loose ball first")
+	runner.check(not should_hold, "a goalkeeper should hold position when the attacker is likely to reach the ball first")
+
+func test_goalkeeper_does_not_sweep_for_distant_low_danger_ball() -> void:
+	var proactive_keeper := {"pace": 90, "decisions": 90, "positioning": 90, "stamina": 90, "stamina_current": 100}
+	var sweep := DecisionModel.goalkeeper_should_sweep(proactive_keeper, 24.0, 28.0, 45.0, 3)
+	runner.check(not sweep, "even an athletic goalkeeper should not abandon the goal for a distant ball")
