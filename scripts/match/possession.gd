@@ -120,7 +120,8 @@ static func select_pass(players: Array, carrier_index: int, team_sheets: Array =
 			continue
 		var forward_gain := (predicted_target.x - origin.x) * direction
 		var lane_clearance := _lane_clearance(players, team, origin, predicted_target)
-		var score := DecisionModel.pass_utility(carrier, receiver, forward_gain, distance, lane_clearance, arrival_time, passing_style)
+		var receiver_pressure := _nearest_opponent_to_point(players, team, predicted_target)
+		var score := DecisionModel.pass_utility(carrier, receiver, forward_gain, distance, lane_clearance, arrival_time, passing_style, receiver_pressure)
 		if score > best_score:
 			best_score = score
 			best = {
@@ -134,7 +135,8 @@ static func select_pass(players: Array, carrier_index: int, team_sheets: Array =
 				"elapsed": 0.0,
 				"duration": maxf(0.18, origin.distance_to(predicted_target) / PASS_SPEED),
 				"arrival_time": arrival_time,
-				"lane_clearance": lane_clearance
+				"lane_clearance": lane_clearance,
+				"receiver_pressure": receiver_pressure
 			}
 	# Do not force a pass just because a teammate is technically reachable.
 	# Low-quality options are rejected; the carrier keeps possession and can
@@ -184,6 +186,14 @@ static func _nearest_opponent_distance(players: Array, carrier_index: int) -> fl
 			continue
 		best = minf(best, Vector2(players[i].position).distance_to(Vector2(carrier.position)))
 	return best
+
+static func _nearest_opponent_to_point(players: Array, team: int, point: Vector2) -> float:
+	var nearest := INF
+	for player in players:
+		if int(player.get("team", -1)) == team:
+			continue
+		nearest = minf(nearest, Vector2(player.get("position", point)).distance_to(point))
+	return nearest if is_finite(nearest) else 99.0
 
 static func _lane_clearance(players: Array, team: int, start: Vector2, finish: Vector2) -> float:
 	var nearest := INF
