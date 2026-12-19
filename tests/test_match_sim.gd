@@ -115,6 +115,7 @@ func _passing_test_players() -> Array:
 
 func test_pass_selection_prefers_a_teammate_and_records_arrival_data() -> void:
 	var players := _passing_test_players()
+	players[10].position = Vector2(36.0, 10.0)
 	var choice: Dictionary = Possession.select_pass(players, 9)
 	runner.check(not choice.is_empty(), "a viable teammate should be selected for a pass")
 	runner.check(int(players[choice.receiver_index].team) == int(players[9].team), "pass receiver must be a teammate")
