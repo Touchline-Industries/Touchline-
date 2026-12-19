@@ -193,3 +193,19 @@ static func settled_support_role(player: Dictionary, home_y: float, center_y: fl
 	if rank == 1 and central_role and vision > 0.62 and decisions > 0.58:
 		return "outlet"
 	return "hold"
+
+
+## Track forward runs instead of marking only the attacker's current location.
+static func runner_threat_utility(opponent: Dictionary, distance_to_goal: float, centrality: float) -> float:
+	var velocity: Vector2 = opponent.get("velocity", Vector2.ZERO)
+	var team := int(opponent.get("team", 0))
+	var goalward_speed := maxf(0.0, velocity.x if team == 1 else -velocity.x)
+	var pace := Endurance.effective_rating(opponent, "pace") / 100.0
+	var off_ball := Endurance.effective_rating(opponent, "off_the_ball") / 100.0
+	var depth_threat := clampf((38.0 - distance_to_goal) / 34.0, 0.0, 1.0)
+	return depth_threat * 0.45 + clampf(centrality, 0.0, 1.0) * 0.20 + clampf(goalward_speed / 6.5, 0.0, 1.0) * 0.20 + pace * 0.08 + off_ball * 0.07
+
+static func predict_runner_position(opponent: Dictionary, lead_seconds: float = 0.65) -> Vector2:
+	var position: Vector2 = opponent.get("position", Vector2.ZERO)
+	var velocity: Vector2 = opponent.get("velocity", Vector2.ZERO)
+	return position + velocity * clampf(lead_seconds, 0.0, 1.2)
