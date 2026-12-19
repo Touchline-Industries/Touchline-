@@ -160,12 +160,24 @@ static func calculate(players: Array, ball: Dictionary, possession_team: int, te
 				var run_target := ball_position + Vector2(direction * (5.0 + rank * 3.0), lane * (4.0 + rank * 2.5))
 				if attacking_transition:
 					var player_position: Vector2 = player.get("position", CENTER)
-					var forward_run := clampf(10.0 + Endurance.effective_rating(player, "pace") * 0.10 + Endurance.effective_rating(player, "off_the_ball") * 0.08, 10.0, 28.0)
-					var channel_offset := -1.0 if rank % 2 == 0 else 1.0
-					run_target = ball_position + Vector2(direction * forward_run, channel_offset * (7.0 + rank * 3.0))
-					# Avoid sending the runner beyond the goal line or into the
-					# carrier's lane; the receiver should offer a usable outlet.
-					run_target.y = lerpf(run_target.y, home.y, 0.25)
+					var forward_space := (FIELD.x - player_position.x) if direction > 0.0 else player_position.x
+					var support_role := DecisionModel.attacking_support_role(player, home.y, CENTER.y, forward_space, rank)
+					var forward_run := clampf(8.0 + Endurance.effective_rating(player, "pace") * 0.09 + Endurance.effective_rating(player, "off_the_ball") * 0.07, 8.0, 23.0)
+					var lateral := signf(home.y - CENTER.y)
+					if support_role == "overlap":
+						# Fullbacks and wide players stretch beyond the carrier's lane.
+						run_target = ball_position + Vector2(direction * forward_run * 0.85, lateral * 12.0)
+					elif support_role == "underlap":
+						# Central runners attack the inside channel rather than crowding the touchline.
+						run_target = ball_position + Vector2(direction * forward_run, lateral * 4.0)
+					elif support_role == "outlet":
+						# Keep one player behind the ball as a safe recycling option.
+						run_target = ball_position + Vector2(-direction * 5.0, lateral * 8.0)
+				elif support_role == "hold":
+						run_target = home.lerp(ball_position, 0.22)
+					else:
+						run_target = ball_position + Vector2(direction * forward_run, lateral * 7.0)
+					run_target.y = lerpf(run_target.y, home.y, 0.30)
 				elif rank == 0:
 					run_target.y = lerpf(home.y, ball_position.y, 0.35)
 				targets[index] = _inside_field(run_target)
