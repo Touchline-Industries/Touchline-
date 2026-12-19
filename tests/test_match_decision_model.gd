@@ -126,3 +126,17 @@ func test_attacking_transition_prefers_players_with_forward_space() -> void:
 	var open_lane := DecisionModel.attacking_transition_utility(runner_profile, 10.0, 28.0, 0.5)
 	var blocked_lane := DecisionModel.attacking_transition_utility(runner_profile, 10.0, 2.0, 0.5)
 	runner.check(open_lane > blocked_lane, "players with more forward space should be preferred for counterattacking runs")
+
+
+func test_attacking_support_assigns_distinct_roles() -> void:
+	var fullback := {"role": "Fullback", "off_the_ball": 80, "decisions": 75, "pace": 82, "stamina_current": 90}
+	var midfielder := {"role": "Central Midfielder", "off_the_ball": 80, "decisions": 80, "pace": 70, "stamina_current": 90}
+	var outlet := {"role": "Central Midfielder", "off_the_ball": 45, "decisions": 35, "pace": 55, "stamina_current": 90}
+	runner.check(DecisionModel.attacking_support_role(fullback, 12.0, 34.0, 30.0, 0) == "overlap", "a fit wide defender should offer an overlapping run")
+	runner.check(DecisionModel.attacking_support_role(midfielder, 34.0, 34.0, 30.0, 0) == "underlap", "a central midfielder should attack the inside channel")
+	runner.check(DecisionModel.attacking_support_role(outlet, 34.0, 34.0, 30.0, 2) == "outlet", "a lower-priority support player should preserve a safe passing outlet")
+
+func test_fatigued_support_player_holds_or_offers_outlet() -> void:
+	var tired_winger := {"role": "Winger", "off_the_ball": 90, "decisions": 80, "pace": 90, "stamina_current": 20}
+	var role := DecisionModel.attacking_support_role(tired_winger, 10.0, 34.0, 25.0, 0)
+	runner.check(role != "overlap" and role != "underlap" and role != "runner", "a heavily fatigued player should avoid an ambitious forward support run")
