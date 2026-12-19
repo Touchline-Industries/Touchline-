@@ -36,3 +36,22 @@ static func pass_threshold(passer: Dictionary, passing_style: int) -> float:
 
 static func should_pass(passer: Dictionary, best_pass_score: float, passing_style: int) -> bool:
 	return best_pass_score >= pass_threshold(passer, passing_style)
+
+
+## Defensive choices: pressure versus preserving the block.
+## Support is the number of nearby teammates able to cover the pressing player's space.
+static func defensive_press_utility(defender: Dictionary, distance_to_ball: float, press_level: int, nearby_support: int) -> float:
+	var defending := Endurance.effective_rating(defender, "defending") / 100.0
+	var work_rate := Endurance.effective_rating(defender, "work_rate") / 100.0
+	var decisions := Endurance.effective_rating(defender, "decisions") / 100.0
+	var support := clampf(float(nearby_support) / 3.0, 0.0, 1.0)
+	return 0.40 + defending * 0.30 + work_rate * 0.25 + decisions * 0.05 + float(clampi(press_level, 1, 3) - 1) * 0.08 + support * 0.12 - maxf(0.0, distance_to_ball) * 0.025
+
+static func defensive_shape_utility(defender: Dictionary, distance_to_ball: float, press_level: int) -> float:
+	var positioning := Endurance.effective_rating(defender, "positioning") / 100.0
+	var decisions := Endurance.effective_rating(defender, "decisions") / 100.0
+	var teamwork := Endurance.effective_rating(defender, "teamwork") / 100.0
+	return 0.25 + positioning * 0.30 + decisions * 0.15 + teamwork * 0.15 + float(3 - clampi(press_level, 1, 3)) * 0.06 + clampf(distance_to_ball / 20.0, 0.0, 1.0) * 0.10
+
+static func should_press(defender: Dictionary, distance_to_ball: float, press_level: int, nearby_support: int) -> bool:
+	return defensive_press_utility(defender, distance_to_ball, press_level, nearby_support) >= defensive_shape_utility(defender, distance_to_ball, press_level)
