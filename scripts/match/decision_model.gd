@@ -183,6 +183,20 @@ static func goalkeeper_lateral_tracking(keeper: Dictionary, ball_y: float) -> fl
 	return lerpf(34.0, ball_y, tracking)
 
 
+## A goalkeeper sweeps only when the ball is reachable before the attacker.
+## The decision weighs the keeper's pace and judgement against the race and
+## how close the danger is to the goal; it does not blindly chase every ball.
+static func goalkeeper_should_sweep(keeper: Dictionary, keeper_distance: float, attacker_distance: float, ball_distance_from_goal: float, line_level: int) -> bool:
+	var pace := Endurance.effective_rating(keeper, "pace") / 100.0
+	var decisions := Endurance.effective_rating(keeper, "decisions") / 100.0
+	var positioning := Endurance.effective_rating(keeper, "positioning") / 100.0
+	var race_advantage := clampf((attacker_distance - keeper_distance + 2.0) / 10.0, 0.0, 1.0)
+	var danger := 1.0 - clampf(ball_distance_from_goal / 28.0, 0.0, 1.0)
+	var line_support := float(clampi(line_level, 1, 3) - 1) / 2.0
+	var utility := race_advantage * 0.55 + danger * 0.15 + pace * 0.12 + decisions * 0.10 + positioning * 0.05 + line_support * 0.03
+	return utility >= 0.56 and keeper_distance <= 20.0 and attacker_distance <= 18.0
+
+
 ## Settled-possession movement balances penetration, width and defensive security.
 static func settled_support_role(player: Dictionary, home_y: float, center_y: float, forward_space: float, width_level: int, rank: int, pressure: float) -> String:
 	var role := str(player.get("role", "")).to_lower()
