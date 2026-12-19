@@ -38,8 +38,13 @@ static func pass_threshold(passer: Dictionary, passing_style: int) -> float:
 	var directness := float(clampi(passing_style, 1, 3) - 2)
 	return 1.05 - (decisions * 0.18 + vision * 0.12) - directness * 0.08
 
-static func should_pass(passer: Dictionary, best_pass_score: float, passing_style: int) -> bool:
-	return best_pass_score >= pass_threshold(passer, passing_style)
+static func should_pass(passer: Dictionary, best_pass_score: float, passing_style: int, carrier_pressure: float = 99.0) -> bool:
+	# Under immediate pressure, a merely safe outlet can be preferable to
+	# retaining the ball until the defender wins it. Skilled decision-makers
+	# still set the baseline threshold; pressure only creates a modest urgency
+	# discount, capped so it cannot justify an obviously poor pass.
+	var urgency := 1.0 - clampf(carrier_pressure / 3.0, 0.0, 1.0)
+	return best_pass_score >= pass_threshold(passer, passing_style) - urgency * 0.18
 
 
 ## Lead a runner into space only when their movement and awareness support it.
@@ -242,7 +247,7 @@ static func settled_support_role(player: Dictionary, home_y: float, center_y: fl
 static func runner_threat_utility(opponent: Dictionary, distance_to_goal: float, centrality: float) -> float:
 	var velocity: Vector2 = opponent.get("velocity", Vector2.ZERO)
 	var team := int(opponent.get("team", 0))
-	var goalward_speed := maxf(0.0, velocity.x if team == 1 else -velocity.x)
+	var goalward_speed := maxf(0.0, -velocity.x if team == 1 else velocity.x)
 	var pace := Endurance.effective_rating(opponent, "pace") / 100.0
 	var off_ball := Endurance.effective_rating(opponent, "off_the_ball") / 100.0
 	var depth_threat := clampf((38.0 - distance_to_goal) / 34.0, 0.0, 1.0)
