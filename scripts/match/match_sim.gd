@@ -106,6 +106,8 @@ func step(capture_snapshot: bool = true) -> Dictionary:
 		_state.players = Endurance.advance(_state.players, STEP_SECONDS, true)
 		var transition_team := _last_possession_team if _last_possession_team >= 0 and _state.possession_team >= 0 and _last_possession_team != _state.possession_team else -1
 		var brain: Dictionary = TeamBrain.calculate(_state.players, _state.ball, _state.possession_team, _state.teams, transition_team)
+		if _state.possession_team >= 0:
+			_last_possession_team = _state.possession_team
 		_state.offside_team = int(brain.offside_team)
 		_state.offside_players = brain.offside_players.duplicate()
 		_state.offside_lines = brain.offside_lines.duplicate(true)
@@ -117,7 +119,6 @@ func step(capture_snapshot: bool = true) -> Dictionary:
 		_state.possession_team = int(possession.possession_team)
 		_state.possession_player = int(possession.possession_player)
 		_state.possession_elapsed = float(possession.possession_elapsed)
-		_last_possession_team = _state.possession_team
 		var carrier_index := _state.possession_team * 11 + _state.possession_player
 		var finishing_team := _state.possession_team
 		var finishing_player := _state.possession_player
