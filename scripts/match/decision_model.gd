@@ -55,3 +55,15 @@ static func defensive_shape_utility(defender: Dictionary, distance_to_ball: floa
 
 static func should_press(defender: Dictionary, distance_to_ball: float, press_level: int, nearby_support: int) -> bool:
 	return defensive_press_utility(defender, distance_to_ball, press_level, nearby_support) >= defensive_shape_utility(defender, distance_to_ball, press_level)
+
+ 
+## Marking priority balances opponent threat, proximity and defender suitability.
+static func marking_utility(defender: Dictionary, opponent: Dictionary, distance: float, opponent_goal_distance: float, centrality: float) -> float:
+	var marking := Endurance.effective_rating(defender, "marking") / 100.0
+	var positioning := Endurance.effective_rating(defender, "positioning") / 100.0
+	var decisions := Endurance.effective_rating(defender, "decisions") / 100.0
+	var threat := clampf((35.0 - opponent_goal_distance) / 30.0, 0.0, 1.0)
+	var central_threat := clampf(centrality, 0.0, 1.0)
+	var role := str(opponent.get("role", "")).to_lower()
+	var attacking_role_bonus := 0.12 if ("forward" in role or "wing" in role or "attack" in role) else 0.0
+	return marking * 0.25 + positioning * 0.25 + decisions * 0.15 + threat * 0.20 + central_threat * 0.15 + attacking_role_bonus - maxf(0.0, distance) * 0.025
