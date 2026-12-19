@@ -31,7 +31,26 @@ static func calculate(players: Array, ball: Dictionary, possession_team: int, te
 			if has_ball:
 				var carrier_index := _carrier_index(players, team, possession_team, ball_position)
 				if i == carrier_index:
-					target = Vector2(player.get("position", CENTER)) + Vector2(direction * 12.0, 0.0)
+					# Carrier movement is space-seeking rather than a fixed sprint.
+					# Advance into open grass, but evade a nearby defender laterally
+					# when the direct route is crowded.
+					var carrier_position: Vector2 = player.get("position", CENTER)
+					var nearest_distance := INF
+					var nearest_opponent := CENTER
+					for opponent in players:
+						if int(opponent.get("team", -1)) == team or bool(opponent.get("is_goalkeeper", false)):
+							continue
+						var opponent_position: Vector2 = opponent.get("position", CENTER)
+						var opponent_distance := carrier_position.distance_to(opponent_position)
+						if opponent_distance < nearest_distance:
+							nearest_distance = opponent_distance
+							nearest_opponent = opponent_position
+					var dribble_direction := Vector2(direction, 0.0)
+					if nearest_distance < 5.5:
+						var evade_side := -1.0 if carrier_position.y <= nearest_opponent.y else 1.0
+						dribble_direction = Vector2(direction * 0.55, evade_side * 0.85).normalized()
+					var advance_distance := clampf(nearest_distance * 1.1, 2.5, 7.0)
+					target = _inside_field(carrier_position + dribble_direction * advance_distance)
 				var role := str(player.get("role", "Balanced")).to_lower()
 				var forward_push := 2.0
 				if "attack" in role or "forward" in role or "wing" in role:
