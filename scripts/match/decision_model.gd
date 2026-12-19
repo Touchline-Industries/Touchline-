@@ -101,3 +101,32 @@ static func attacking_transition_utility(player: Dictionary, distance_to_ball: f
 	var work_rate := Endurance.effective_rating(player, "work_rate") / 100.0
 	var support_quality := Endurance.effective_rating(player, "teamwork") / 100.0
 	return off_ball * 0.30 + decisions * 0.20 + pace * 0.20 + work_rate * 0.10 + support_quality * 0.20 + clampf(forward_space / 30.0, 0.0, 1.0) * 0.20 + clampf(teamwork, 0.0, 1.0) * 0.10 - maxf(0.0, distance_to_ball) * 0.012
+
+
+## Select a distinct support job during a fast attack. A team needs a runner,
+## a width option and a safety outlet rather than three identical forward runs.
+static func attacking_support_role(player: Dictionary, home_y: float, center_y: float, forward_space: float, rank: int) -> String:
+	var role := str(player.get("role", "")).to_lower()
+	var off_ball := Endurance.effective_rating(player, "off_the_ball") / 100.0
+	var decisions := Endurance.effective_rating(player, "decisions") / 100.0
+	var pace := Endurance.effective_rating(player, "pace") / 100.0
+	var stamina := float(player.get("stamina_current", 100.0)) / 100.0
+	var wide_role := ("wing" in role or "wide" in role or "back" in role or "full" in role)
+	var central_role := ("mid" in role or "center" in role or "central" in role)
+	var wide_lane := absf(home_y - center_y) >= 10.0
+	# The highest-ranked runner attacks space. A wide player is more likely to
+	# overlap; a central player is more likely to underlap. Fatigue and poor
+	# decisions temper the ambition and preserve a reliable outlet.
+	if rank == 0 and stamina > 0.35 and forward_space > 8.0 and off_ball + pace + decisions > 1.75:
+		if wide_role and wide_lane:
+			return "overlap"
+		if central_role:
+			return "underlap"
+		return "runner"
+	if rank == 1 and wide_role and wide_lane and stamina > 0.25:
+		return "overlap"
+	if rank == 1 and central_role and off_ball > 0.55 and stamina > 0.4:
+		return "underlap"
+	if rank >= 2 or stamina <= 0.35 or decisions < 0.4:
+		return "outlet"
+	return "hold"
