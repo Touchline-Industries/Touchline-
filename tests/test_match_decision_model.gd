@@ -37,3 +37,23 @@ func test_elite_decision_making_accepts_more_marginal_passes() -> void:
 	var elite := {"decisions": 90, "vision": 90}
 	runner.check(DecisionModel.pass_threshold(elite, 2) < DecisionModel.pass_threshold(average, 2), "better decisions and vision should lower the pass commitment threshold")
 	runner.check(DecisionModel.should_pass(elite, 0.95, 2), "an elite decision-maker should recognise a reasonable passing option")
+
+ 
+func test_pressing_instruction_and_work_rate_increase_press_preference() -> void:
+	var average := {"defending": 55, "work_rate": 55, "decisions": 55, "positioning": 55, "teamwork": 55}
+	var high_work_rate := {"defending": 55, "work_rate": 90, "decisions": 55, "positioning": 55, "teamwork": 55}
+	var supported := DecisionModel.defensive_press_utility(average, 5.0, 3, 2)
+	var unsupported := DecisionModel.defensive_press_utility(average, 5.0, 3, 0)
+	var hard_worker := DecisionModel.defensive_press_utility(high_work_rate, 5.0, 3, 2)
+	runner.check(supported > unsupported, "nearby teammates should make pressing more attractive by providing cover")
+	runner.check(hard_worker > supported, "a player with higher work rate should be more willing to press")
+
+func test_positioning_and_distance_favour_holding_shape() -> void:
+	var poor_positioning := {"defending": 50, "work_rate": 50, "decisions": 50, "positioning": 40, "teamwork": 50}
+	var strong_positioning := {"defending": 50, "work_rate": 50, "decisions": 80, "positioning": 90, "teamwork": 80}
+	runner.check(not DecisionModel.should_press(poor_positioning, 16.0, 1, 0), "a distant defender without support should preserve the block")
+	runner.check(DecisionModel.defensive_shape_utility(strong_positioning, 16.0, 1) > DecisionModel.defensive_shape_utility(poor_positioning, 16.0, 1), "positioning, decisions and teamwork should improve shape-preservation utility")
+
+func test_supported_close_defender_can_commit_to_press() -> void:
+	var defender := {"defending": 75, "work_rate": 80, "decisions": 75, "positioning": 60, "teamwork": 70}
+	runner.check(DecisionModel.should_press(defender, 4.0, 3, 3), "a capable defender with nearby cover should engage a nearby ball carrier")
