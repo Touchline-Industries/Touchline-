@@ -11,6 +11,7 @@ var simulation
 var pitch := MatchPitch.new()
 var minute := 0
 var speed_multiplier := 1.0
+const BASE_SIMULATION_TICKS_PER_REAL_SECOND := 60.0
 var _play_ticks := 0
 var _accumulator := 0.0
 var _half_time_wait := -1.0
@@ -313,7 +314,7 @@ func _process(delta: float) -> void:
 		if _half_time_wait <= 0.0:
 			_tick_once()
 		return
-	_accumulator += delta * 600.0 * speed_multiplier
+	_accumulator += delta * BASE_SIMULATION_TICKS_PER_REAL_SECOND * speed_multiplier
 	var steps := 0
 	while _accumulator >= 1.0 and steps < 60 and not _completed:
 		_tick_once()
