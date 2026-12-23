@@ -15,6 +15,7 @@ static func calculate(players: Array, ball: Dictionary, possession_team: int, te
 	for team in 2:
 		var direction := 1.0 if team == 0 else -1.0
 		var has_ball := team == possession_team
+		var carrier_index := _carrier_index(players, team, possession_team, ball_position, possession_player)
 		var tactic := _tactics_for(team_sheets, team)
 		var width_level := clampf(float(tactic.get("width", 1)), 1.0, 3.0)
 		var line_level := clampf(float(tactic.get("line", 1)), 1.0, 3.0)
@@ -31,7 +32,6 @@ static func calculate(players: Array, ball: Dictionary, possession_team: int, te
 			target.x += horizontal_shift
 			target.y = CENTER.y + (home.y - CENTER.y) * width_factor + vertical_shift
 			if has_ball:
-				var carrier_index := _carrier_index(players, team, possession_team, ball_position, possession_player)
 				if i == carrier_index:
 					# Carrier movement is space-seeking rather than a fixed sprint.
 					# Advance into open grass, but evade a nearby defender laterally
@@ -171,7 +171,6 @@ static func calculate(players: Array, ball: Dictionary, possession_team: int, te
 				mark_target = goal_side.lerp(home_position, home_weight)
 				targets[int(defender_index)] = _inside_field(mark_target)
 		else:
-			var carrier_index := _carrier_index(players, team, possession_team, ball_position)
 			var attacking_transition := transition_team >= 0 and transition_team != team
 			var support_indices := _nearest_supporters(players, team, carrier_index, ball_position, 3)
 			if attacking_transition:
