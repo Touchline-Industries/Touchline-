@@ -5,7 +5,7 @@ const Endurance := preload("res://scripts/match/endurance.gd")
 const FIELD := Vector2(105.0, 68.0)
 const CENTER := Vector2(52.5, 34.0)
 
-static func calculate(players: Array, ball: Dictionary, possession_team: int, team_sheets: Array, transition_team: int = -1) -> Dictionary:
+static func calculate(players: Array, ball: Dictionary, possession_team: int, team_sheets: Array, transition_team: int = -1, possession_player: int = -1) -> Dictionary:
 	var ball_position: Vector2 = ball.get("position", CENTER)
 	var targets: Array = []
 	for player in players:
@@ -31,7 +31,7 @@ static func calculate(players: Array, ball: Dictionary, possession_team: int, te
 			target.x += horizontal_shift
 			target.y = CENTER.y + (home.y - CENTER.y) * width_factor + vertical_shift
 			if has_ball:
-				var carrier_index := _carrier_index(players, team, possession_team, ball_position)
+				var carrier_index := _carrier_index(players, team, possession_team, ball_position, possession_player)
 				if i == carrier_index:
 					# Carrier movement is space-seeking rather than a fixed sprint.
 					# Advance into open grass, but evade a nearby defender laterally
@@ -69,7 +69,7 @@ static func calculate(players: Array, ball: Dictionary, possession_team: int, te
 			else:
 				target.x += direction * ((line_level - 2.0) * 2.0)
 			targets[i] = _inside_field(target)
-			if bool(player.get("is_goalkeeper", false)):
+			if bool(player.get("is_goalkeeper", false)) and i != carrier_index:
 				var keeper_target: Vector2 = targets[i]
 				var own_goal_x := 4.0 if team == 0 else FIELD.x - 4.0
 				var ball_distance_from_goal := maxf(0.0, (ball_position.x - own_goal_x) * direction)
@@ -364,7 +364,11 @@ static func _assign_marks(players: Array, team: int, pressers: Array, ball_posit
 			used_opponents.append(best_index)
 	return assignments
 
-static func _carrier_index(players: Array, team: int, possession_team: int, ball_position: Vector2) -> int:
+static func _carrier_index(players: Array, team: int, possession_team: int, ball_position: Vector2, possession_player: int = -1) -> int:
+	if possession_team == team and possession_player >= 0:
+		var exact_index := team * 11 + possession_player
+		if exact_index >= 0 and exact_index < players.size() and int(players[exact_index].get("team", -1)) == team:
+			return exact_index
 	if possession_team == team:
 		for i in players.size():
 			if int(players[i].get("team", -1)) == team and Vector2(players[i].get("position", CENTER)).distance_to(ball_position) <= 2.5:
