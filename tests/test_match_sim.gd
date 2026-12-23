@@ -313,6 +313,24 @@ func test_active_carrier_keeps_an_attacking_run_target() -> void:
 	var brain: Dictionary = TeamBrain.calculate(players, {"position": Vector2(45.75, 34.0)}, 0, [])
 	runner.check(Vector2(brain.targets[carrier_index]).x > 50.0, "the ball carrier should continue moving toward the attacking goal")
 
+
+func test_goalkeeper_carrier_is_not_pinned_to_goal_by_keeper_positioning() -> void:
+	var players := _team_brain_players()
+	var keeper_index := 0
+	var keeper_position: Vector2 = players[keeper_index].position
+	var ball_position := keeper_position + Vector2(0.75, 0.0)
+	var brain: Dictionary = TeamBrain.calculate(players, {"position": ball_position}, 0, [], -1, 0)
+	var keeper_target: Vector2 = brain.targets[keeper_index]
+	runner.check(keeper_target.x > keeper_position.x + 3.0, "a goalkeeper in possession must receive an on-ball movement target instead of being pinned to the goal line")
+
+func test_team_brain_uses_authoritative_possession_player() -> void:
+	var players := _team_brain_players()
+	players[9].position = Vector2(45.0, 34.0)
+	players[0].position = Vector2(45.0, 34.0)
+	var brain: Dictionary = TeamBrain.calculate(players, {"position": Vector2(45.75, 34.0)}, 0, [], -1, 9)
+	var carrier_target: Vector2 = brain.targets[9]
+	runner.check(carrier_target.x > 48.0, "the exact possession player must receive the carrier target even when another teammate is equally close to the ball")
+
 func test_live_tactics_commands_update_the_team_sheet() -> void:
 	var setup := MatchSetup.build([], 501)
 	var sim := MatchSim.new(setup, 501)
