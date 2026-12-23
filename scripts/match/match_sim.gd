@@ -105,7 +105,7 @@ func step(capture_snapshot: bool = true) -> Dictionary:
 	if _state.phase == "first_half" or _state.phase == "second_half":
 		_state.players = Endurance.advance(_state.players, STEP_SECONDS, true)
 		var transition_team := _last_possession_team if _last_possession_team >= 0 and _state.possession_team >= 0 and _last_possession_team != _state.possession_team else -1
-		var brain: Dictionary = TeamBrain.calculate(_state.players, _state.ball, _state.possession_team, _state.teams, transition_team)
+		var brain: Dictionary = TeamBrain.calculate(_state.players, _state.ball, _state.possession_team, _state.teams, transition_team, _state.possession_player)
 		if _state.possession_team >= 0:
 			_last_possession_team = _state.possession_team
 		_state.offside_team = int(brain.offside_team)
