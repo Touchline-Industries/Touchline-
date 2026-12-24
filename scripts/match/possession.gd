@@ -224,10 +224,12 @@ static func _find_interceptor(players: Array, passing_team: int, start: Vector2,
 			continue
 		var defender_end: Vector2 = players[i].get("position", start)
 		var defender_start: Vector2 = players[i].get("previous_position", defender_end)
-		# A defender already standing beside the passer is not an interception
-		# at the instant the ball leaves the foot; the tackle system owns that
-		# contact. Otherwise compare both moving paths over the same tick.
-		if defender_start.distance_to(start) < 1.0:
+		# A defender within the immediate 1.5m pressure radius is challenging the
+		# carrier, not intercepting a pass that has already travelled. The
+		# tackle system owns that release-point contact; beyond it, compare both
+		# moving paths over the same tick. This matches the pressure trigger and
+		# avoids turning almost every pressured pass into an instant turnover.
+		if defender_start.distance_to(start) < 1.5:
 			continue
 		var distance := _moving_path_clearance(start, finish, defender_start, defender_end)
 		if distance < best_distance:
