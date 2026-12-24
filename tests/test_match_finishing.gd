@@ -180,3 +180,42 @@ func test_shot_diagnostics_and_goal_accounting_stay_consistent() -> void:
 	var score_total := int(result.home_goals) + int(result.away_goals)
 	runner.check(goal_events == score_total, "goal event count must match final score total")
 	runner.check(score_total == result.goal_scorers.size(), "goal scorer records must match final score total")
+
+func test_on_target_non_goal_always_resolves_as_goalkeeper_save() -> void:
+	var players := _players()
+	players[9].position = Vector2(89.0, 34.0)
+	players[9].shooting = 60
+	players[9].composure = 50
+	players[11].position = Vector2(102.0, 34.0)
+	# Weak keeper rating previously caused frequent on-target non-goal fallthrough into miss/goal kick.
+	players[11].keeping = 15
+	players[11].positioning = 40
+	var on_target_non_goals := 0
+	var off_target_misses := 0
+	for seed_value in range(1, 30001):
+		var rng := RandomNumberGenerator.new()
+		rng.seed = seed_value
+		var ball := {"position": players[9].position, "in_play": true}
+		var result := Finishing.advance(players, ball, 0, 9, 2.0, rng)
+		var ev := str(result.event)
+		if ev not in ["goal", "save", "miss"]:
+			continue
+		if bool(result.event_data.get("blocked", false)):
+			continue
+		var on_target := bool(result.event_data.get("on_target", false))
+		if on_target and ev != "goal":
+			on_target_non_goals += 1
+			runner.check(ev == "save", "on-target non-goal must resolve as a goalkeeper save, never a miss")
+			var save_outcome := str(result.event_data.get("save_outcome", ""))
+			runner.check(save_outcome in ["caught", "parried_wide", "rebound"], "on-target non-goal must record a catch, parry_wide, or rebound outcome")
+			if save_outcome != "caught":
+				runner.check(int(result.ball.get("last_touch_team", -1)) == 1, "non-caught on-target save must attribute last touch to the defending team")
+		elif not on_target:
+			off_target_misses += 1
+			runner.check(ev == "miss", "off-target shot must resolve as a miss")
+			runner.check(str(result.event_data.get("shot_outcome", "")) == "miss", "off-target shot must record shot_outcome=miss")
+			runner.check(int(result.ball.get("last_touch_team", -1)) == 0, "off-target shot must attribute last touch to the attacking team")
+		if on_target_non_goals >= 20 and off_target_misses >= 5:
+			break
+	runner.check(on_target_non_goals >= 10, "seeded trials should produce multiple on-target non-goal shots")
+	runner.check(off_target_misses >= 1, "seeded trials should produce at least one genuinely off-target miss")

@@ -99,18 +99,19 @@ static func advance(players: Array, ball: Dictionary, team: int, shirt: int, ela
 			shot_diagnostics["blocker_index"] = blocker_index
 			return _result(b, -1, -1, 0.0, goals, event, shot_diagnostics)
 		var on_target := absf(target_y - GOAL_Y) <= GOAL_HALF_WIDTH
-		if on_target and rng.randf() < goal_chance:
-			goals[team] = 1
-			b = {"position": shot_target, "velocity": Vector2.ZERO, "height": 0.0, "in_play": false}
-			event = "goal"
-			shot_diagnostics["shot_outcome"] = "goal"
-			next_team = -1
-			next_shirt = -1
-			next_elapsed = 0.0
-		else:
-			var save_probability := clampf(keeper_quality * (0.55 + keeper_reach * 0.45), 0.1, 0.95)
-			var saved := on_target and rng.randf() < save_probability
-			if saved:
+		shot_diagnostics["on_target"] = on_target
+		if on_target:
+			if rng.randf() < goal_chance:
+				goals[team] = 1
+				b = {"position": shot_target, "velocity": Vector2.ZERO, "height": 0.0, "in_play": false}
+				event = "goal"
+				shot_diagnostics["shot_outcome"] = "goal"
+				next_team = -1
+				next_shirt = -1
+				next_elapsed = 0.0
+			else:
+				# On-target non-goal outcomes must always resolve as a goalkeeper
+				# intervention (catch, parry wide, or rebound), never an off-target miss.
 				var keeper_composure := clampf(Endurance.effective_rating(keeper, "composure") / 100.0, 0.1, 0.99)
 				var keeper_touch := clampf(Endurance.effective_rating(keeper, "first_touch") / 100.0, 0.1, 0.99)
 				var proximity_difficulty := clampf((14.0 - distance) / 14.0, 0.0, 1.0) * 0.35
@@ -154,19 +155,17 @@ static func advance(players: Array, ball: Dictionary, team: int, shirt: int, ela
 					shot_diagnostics["shot_outcome"] = "save_rebound"
 					shot_diagnostics["save_outcome"] = "rebound"
 				event = "save"
-			else:
-				# Missed shot exits past the goal line off the attacking team for a goal kick.
-				var miss_side := -1.0 if target_y < GOAL_Y else 1.0
-				var miss_y := target_y if not on_target else clampf(GOAL_Y + miss_side * rng.randf_range(GOAL_HALF_WIDTH + 1.0, GOAL_HALF_WIDTH + 6.5), 2.0, 66.0)
-				b["position"] = Vector2(goal_x + direction * 0.5, miss_y)
-				b["velocity"] = shot_dir * rng.randf_range(6.0, 10.0)
-				b["last_touch_team"] = team
-				b["in_play"] = true
-				event = "miss"
-				next_team = -1
-				next_shirt = -1
-				next_elapsed = 0.0
-				shot_diagnostics["shot_outcome"] = "miss"
+		else:
+			# Only genuinely off-target shots exit past the goal line off the attacking team for a goal kick.
+			b["position"] = Vector2(goal_x + direction * 0.5, target_y)
+			b["velocity"] = shot_dir * rng.randf_range(6.0, 10.0)
+			b["last_touch_team"] = team
+			b["in_play"] = true
+			event = "miss"
+			next_team = -1
+			next_shirt = -1
+			next_elapsed = 0.0
+			shot_diagnostics["shot_outcome"] = "miss"
 		return _result(b, next_team, next_shirt, next_elapsed, goals, event, shot_diagnostics)
 	var tackle_data: Dictionary = {}
 	var tackler_index := _nearest_opponent(players, team, p)
