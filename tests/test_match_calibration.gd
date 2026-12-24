@@ -3,6 +3,7 @@ const Calibration := preload("res://scripts/match/calibration.gd")
 const MatchSetup := preload("res://scripts/match/match_setup.gd")
 const MatchSim := preload("res://scripts/match/match_sim.gd")
 const Possession := preload("res://scripts/match/possession.gd")
+const PlayerProfile := preload("res://scripts/match/player_profile.gd")
 var runner
 
 func test_attributes_influence_shot_and_tackle_decisions() -> void:
@@ -116,3 +117,17 @@ func test_selected_pass_leads_receiver_making_forward_run() -> void:
 	var selected := Possession.select_pass(players, 9, [{}, {}])
 	runner.check(not selected.is_empty(), "the carrier should find the forward-running teammate as a passing option")
 	runner.check(float(selected.target.x) > float(players[10].position.x) + 0.5, "the pass target should lead the receiver into forward space")
+
+func test_player_profile_exposes_all_attributes_used_by_match_ai() -> void:
+	var supplied := {
+		"vision": 81, "decisions": 82, "teamwork": 83, "first_touch": 84,
+		"off_the_ball": 85, "work_rate": 86, "aggression": 87, "marking": 88,
+		"positioning": 89, "dribbling": 90, "agility": 91, "balance": 92
+	}
+	var profile := PlayerProfile.build("Attribute Test", 0, 9, supplied)
+	for attribute in supplied:
+		runner.check(int(profile.get(attribute, -1)) == int(supplied[attribute]), "player profile must preserve the supplied %s attribute" % attribute)
+	var defaults := PlayerProfile.build("Default Test", 0, 9, {})
+	for attribute in supplied:
+		runner.check(int(defaults.get(attribute, -1)) == 50, "missing %s should receive a defined neutral default" % attribute)
+
