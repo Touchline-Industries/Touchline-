@@ -13,7 +13,7 @@ func test_attributes_influence_shot_and_tackle_decisions() -> void:
 	runner.check(Calibration.shot_decision_chance(elite) > Calibration.shot_decision_chance(weak), "shooting should influence shot selection")
 	runner.check(Calibration.tackle_chance(elite) > Calibration.tackle_chance(weak), "defending should influence tackle outcomes")
 
-func test_fatigue_reduces_calibrated_decision_quality() -> void:
+func test_fatigue_reduces_attribute_driven_decision_quality() -> void:
 	var player := {"shooting": 80, "defending": 80, "stamina": 80, "stamina_current": 100}
 	var fresh_shot := Calibration.shot_decision_chance(player)
 	var tired := player.duplicate(true)
@@ -53,14 +53,14 @@ func test_tempo_changes_possession_decision_interval() -> void:
 	runner.check(Calibration.pass_delay_seconds(3) < Calibration.pass_delay_seconds(1), "higher tempo should shorten the pass decision interval")
 	runner.check(Calibration.pass_range(3) > Calibration.pass_range(1), "direct style should increase maximum pass range")
 
-func test_shot_and_tackle_hazards_are_scaled_for_point_one_second_ticks() -> void:
+func test_shot_and_tackle_hazards_are_bounded_per_point_one_second_tick() -> void:
 	var player := {"shooting": 75, "defending": 75, "stamina": 90, "stamina_current": 100}
 	var shot_hazard := Calibration.shot_decision_chance(player)
 	var tackle_hazard := Calibration.tackle_chance(player)
 	runner.check(shot_hazard >= 0.0025 and shot_hazard <= 0.0045, "shot chance must be a low per-tick hazard")
 	runner.check(tackle_hazard >= 0.001 and tackle_hazard <= 0.008, "tackle chance must be a low per-tick hazard")
 
-func test_shot_conversion_is_calibrated_and_quality_sensitive() -> void:
+func test_shot_conversion_is_context_and_quality_sensitive() -> void:
 	var average_shooter := {"shooting": 65, "composure": 65, "stamina": 90, "stamina_current": 100}
 	var elite_shooter := {"shooting": 90, "composure": 90, "stamina": 90, "stamina_current": 100}
 	var average_keeper := {"keeping": 65, "stamina": 90, "stamina_current": 100}
@@ -68,7 +68,7 @@ func test_shot_conversion_is_calibrated_and_quality_sensitive() -> void:
 	var average_chance := Calibration.shot_goal_chance(average_shooter, average_keeper, 0.8, 0.7, 0.8)
 	var elite_chance := Calibration.shot_goal_chance(elite_shooter, average_keeper, 0.8, 0.7, 0.8)
 	var elite_keeper_chance := Calibration.shot_goal_chance(average_shooter, elite_keeper, 0.8, 0.7, 0.8)
-	runner.check(average_chance >= 0.004 and average_chance <= 0.18, "ordinary shot conversion should remain near professional match rates")
+	runner.check(average_chance >= 0.004 and average_chance <= 0.18, "ordinary shot conversion should remain within a plausible gameplay range")
 	runner.check(elite_chance > average_chance, "better shooters should convert more often")
 	runner.check(elite_keeper_chance < average_chance, "better goalkeepers should reduce conversion")
 
