@@ -216,3 +216,19 @@ func test_interception_uses_synchronized_defender_and_ball_motion() -> void:
 	var result: Dictionary = Possession.advance(players, ball, -1, -1, 0.0, 0.1)
 	runner.check(not result.ball.has("pass"), "a defender crossing the ball's path during the same tick should intercept it")
 	runner.check(int(result.possession_team) == 1 and int(result.possession_player) == 1, "the moving defender should receive possession after the interception")
+
+func test_pressing_defender_at_release_point_does_not_auto_intercept_pass() -> void:
+	var players := _pass_test_players(false)
+	players[10].position = Vector2(30.0, 30.0)
+	# The nearest defender is close enough to trigger a pressured pass, but
+	# this release-point contact belongs to the tackle system, not interception.
+	players[12].position = Vector2(21.2, 30.0)
+	var start := Vector2(20.0, 30.0)
+	var target := Vector2(30.0, 30.0)
+	var ball := {"position": start, "pass": {
+		"team": 0, "passer_index": 9, "receiver_index": 10, "receiver_shirt": 11,
+		"start": start, "target": target, "elapsed": 0.0, "duration": 1.0
+	}}
+	var result: Dictionary = Possession.advance(players, ball, -1, -1, 0.0, 0.1)
+	runner.check(result.ball.has("pass"), "a defender 1.2m from the passer should not intercept the first centimetres of the pass")
+	runner.check(int(result.possession_team) == -1, "the ball should remain in flight after leaving the pressured carrier")
