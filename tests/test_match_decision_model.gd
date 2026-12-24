@@ -172,6 +172,8 @@ func test_goalkeeper_attributes_improve_lateral_tracking() -> void:
 	var aware_target := DecisionModel.goalkeeper_lateral_tracking(aware_keeper, ball_y)
 	var weak_target := DecisionModel.goalkeeper_lateral_tracking(weak_keeper, ball_y)
 	runner.check(absf(aware_target - ball_y) < absf(weak_target - ball_y), "better positioning and decisions should improve lateral alignment with the ball")
+	var touchline_target := DecisionModel.goalkeeper_lateral_tracking(aware_keeper, 66.0)
+	runner.check(touchline_target >= 30.2 and touchline_target <= 37.8, "goalkeeper lateral tracking must remain anchored inside the goal frame even on touchline balls")
 
 func test_settled_support_uses_width_and_player_role() -> void:
 	var fullback := {"role": "Fullback", "off_the_ball": 82, "decisions": 75, "vision": 65, "stamina_current": 90}

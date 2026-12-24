@@ -206,7 +206,11 @@ static func goalkeeper_lateral_tracking(keeper: Dictionary, ball_y: float) -> fl
 	var positioning := Endurance.effective_rating(keeper, "positioning") / 100.0
 	var decisions := Endurance.effective_rating(keeper, "decisions") / 100.0
 	var tracking := clampf(0.45 + positioning * 0.30 + decisions * 0.25, 0.45, 1.0)
-	return lerpf(34.0, ball_y, tracking)
+	# Keep the goalkeeper anchored inside the goal frame (posts at 30.34m and 37.66m)
+	# while shading toward the ball's angle. Lerp from center toward the clamped
+	# goal-frame anchor so positioning/decisions still differentiate lateral coverage.
+	var ideal_y := clampf(lerpf(34.0, ball_y, 0.25), 30.2, 37.8)
+	return lerpf(34.0, ideal_y, tracking)
 
 
 ## A goalkeeper sweeps only when the ball is reachable before the attacker.
