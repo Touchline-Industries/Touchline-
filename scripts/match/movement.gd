@@ -14,6 +14,9 @@ static func advance(players: Array, ball: Dictionary, possession_team: int, poss
 	for i in next_players.size():
 		var player: Dictionary = next_players[i]
 		var current: Vector2 = player.get("position", CENTER)
+		# Preserve the tick's starting point so pass interceptions can compare
+		# ball and defender motion over the same time interval.
+		player["previous_position"] = current
 		var velocity: Vector2 = player.get("velocity", Vector2.ZERO)
 		var team := int(player.get("team", 0))
 		var direction := 1.0 if team == 0 else -1.0
