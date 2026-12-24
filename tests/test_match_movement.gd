@@ -20,3 +20,22 @@ func test_intended_pass_receiver_moves_toward_arrival_point() -> void:
 	var after_distance := Vector2(result.players[1].position).distance_to(target)
 	runner.check(after_distance < before_distance, "intended receiver must move toward the pass target")
 	runner.check(Vector2(result.players[0].position).distance_to(Vector2(players[0].position)) < 0.5, "pass movement should not pull unrelated teammates toward the receiver target")
+
+
+func test_pass_flight_ball_is_not_advanced_by_movement() -> void:
+	var players: Array = [
+		{"team": 0, "shirt": 1, "position": Vector2(8.0, 10.0), "velocity": Vector2.ZERO, "pace": 70, "stamina_current": 100},
+		{"team": 0, "shirt": 2, "position": Vector2(20.0, 10.0), "velocity": Vector2.ZERO, "pace": 70, "stamina_current": 100},
+		{"team": 1, "shirt": 1, "position": Vector2(50.0, 30.0), "velocity": Vector2.ZERO, "pace": 70, "stamina_current": 100}
+	]
+	var start := Vector2(8.0, 10.0)
+	var target := Vector2(30.0, 10.0)
+	var ball := {
+		"position": start,
+		"velocity": Vector2(14.5, 0.0),
+		"in_play": true,
+		"pass": {"team": 0, "receiver_index": 1, "start": start, "target": target, "elapsed": 0.0, "duration": 1.5}
+	}
+	var result: Dictionary = Movement.advance(players, ball, -1, -1, 0.1)
+	runner.check(Vector2(result.ball.position).is_equal_approx(start), "movement must leave pass-flight ball position unchanged for Possession.advance to update exactly once")
+	runner.check(Vector2(result.ball.velocity).is_equal_approx(Vector2(ball.velocity)), "movement must not alter pass-flight velocity")
