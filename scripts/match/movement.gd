@@ -49,7 +49,10 @@ static func advance(players: Array, ball: Dictionary, possession_team: int, poss
 		ball_state["position"] = carrier_position + Vector2(direction * 0.75, 0.0)
 		ball_state["velocity"] = Vector2(carrier.velocity) * 0.85
 		ball_state["in_play"] = true
-	else:
+	elif not ball_state.has("pass"):
+		# Pass flight is authoritative in Possession.advance(). Advancing the
+		# free-ball velocity here as well moves the ball twice in one tick and
+		# corrupts the flight path/interception geometry.
 		ball_state = _advance_free_ball(ball_state, delta)
 	return {"players": next_players, "ball": ball_state}
 
