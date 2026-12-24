@@ -202,3 +202,17 @@ func test_missed_pass_becomes_a_loose_ball() -> void:
 	runner.check(not result.ball.has("pass"), "an uncontrolled arrival should end the pass flight")
 	runner.check(int(result.possession_team) == -1 and int(result.possession_player) == -1, "a missed pass must not award possession automatically")
 	runner.check(Vector2(result.ball.position).is_equal_approx(target), "a missed pass should leave the ball at its actual landing point")
+
+func test_interception_uses_synchronized_defender_and_ball_motion() -> void:
+	var players := _pass_test_players(false)
+	players[12].previous_position = Vector2(23.0, 25.0)
+	players[12].position = Vector2(23.0, 35.0)
+	var start := Vector2(20.0, 30.0)
+	var target := Vector2(30.0, 30.0)
+	var ball := {"position": start, "pass": {
+		"team": 0, "passer_index": 9, "receiver_index": 10, "receiver_shirt": 11,
+		"start": start, "target": target, "elapsed": 0.4, "duration": 1.0
+	}}
+	var result: Dictionary = Possession.advance(players, ball, -1, -1, 0.0, 0.1)
+	runner.check(not result.ball.has("pass"), "a defender crossing the ball's path during the same tick should intercept it")
+	runner.check(int(result.possession_team) == 1 and int(result.possession_player) == 1, "the moving defender should receive possession after the interception")
