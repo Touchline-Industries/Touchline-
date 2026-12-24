@@ -2,6 +2,7 @@ extends RefCounted
 ## Deterministic player locomotion, tactical target following and close ball control.
 const FIELD := Vector2(105.0, 68.0)
 const CENTER := Vector2(52.5, 34.0)
+const Calibration := preload("res://scripts/match/calibration.gd")
 
 static func advance(players: Array, ball: Dictionary, possession_team: int, possession_player: int, delta: float, tactical_targets: Array = []) -> Dictionary:
 	var next_players: Array = players.duplicate(true)
@@ -24,12 +25,7 @@ static func advance(players: Array, ball: Dictionary, possession_team: int, poss
 			var pass_state: Dictionary = ball_state["pass"]
 			if i == int(pass_state.get("receiver_index", -1)):
 				target = Vector2(pass_state.get("target", ball_position))
-		var pace := float(player.get("pace", 50))
-		var stamina := clampf(float(player.get("stamina_current", player.get("stamina", 65))), 0.0, 100.0)
-		var fatigue_factor := 0.65 + stamina * 0.0035
-		var max_speed := lerpf(3.2, 7.0, pace / 99.0) * fatigue_factor
-		if i == carrier_index:
-			max_speed = lerpf(2.4, 5.0, pace / 99.0) * fatigue_factor
+		var max_speed := Calibration.player_speed(player, i == carrier_index)
 		var acceleration := 12.0 if i == carrier_index else 16.0
 		if ball_state.has("pass") and i == int(ball_state["pass"].get("receiver_index", -1)):
 			# The receiver accelerates decisively toward the landing point, but
