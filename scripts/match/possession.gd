@@ -115,7 +115,7 @@ static func select_pass(players: Array, carrier_index: int, team_sheets: Array =
 		if distance < MIN_PASS_DISTANCE or distance > max_distance:
 			continue
 		var travel_time := distance / PASS_SPEED
-		var receiver_speed := lerpf(3.2, 7.0, Calibration.effective_attribute(receiver, "pace") / 99.0)
+		var receiver_speed := Calibration.player_speed(receiver)
 		var predicted_target := receiver_position + Vector2(receiver.get("velocity", Vector2.ZERO)) * travel_time
 		var lead_distance := DecisionModel.pass_lead_distance(receiver, travel_time, direction)
 		predicted_target.x += direction * lead_distance
@@ -176,7 +176,7 @@ static func is_offside_at_pass(players: Array, attacking_team: int, receiver_ind
 	return beyond_ball and beyond_defence
 
 static func estimate_arrival_time(player: Dictionary, target: Vector2) -> float:
-	var speed := lerpf(3.2, 7.0, float(player.get("pace", 50)) / 99.0)
+	var speed := Calibration.player_speed(player)
 	return Vector2(player.get("position", Vector2.ZERO)).distance_to(target) / maxf(speed, 0.1)
 
 static func _tactics_for(team_sheets: Array, team: int) -> Dictionary:
