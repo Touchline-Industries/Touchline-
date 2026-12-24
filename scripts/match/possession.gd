@@ -222,15 +222,29 @@ static func _find_interceptor(players: Array, passing_team: int, start: Vector2,
 	for i in players.size():
 		if int(players[i].team) == passing_team:
 			continue
-		# A defender standing immediately beside the passer should not be
-		# treated as intercepting the ball at the instant it leaves the foot.
-		if Vector2(players[i].position).distance_to(start) < 1.0:
+		var defender_end: Vector2 = players[i].get("position", start)
+		var defender_start: Vector2 = players[i].get("previous_position", defender_end)
+		# A defender already standing beside the passer is not an interception
+		# at the instant the ball leaves the foot; the tackle system owns that
+		# contact. Otherwise compare both moving paths over the same tick.
+		if defender_start.distance_to(start) < 1.0:
 			continue
-		var distance := _distance_to_segment(Vector2(players[i].position), start, finish)
+		var distance := _moving_path_clearance(start, finish, defender_start, defender_end)
 		if distance < best_distance:
 			best_distance = distance
 			best_index = i
 	return best_index
+
+## Minimum separation between two objects moving linearly over the same tick.
+## Relative motion turns the two paths into one segment from t=0 to t=1.
+static func _moving_path_clearance(ball_start: Vector2, ball_end: Vector2, player_start: Vector2, player_end: Vector2) -> float:
+	var relative_start := player_start - ball_start
+	var relative_motion := (player_end - player_start) - (ball_end - ball_start)
+	var denominator := relative_motion.length_squared()
+	var progress := 0.0
+	if denominator > 0.0001:
+		progress = clampf(-relative_start.dot(relative_motion) / denominator, 0.0, 1.0)
+	return (relative_start + relative_motion * progress).length()
 
 static func _find_loose_ball_claimant(players: Array, position: Vector2) -> int:
 	var best_index := -1
