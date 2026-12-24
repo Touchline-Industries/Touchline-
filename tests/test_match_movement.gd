@@ -39,3 +39,23 @@ func test_pass_flight_ball_is_not_advanced_by_movement() -> void:
 	var result: Dictionary = Movement.advance(players, ball, -1, -1, 0.1)
 	runner.check(Vector2(result.ball.position).is_equal_approx(start), "movement must leave pass-flight ball position unchanged for Possession.advance to update exactly once")
 	runner.check(Vector2(result.ball.velocity).is_equal_approx(Vector2(ball.velocity)), "movement must not alter pass-flight velocity")
+
+func test_pass_receiver_accelerates_without_exceeding_attribute_speed_cap() -> void:
+	var players: Array = [
+		{"team": 0, "shirt": 1, "position": Vector2(8.0, 10.0), "velocity": Vector2.ZERO, "pace": 70, "stamina_current": 100},
+		{"team": 0, "shirt": 2, "position": Vector2(20.0, 10.0), "velocity": Vector2.ZERO, "pace": 70, "stamina_current": 100},
+		{"team": 1, "shirt": 1, "position": Vector2(50.0, 30.0), "velocity": Vector2.ZERO, "pace": 70, "stamina_current": 100}
+	]
+	var target := Vector2(30.0, 10.0)
+	var ball := {
+		"position": Vector2(8.0, 10.0),
+		"velocity": Vector2.ZERO,
+		"in_play": true,
+		"pass": {"team": 0, "receiver_index": 1, "target": target}
+	}
+	var result: Dictionary = Movement.advance(players, ball, -1, -1, 0.1)
+	var receiver_speed := Vector2(result.players[1].velocity).length()
+	var teammate_speed := Vector2(result.players[0].velocity).length()
+	var pace_cap := lerpf(3.2, 7.0, 70.0 / 99.0) * 1.0
+	runner.check(receiver_speed > teammate_speed, "the intended receiver should accelerate harder toward the pass landing point")
+	runner.check(receiver_speed <= pace_cap + 0.001, "pass reception movement must still respect the player's pace-based speed cap")
