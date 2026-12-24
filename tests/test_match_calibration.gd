@@ -3,6 +3,7 @@ const Calibration := preload("res://scripts/match/calibration.gd")
 const MatchSetup := preload("res://scripts/match/match_setup.gd")
 const MatchSim := preload("res://scripts/match/match_sim.gd")
 const Possession := preload("res://scripts/match/possession.gd")
+const Movement := preload("res://scripts/match/movement.gd")
 const PlayerProfile := preload("res://scripts/match/player_profile.gd")
 var runner
 
@@ -131,3 +132,73 @@ func test_player_profile_exposes_all_attributes_used_by_match_ai() -> void:
 	for attribute in supplied:
 		runner.check(int(defaults.get(attribute, -1)) == 50, "missing %s should receive a defined neutral default" % attribute)
 
+func test_shared_player_speed_matches_movement_speed_and_fatigue() -> void:
+	var fresh := {"pace": 80, "stamina": 90, "stamina_current": 100}
+	var tired := fresh.duplicate(true)
+	tired.stamina_current = 20.0
+	var fresh_speed := Calibration.player_speed(fresh)
+	var tired_speed := Calibration.player_speed(tired)
+	runner.check(fresh_speed > tired_speed, "fatigue must reduce the shared running speed used for pass prediction")
+	runner.check(is_equal_approx(Calibration.player_speed(fresh, true), lerpf(2.4, 5.0, 80.0 / 99.0) * 1.0), "carrier speed must use the same pace and fatigue model as movement")
+	var players := [
+		{"team": 0, "shirt": 1, "position": Vector2(20.0, 30.0), "velocity": Vector2.ZERO, "pace": 80, "stamina_current": 100},
+		{"team": 0, "shirt": 2, "position": Vector2(25.0, 30.0), "velocity": Vector2.ZERO, "pace": 80, "stamina_current": 100},
+		{"team": 1, "shirt": 1, "position": Vector2(70.0, 50.0), "velocity": Vector2.ZERO, "pace": 80, "stamina_current": 100}
+	]
+	var moved: Dictionary = Movement.advance(players, {"position": Vector2(20.0, 30.0)}, -1, -1, 0.1)
+	var expected_speed := minf(16.0 * 0.1, Calibration.player_speed(players[0]))
+	runner.check(is_equal_approx(Vector2(moved.players[0].velocity).length(), expected_speed), "movement velocity must use the shared player speed cap")
+
+func test_pass_flight_advances_once_and_preserves_interception_state() -> void:
+	var players := _pass_test_players(false)
+	var start := Vector2(20.0, 30.0)
+	var target := Vector2(30.0, 30.0)
+	var ball := {"position": start, "velocity": Vector2(14.5, 0.0), "pass": {
+		"team": 0, "passer_index": 9, "receiver_index": 10, "receiver_shirt": 11,
+		"start": start, "target": target, "elapsed": 0.0, "duration": 1.0
+	}}
+	var result: Dictionary = Possession.advance(players, ball, -1, -1, 0.0, 0.1)
+	runner.check(Vector2(result.ball.position).is_equal_approx(start.lerp(target, 0.1)), "pass flight should advance by exactly one simulation tick")
+	runner.check(result.ball.has("pass"), "an unobstructed pass should remain in flight before its arrival time")
+	runner.check(int(result.possession_team) == -1, "possession should remain unassigned while the ball is travelling")
+
+func test_defender_intercepts_pass_crossing_their_position() -> void:
+	var players := _pass_test_players(false)
+	players[12].position = Vector2(25.0, 30.0)
+	var start := Vector2(20.0, 30.0)
+	var target := Vector2(30.0, 30.0)
+	var ball := {"position": start, "pass": {
+		"team": 0, "passer_index": 9, "receiver_index": 10, "receiver_shirt": 11,
+		"start": start, "target": target, "elapsed": 0.4, "duration": 1.0
+	}}
+	var result: Dictionary = Possession.advance(players, ball, -1, -1, 0.0, 0.1)
+	runner.check(not result.ball.has("pass"), "a defender on the ball's swept path should end the pass")
+	runner.check(int(result.possession_team) == 1 and int(result.possession_player) == 1, "the intercepting defender should gain possession")
+	runner.check(Vector2(result.ball.position).is_equal_approx(Vector2(players[12].position)), "the ball should be controlled at the interception point")
+
+func test_receiver_controls_pass_at_arrival() -> void:
+	var players := _pass_test_players(false)
+	players[10].position = Vector2(30.0, 30.0)
+	var start := Vector2(20.0, 30.0)
+	var target := Vector2(30.0, 30.0)
+	var ball := {"position": start, "pass": {
+		"team": 0, "passer_index": 9, "receiver_index": 10, "receiver_shirt": 11,
+		"start": start, "target": target, "elapsed": 0.9, "duration": 1.0
+	}}
+	var result: Dictionary = Possession.advance(players, ball, -1, -1, 0.0, 0.1)
+	runner.check(not result.ball.has("pass"), "the pass marker should clear once the ball arrives")
+	runner.check(int(result.possession_team) == 0 and int(result.possession_player) == 10, "the intended receiver should take possession on a controlled arrival")
+
+func test_missed_pass_becomes_a_loose_ball() -> void:
+	var players := _pass_test_players(false)
+	players[10].position = Vector2(45.0, 45.0)
+	var start := Vector2(20.0, 30.0)
+	var target := Vector2(30.0, 30.0)
+	var ball := {"position": start, "pass": {
+		"team": 0, "passer_index": 9, "receiver_index": 10, "receiver_shirt": 11,
+		"start": start, "target": target, "elapsed": 0.9, "duration": 1.0
+	}}
+	var result: Dictionary = Possession.advance(players, ball, -1, -1, 0.0, 0.1)
+	runner.check(not result.ball.has("pass"), "an uncontrolled arrival should end the pass flight")
+	runner.check(int(result.possession_team) == -1 and int(result.possession_player) == -1, "a missed pass must not award possession automatically")
+	runner.check(Vector2(result.ball.position).is_equal_approx(target), "a missed pass should leave the ball at its actual landing point")
