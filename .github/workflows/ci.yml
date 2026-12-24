@@ -34,12 +34,12 @@ jobs:
       - name: Test StatsBomb importer
         run: python3 -m unittest discover -s tools/football_data -p 'test_*.py' -v
       - name: Download 50 Premier League reference matches
-        if: github.event_name == 'pull_request' && github.head_ref == 'engine/calibration-action-rates-and-pass-reception'
+        if: github.event_name == 'pull_request' && (github.head_ref == 'engine/calibration-action-rates-and-pass-reception' || github.head_ref == 'engine/fix-shooting-and-goalkeeping')
         run: |
           python3 tools/football_data/download_statsbomb.py --competition-id 2 --season-id 27 --limit 50 --pause 0.2
           python3 tools/football_data/calibrate_statsbomb.py --data-dir data/statsbomb_open_data --output data/match_reference/statsbomb_reference.json --min-matches 50
       - name: Upload real-match reference report
-        if: github.event_name == 'pull_request' && github.head_ref == 'engine/calibration-action-rates-and-pass-reception'
+        if: github.event_name == 'pull_request' && (github.head_ref == 'engine/calibration-action-rates-and-pass-reception' || github.head_ref == 'engine/fix-shooting-and-goalkeeping')
         uses: actions/upload-artifact@v4
         with:
           name: statsbomb-premier-league-50-match-reference
@@ -70,10 +70,10 @@ jobs:
       - name: Unit tests
         run: ~/godot/Godot_v${GODOT_VERSION}_linux.x86_64 --headless --script res://tests/run_tests.gd
       - name: Run full-match calibration benchmark
-        if: github.head_ref == 'engine/calibration-action-rates-and-pass-reception'
+        if: github.head_ref == 'engine/calibration-action-rates-and-pass-reception' || github.head_ref == 'engine/fix-shooting-and-goalkeeping'
         run: ~/godot/Godot_v${GODOT_VERSION}_linux.x86_64 --headless --script res://tools/match_engine_benchmark.gd
       - name: Upload match-engine benchmark
-        if: github.head_ref == 'engine/calibration-action-rates-and-pass-reception'
+        if: github.head_ref == 'engine/calibration-action-rates-and-pass-reception' || github.head_ref == 'engine/fix-shooting-and-goalkeeping'
         uses: actions/upload-artifact@v4
         with:
           name: touchline-match-engine-benchmark
