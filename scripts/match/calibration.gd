@@ -1,10 +1,7 @@
 extends RefCounted
 ## Central deterministic calibration. Timing/profiling data never enters match state.
 const Endurance := preload("res://scripts/match/endurance.gd")
-## First-pass rate ratios from the 30-match Touchline benchmark vs 50-match StatsBomb EPL reference.
-const PASS_RATE_RATIO := 1.0435702231
-const SHOT_RATE_RATIO := 1.1586038961
-const TACKLE_RATE_RATIO := 0.7669069463
+## Behavioural parameters are expressed per simulation tick, not fitted to real-match event totals.
 static func effective_attribute(player: Dictionary, attribute: String) -> float:
 	return Endurance.effective_rating(player, attribute)
 ## Shared locomotion speed model used by both movement and pass-arrival prediction.
@@ -17,9 +14,9 @@ static func player_speed(player: Dictionary, carrying_ball: bool = false) -> flo
 	return base_speed * fatigue_factor
 static func pass_delay_seconds(tempo: int) -> float:
 	match clampi(tempo, 1, 3):
-		1: return 8.3 / PASS_RATE_RATIO
-		3: return 6.5 / PASS_RATE_RATIO
-		_: return 7.4 / PASS_RATE_RATIO
+		1: return 8.3
+		3: return 6.5
+		_: return 7.4
 static func pass_range(passing_style: int) -> float:
 	match clampi(passing_style, 1, 3):
 		1: return 25.0
@@ -48,12 +45,12 @@ static func shot_decision_chance(shooter: Dictionary, distance_to_goal: float = 
 	context_factor += pressure * (0.12 + (1.0 - decisions) * 0.08)
 	context_factor -= outlet_penalty * (0.12 + decisions * 0.10)
 	context_factor += (shooting + composure - 1.0) * 0.10
-	return clampf((0.0011 + effective_attribute(shooter, "shooting") * 0.0000275) * context_factor, 0.0005, 0.0075) * SHOT_RATE_RATIO
+	return clampf((0.0011 + effective_attribute(shooter, "shooting") * 0.0000275) * context_factor, 0.0005, 0.0075)
 
 static func shot_goal_chance(shooter: Dictionary, keeper: Dictionary, angle_quality: float, distance_quality: float, keeper_reach: float) -> float:
-	## Calibrated against the 50-match StatsBomb EPL reference: 2.13 goals
-	## from 23.79 shots per match (about 8.9% conversion). This is a
-	## population-level baseline; player attributes and shot context still vary it.
+	## Context- and attribute-driven conversion: distance, angle, shooter composure,
+	## shooting skill and goalkeeper positioning/ability all influence the outcome.
+	## This is a gameplay model, not a fixed real-world conversion-rate target.
 	var composure_factor := clampf(0.85 + effective_attribute(shooter, "composure") * 0.003, 0.85, 1.15)
 	var shot_quality := clampf(effective_attribute(shooter, "shooting") / 100.0 * angle_quality * distance_quality * composure_factor, 0.05, 0.88)
 	var keeper_quality := clampf(effective_attribute(keeper, "keeping") / 100.0, 0.1, 0.95)
@@ -61,7 +58,7 @@ static func shot_goal_chance(shooter: Dictionary, keeper: Dictionary, angle_qual
 static func tackle_chance(defender: Dictionary) -> float:
 	## Finishing.advance checks this every 0.1 seconds while in contact.
 	## Scale it as a per-tick hazard rather than a per-challenge probability.
-	return clampf(effective_attribute(defender, "defending") / 14000.0, 0.001, 0.008) * TACKLE_RATE_RATIO
+	return clampf(effective_attribute(defender, "defending") / 14000.0, 0.001, 0.008)
 static func profile_steps(simulation: Object, step_count: int) -> Dictionary:
 	var count := maxi(0, step_count)
 	var started := Time.get_ticks_usec()
