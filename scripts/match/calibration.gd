@@ -7,6 +7,14 @@ const SHOT_RATE_RATIO := 1.1586038961
 const TACKLE_RATE_RATIO := 0.7669069463
 static func effective_attribute(player: Dictionary, attribute: String) -> float:
 	return Endurance.effective_rating(player, attribute)
+## Shared locomotion speed model used by both movement and pass-arrival prediction.
+## Keeping these calculations identical prevents selecting passes receivers cannot reach.
+static func player_speed(player: Dictionary, carrying_ball: bool = false) -> float:
+	var pace := clampf(float(player.get("pace", 50)), 1.0, 99.0)
+	var stamina := clampf(float(player.get("stamina_current", player.get("stamina", 65))), 0.0, 100.0)
+	var fatigue_factor := 0.65 + stamina * 0.0035
+	var base_speed := lerpf(2.4, 5.0, pace / 99.0) if carrying_ball else lerpf(3.2, 7.0, pace / 99.0)
+	return base_speed * fatigue_factor
 static func pass_delay_seconds(tempo: int) -> float:
 	match clampi(tempo, 1, 3):
 		1: return 8.3 / PASS_RATE_RATIO
