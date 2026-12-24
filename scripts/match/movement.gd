@@ -30,11 +30,14 @@ static func advance(players: Array, ball: Dictionary, possession_team: int, poss
 		var max_speed := lerpf(3.2, 7.0, pace / 99.0) * fatigue_factor
 		if i == carrier_index:
 			max_speed = lerpf(2.4, 5.0, pace / 99.0) * fatigue_factor
-		var desired_velocity := (target - current).normalized() * max_speed
 		var acceleration := 12.0 if i == carrier_index else 16.0
 		if ball_state.has("pass") and i == int(ball_state["pass"].get("receiver_index", -1)):
-			max_speed = maxf(max_speed, 7.0)
+			# The receiver accelerates decisively toward the landing point, but
+			# retains their pace- and fatigue-based speed cap. Calculate the
+			# desired velocity after selecting the receiver's acceleration so
+			# the pass-reception behaviour is applied to this tick's movement.
 			acceleration = 24.0
+		var desired_velocity := (target - current).normalized() * max_speed
 		velocity = velocity.move_toward(desired_velocity, acceleration * delta)
 		var updated_position := current + velocity * delta
 		updated_position.x = clampf(updated_position.x, 0.5, FIELD.x - 0.5)
