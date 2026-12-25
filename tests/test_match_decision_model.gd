@@ -256,3 +256,12 @@ func test_pass_lead_respects_attacking_direction_and_is_capped() -> void:
 	var capped_lead := DecisionModel.pass_lead_distance(runner_profile, 5.0, 1.0)
 	runner.check(is_equal_approx(wrong_way_lead, 0.0), "the pass lead should not send a runner away from the attacking direction")
 	runner.check(capped_lead <= 2.5, "the lead distance should remain controllable rather than overhit the pass")
+
+
+func test_better_awareness_and_composure_recognise_pressure_earlier() -> void:
+	var inexperienced := {"decisions": 30, "composure": 35}
+	var composed := {"decisions": 90, "composure": 90}
+	var inexperienced_distance := DecisionModel.pressure_escape_distance(inexperienced)
+	var composed_distance := DecisionModel.pressure_escape_distance(composed)
+	runner.check(composed_distance > inexperienced_distance, "players with better awareness and composure should recognise approaching pressure sooner")
+	runner.check(inexperienced_distance >= 3.0 and composed_distance <= 4.5, "pressure anticipation should remain within a sensible spatial range")
