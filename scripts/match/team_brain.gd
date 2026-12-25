@@ -128,12 +128,12 @@ static func calculate(players: Array, ball: Dictionary, possession_team: int, te
 				var distance_to_ball := player_position.distance_to(ball_position)
 				var nearby_support := _nearby_defensive_support(players, team, index, ball_position, 12.0)
 				var commits_to_press := DecisionModel.should_press(defender, distance_to_ball, press_level, nearby_support)
-				# The two closest defenders are the active first line of pressure.
-				# The utility comparison alone is too conservative at normal
-				# starting distances: it leaves every defender holding shape while
-				# the carrier has time to play uncontested passes. Keep the rest of
-				# the block selective, but make the nearest pair close the carrier.
-				if rank < 2 and distance_to_ball <= 24.0:
+				# The nearest defender is the first presser. The second defender
+				# must earn a press through the utility model: otherwise two players
+				# abandon their lanes and collapse onto one carrier, leaving easy
+				# outlets and unrealistic crowding. High press/support can still
+				# send a second defender when the situation justifies it.
+				if rank == 0 and distance_to_ball <= 24.0:
 					commits_to_press = true
 				# A loose ball must always be contested by the closest player.
 				if possession_team < 0 and rank == 0:
