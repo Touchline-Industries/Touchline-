@@ -90,6 +90,15 @@ static func defensive_shape_utility(defender: Dictionary, distance_to_ball: floa
 static func should_press(defender: Dictionary, distance_to_ball: float, press_level: int, nearby_support: int) -> bool:
 	return defensive_press_utility(defender, distance_to_ball, press_level, nearby_support) >= defensive_shape_utility(defender, distance_to_ball, press_level)
 
+## Skilled carriers recognise approaching pressure and release before contact.
+## Better awareness/composure buys an earlier read; this is not a fixed event-rate
+## target and poor options can still be rejected by should_pass().
+static func pressure_escape_distance(carrier: Dictionary) -> float:
+	var decisions := Endurance.effective_rating(carrier, "decisions") / 100.0
+	var composure := Endurance.effective_rating(carrier, "composure") / 100.0
+	var anticipation := decisions * 0.65 + composure * 0.35
+	return clampf(3.0 + anticipation * 1.5, 3.0, 4.5)
+
  
 ## Marking priority balances opponent threat, proximity and defender suitability.
 static func marking_utility(defender: Dictionary, opponent: Dictionary, distance: float, opponent_goal_distance: float, centrality: float) -> float:
