@@ -68,6 +68,8 @@ func test_only_first_defender_forces_press_from_distance() -> void:
 
 func test_second_defender_can_join_when_close_and_supported() -> void:
 	var players := _pressing_test_players(6.0)
+	players[1]["position"] = Vector2(48.0, 34.0)
+	players[1]["home_position"] = Vector2(48.0, 34.0)
 	# Add nearby defensive support so committing a second player is covered.
 	players[3]["position"] = Vector2(43.0, 39.0)
 	players[3]["home_position"] = Vector2(43.0, 39.0)
