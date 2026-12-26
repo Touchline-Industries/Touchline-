@@ -51,6 +51,9 @@ func test_tactical_passing_style_changes_available_passes() -> void:
 
 func test_tempo_changes_possession_decision_interval() -> void:
 	runner.check(Calibration.pass_delay_seconds(3) < Calibration.pass_delay_seconds(1), "higher tempo should shorten the pass decision interval")
+	runner.check(Calibration.pass_delay_seconds(1) >= 9.0, "patient build-up should allow players to retain possession longer")
+	runner.check(Calibration.pass_delay_seconds(2) >= 8.0, "balanced build-up should not force an early release")
+	runner.check(Calibration.pass_delay_seconds(3) >= 7.0, "high tempo should still allow a short period of controlled possession")
 	runner.check(Calibration.pass_range(3) > Calibration.pass_range(1), "direct style should increase maximum pass range")
 
 func test_shot_and_tackle_hazards_are_bounded_per_point_one_second_tick() -> void:
