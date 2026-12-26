@@ -77,12 +77,12 @@ func test_shot_conversion_is_context_and_quality_sensitive() -> void:
 
 func test_pass_decision_records_pressure_or_tempo_trigger() -> void:
 	var players := _pass_test_players(false)
-	var tempo_result := Possession.advance(players, {"position": Vector2(20.0, 30.0)}, 0, 9, 8.0, 0.1, [{}, {}])
+	var tempo_result := Possession.advance(players, {"position": Vector2(20.0, 30.0)}, 0, 9, 8.2, 0.1, [{}, {}])
 	var tempo_pass: Dictionary = tempo_result.ball.get("pass", {})
 	runner.check(str(tempo_pass.get("decision_reason", "")) == "tempo", "elapsed possession should identify a tempo-triggered pass")
 
 	players = _pass_test_players(true)
-	var pressure_result := Possession.advance(players, {"position": Vector2(20.0, 30.0)}, 0, 9, 3.0, 0.1, [{}, {}])
+	var pressure_result := Possession.advance(players, {"position": Vector2(20.0, 30.0)}, 0, 9, 3.2, 0.1, [{}, {}])
 	var pressure_pass: Dictionary = pressure_result.ball.get("pass", {})
 	runner.check(str(pressure_pass.get("decision_reason", "")) == "pressure", "nearby defender should identify a pressure-triggered pass")
 
