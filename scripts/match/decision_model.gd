@@ -14,8 +14,8 @@ static func pass_utility(passer: Dictionary, receiver: Dictionary, forward_gain:
 	# Reward measured progression without making long forward balls the
 	# default. Short, safe outlets should remain attractive even when they
 	# recycle possession rather than immediately gaining territory.
-	score += forward_gain * (0.043 + directness * 0.014)
-	score -= distance * (0.022 - directness * 0.003)
+	score += forward_gain * (0.035 + directness * 0.014)
+	score -= distance * (0.025 - directness * 0.003)
 	score += minf(lane_clearance, 8.0) * 0.075
 	score -= arrival_time * 0.15
 	# A clear flight path can still deliver the receiver into immediate pressure.
@@ -32,7 +32,7 @@ static func pass_utility(passer: Dictionary, receiver: Dictionary, forward_gain:
 	var receiver_safety := clampf((receiver_pressure - 3.0) / 5.0, 0.0, 1.0)
 	var short_pass_value := clampf((14.0 - distance) / 9.0, 0.0, 1.0)
 	var recycle_value := 1.0 - clampf(forward_gain / 6.0, 0.0, 1.0)
-	score += receiver_safety * short_pass_value * recycle_value * 0.30
+	score += receiver_safety * short_pass_value * recycle_value * 0.45
 	# Decisions and vision affect how reliably a player identifies the best
 	# option, without overriding the actual spatial risk of the pass.
 	score += (decisions + vision - 1.0) * 0.35
