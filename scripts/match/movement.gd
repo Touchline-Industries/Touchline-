@@ -2,6 +2,7 @@ extends RefCounted
 ## Deterministic player locomotion, tactical target following and close ball control.
 const FIELD := Vector2(105.0, 68.0)
 const CENTER := Vector2(52.5, 34.0)
+const Calibration := preload("res://scripts/match/calibration.gd")
 
 static func advance(players: Array, ball: Dictionary, possession_team: int, possession_player: int, delta: float, tactical_targets: Array = []) -> Dictionary:
 	var next_players: Array = players.duplicate(true)
@@ -13,18 +14,29 @@ static func advance(players: Array, ball: Dictionary, possession_team: int, poss
 	for i in next_players.size():
 		var player: Dictionary = next_players[i]
 		var current: Vector2 = player.get("position", CENTER)
+		# Preserve the tick's starting point so pass interceptions can compare
+		# ball and defender motion over the same time interval.
+		player["previous_position"] = current
 		var velocity: Vector2 = player.get("velocity", Vector2.ZERO)
 		var team := int(player.get("team", 0))
 		var direction := 1.0 if team == 0 else -1.0
 		var target: Vector2 = tactical_targets[i] if i < tactical_targets.size() and tactical_targets[i] is Vector2 else _support_target(player, ball_position, direction, i == carrier_index)
-		var pace := float(player.get("pace", 50))
-		var stamina := clampf(float(player.get("stamina_current", player.get("stamina", 65))), 0.0, 100.0)
-		var fatigue_factor := 0.65 + stamina * 0.0035
-		var max_speed := lerpf(3.2, 7.0, pace / 99.0) * fatigue_factor
-		if i == carrier_index:
-			max_speed = lerpf(2.4, 5.0, pace / 99.0) * fatigue_factor
-		var desired_velocity := (target - current).normalized() * max_speed
+		# During a pass flight, the intended receiver must attack the predicted
+		# arrival point. Without this, teammates keep following their formation
+		# targets and most passes arrive in empty space.
+		if ball_state.has("pass"):
+			var pass_state: Dictionary = ball_state["pass"]
+			if i == int(pass_state.get("receiver_index", -1)):
+				target = Vector2(pass_state.get("target", ball_position))
+		var max_speed := Calibration.player_speed(player, i == carrier_index)
 		var acceleration := 12.0 if i == carrier_index else 16.0
+		if ball_state.has("pass") and i == int(ball_state["pass"].get("receiver_index", -1)):
+			# The receiver accelerates decisively toward the landing point, but
+			# retains their pace- and fatigue-based speed cap. Calculate the
+			# desired velocity after selecting the receiver's acceleration so
+			# the pass-reception behaviour is applied to this tick's movement.
+			acceleration = 24.0
+		var desired_velocity := (target - current).normalized() * max_speed
 		velocity = velocity.move_toward(desired_velocity, acceleration * delta)
 		var updated_position := current + velocity * delta
 		updated_position.x = clampf(updated_position.x, 0.5, FIELD.x - 0.5)
@@ -39,7 +51,10 @@ static func advance(players: Array, ball: Dictionary, possession_team: int, poss
 		ball_state["position"] = carrier_position + Vector2(direction * 0.75, 0.0)
 		ball_state["velocity"] = Vector2(carrier.velocity) * 0.85
 		ball_state["in_play"] = true
-	else:
+	elif not ball_state.has("pass"):
+		# Pass flight is authoritative in Possession.advance(). Advancing the
+		# free-ball velocity here as well moves the ball twice in one tick and
+		# corrupts the flight path/interception geometry.
 		ball_state = _advance_free_ball(ball_state, delta)
 	return {"players": next_players, "ball": ball_state}
 

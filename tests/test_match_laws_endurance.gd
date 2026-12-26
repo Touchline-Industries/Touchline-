@@ -89,7 +89,7 @@ func test_pass_selection_rejects_offside_receiver_at_kick_moment() -> void:
 			if team == 0 and shirt == 0:
 				x = 50.0
 			if team == 0 and shirt == 1:
-				x = 58.0
+				x = 54.0
 			if team == 0 and shirt == 2:
 				x = 66.0
 			if team == 1 and shirt == 1:
@@ -177,3 +177,33 @@ func test_penalty_outcome_is_seeded_and_composure_matters() -> void:
 		if bool(Laws.resolve_penalty(elite_players, 0, 9, high_rng).goal):
 			high_composure_goals += 1
 	runner.check(high_composure_goals > low_composure_goals, "higher composure should improve penalty conversion")
+
+func test_fouls_in_penalty_area_are_much_rarer_than_outside() -> void:
+	var inside_players := _players()
+	inside_players[9].position = Vector2(90.0, 34.0)
+	inside_players[20].position = Vector2(90.5, 34.0)
+	var outside_players := _players()
+	outside_players[9].position = Vector2(70.0, 34.0)
+	outside_players[20].position = Vector2(70.5, 34.0)
+	var inside_fouls := 0
+	var outside_fouls := 0
+	for seed_value in range(1, 1001):
+		var inside_rng := RandomNumberGenerator.new()
+		inside_rng.seed = seed_value
+		if not Laws.resolve_foul(inside_players, 9, inside_rng, true).is_empty():
+			inside_fouls += 1
+		var outside_rng := RandomNumberGenerator.new()
+		outside_rng.seed = seed_value
+		if not Laws.resolve_foul(outside_players, 9, outside_rng, true).is_empty():
+			outside_fouls += 1
+	runner.check(outside_fouls > 300, "normal foul rate should remain active outside the penalty area")
+	runner.check(inside_fouls >= 5 and inside_fouls <= 30, "penalty-area foul rate should be low but non-zero, not practically absent or excessive")
+
+
+func test_shot_last_touch_attribution_drives_corner_and_goal_kick() -> void:
+	var parried_wide := {"position": Vector2(105.5, 34.0), "last_touch_team": 1}
+	var missed_by_attacker := {"position": Vector2(105.5, 34.0), "last_touch_team": 0}
+	var corner := Laws.detect_restart(parried_wide, -1)
+	var goal_kick := Laws.detect_restart(missed_by_attacker, -1)
+	runner.check(str(corner.type) == "corner" and int(corner.team) == 0, "a keeper's parry over the right goal line should award the attacking team a corner")
+	runner.check(str(goal_kick.type) == "goal_kick" and int(goal_kick.team) == 1, "an attacking team's missed shot over the right goal line should award a goal kick")

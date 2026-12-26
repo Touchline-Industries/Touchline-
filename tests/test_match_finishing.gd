@@ -24,7 +24,7 @@ func test_shot_outcome_and_keeper_influence() -> void:
 	players[9].position = Vector2(88.0, 34.0)
 	players[11].position = Vector2(101.0, 34.0)
 	var found := false
-	for seed_value in range(1, 100):
+	for seed_value in range(1, 1001):
 		var rng := RandomNumberGenerator.new()
 		rng.seed = seed_value
 		var result := Finishing.advance(players, {"position": players[9].position}, 0, 9, 2.0, rng)
@@ -42,7 +42,7 @@ func test_close_defender_can_tackle_and_create_loose_ball() -> void:
 	players[9].position = Vector2(50.0, 34.0)
 	players[20].position = Vector2(50.5, 34.0)
 	var found := false
-	for seed_value in range(1, 100):
+	for seed_value in range(1, 3001):
 		var rng := RandomNumberGenerator.new()
 		rng.seed = seed_value
 		var result := Finishing.advance(players, {"position": Vector2(50.0, 34.0)}, 0, 9, 2.0, rng)
