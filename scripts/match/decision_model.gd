@@ -11,8 +11,11 @@ static func pass_utility(passer: Dictionary, receiver: Dictionary, forward_gain:
 	var directness := float(clampi(passing_style, 1, 3) - 2)
 	var technical_quality := passing * 0.30 + vision * 0.30 + decisions * 0.25 + teamwork * 0.15
 	var score := technical_quality * 2.0
-	score += forward_gain * (0.055 + directness * 0.018)
-	score -= distance * (0.018 - directness * 0.004)
+	# Reward measured progression without making long forward balls the
+	# default. Short, safe outlets should remain attractive even when they
+	# recycle possession rather than immediately gaining territory.
+	score += forward_gain * (0.043 + directness * 0.014)
+	score -= distance * (0.022 - directness * 0.003)
 	score += minf(lane_clearance, 8.0) * 0.075
 	score -= arrival_time * 0.15
 	# A clear flight path can still deliver the receiver into immediate pressure.
@@ -23,7 +26,13 @@ static func pass_utility(passer: Dictionary, receiver: Dictionary, forward_gain:
 	# difficult to control; open lanes soften that penalty.
 	score -= (1.0 - first_touch) * clampf(1.5 - lane_clearance * 0.12, 0.0, 1.5)
 	if forward_gain < -5.0:
-		score -= 0.25 + maxf(0.0, directness) * 0.10
+		# Recycling is not inherently a bad decision: penalise needless retreat,
+		# but let a nearby, unmarked teammate offer a genuine reset option.
+		score -= 0.08 + maxf(0.0, directness) * 0.04
+	var receiver_safety := clampf((receiver_pressure - 3.0) / 5.0, 0.0, 1.0)
+	var short_pass_value := clampf((14.0 - distance) / 9.0, 0.0, 1.0)
+	var recycle_value := 1.0 - clampf(forward_gain / 6.0, 0.0, 1.0)
+	score += receiver_safety * short_pass_value * recycle_value * 0.30
 	# Decisions and vision affect how reliably a player identifies the best
 	# option, without overriding the actual spatial risk of the pass.
 	score += (decisions + vision - 1.0) * 0.35
@@ -97,7 +106,10 @@ static func pressure_escape_distance(carrier: Dictionary) -> float:
 	var decisions := Endurance.effective_rating(carrier, "decisions") / 100.0
 	var composure := Endurance.effective_rating(carrier, "composure") / 100.0
 	var anticipation := decisions * 0.65 + composure * 0.35
-	return clampf(3.0 + anticipation * 1.5, 3.0, 4.5)
+	# Treat this as imminent pressure, not merely a defender approaching.
+	# Better readers still recognise it slightly earlier, but keep the release
+	# window tight enough that ordinary build-up is not constantly interrupted.
+	return clampf(2.2 + anticipation * 0.7, 2.2, 2.9)
 
  
 ## Marking priority balances opponent threat, proximity and defender suitability.
