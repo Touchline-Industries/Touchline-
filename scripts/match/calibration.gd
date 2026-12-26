@@ -13,10 +13,12 @@ static func player_speed(player: Dictionary, carrying_ball: bool = false) -> flo
 	var base_speed := lerpf(2.4, 5.0, pace / 99.0) if carrying_ball else lerpf(3.2, 7.0, pace / 99.0)
 	return base_speed * fatigue_factor
 static func pass_delay_seconds(tempo: int) -> float:
+	# Possession should breathe: tempo changes the patience of the build-up,
+	# while pressure only interrupts it when a defender is genuinely close.
 	match clampi(tempo, 1, 3):
-		1: return 8.3
-		3: return 6.5
-		_: return 7.4
+		1: return 9.2
+		3: return 7.2
+		_: return 8.2
 static func pass_range(passing_style: int) -> float:
 	match clampi(passing_style, 1, 3):
 		1: return 25.0
