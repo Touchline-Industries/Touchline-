@@ -35,6 +35,16 @@ static func keeper_save_reach(keeper_position: Vector2, shooter_position: Vector
 	var spatial_reach := clampf(1.0 - maxf(0.0, effective_distance - 0.8) / 7.5, 0.15, 1.0)
 	return clampf(spatial_reach * (0.85 + positioning * 0.15), 0.15, 1.0)
 
+static func on_target_goal_chance(shooter: Dictionary, keeper: Dictionary, angle_quality: float, distance_quality: float, keeper_reach: float) -> float:
+	## Conditional probability of beating the goalkeeper given an unblocked,
+	## on-target shot. Avoids re-applying off-target or block penalties that
+	## are already resolved upstream.
+	var composure_factor := clampf(0.85 + Endurance.effective_rating(shooter, "composure") * 0.003, 0.85, 1.15)
+	var shot_quality := clampf(Endurance.effective_rating(shooter, "shooting") / 100.0 * (0.45 + 0.55 * angle_quality) * (0.40 + 0.60 * distance_quality) * composure_factor, 0.08, 0.95)
+	var keeper_quality := clampf(Endurance.effective_rating(keeper, "keeping") / 100.0, 0.10, 0.95)
+	var save_resistance := clampf(keeper_quality * (0.35 + 0.65 * keeper_reach), 0.05, 0.88)
+	return clampf(shot_quality * (1.0 - save_resistance), 0.02, 0.72)
+
 static func advance(players: Array, ball: Dictionary, team: int, shirt: int, elapsed: float, rng: RandomNumberGenerator) -> Dictionary:
 	var b: Dictionary = ball.duplicate(true)
 	var event := ""
@@ -69,7 +79,7 @@ static func advance(players: Array, ball: Dictionary, team: int, shirt: int, ela
 			shot_dir = Vector2(direction, 0.0)
 		var keeper_reach := keeper_save_reach(kp, p, shot_target, keeper)
 		var keeper_quality := clampf(Endurance.effective_rating(keeper, "keeping") / 100.0, 0.1, 0.95)
-		var goal_chance := Calibration.shot_goal_chance(carrier, keeper, angle_quality, distance_quality, keeper_reach)
+		var goal_chance := on_target_goal_chance(carrier, keeper, angle_quality, distance_quality, keeper_reach)
 		var shot_diagnostics := {
 			"shot_distance": distance,
 			"shot_x": p.x,
@@ -78,7 +88,7 @@ static func advance(players: Array, ball: Dictionary, team: int, shirt: int, ela
 			"shot_angle_quality": angle_quality,
 			"shot_distance_quality": distance_quality,
 			"shot_keeper_reach": keeper_reach,
-			"shot_goal_chance": goal_chance,
+			"shot_goal_chance": 0.0,
 			"shot_keeper_quality": keeper_quality
 		}
 		b.erase("pass")
@@ -101,6 +111,7 @@ static func advance(players: Array, ball: Dictionary, team: int, shirt: int, ela
 		var on_target := absf(target_y - GOAL_Y) <= GOAL_HALF_WIDTH
 		shot_diagnostics["on_target"] = on_target
 		if on_target:
+			shot_diagnostics["shot_goal_chance"] = goal_chance
 			if rng.randf() < goal_chance:
 				goals[team] = 1
 				b = {"position": shot_target, "velocity": Vector2.ZERO, "height": 0.0, "in_play": false}
