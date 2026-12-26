@@ -264,4 +264,18 @@ func test_better_awareness_and_composure_recognise_pressure_earlier() -> void:
 	var inexperienced_distance := DecisionModel.pressure_escape_distance(inexperienced)
 	var composed_distance := DecisionModel.pressure_escape_distance(composed)
 	runner.check(composed_distance > inexperienced_distance, "players with better awareness and composure should recognise approaching pressure sooner")
-	runner.check(inexperienced_distance >= 3.0 and composed_distance <= 4.5, "pressure anticipation should remain within a sensible spatial range")
+	runner.check(inexperienced_distance >= 2.2 and composed_distance <= 2.9, "pressure escape should be reserved for imminent pressure")
+
+func test_safe_short_recycle_can_outscore_a_long_forward_ball() -> void:
+	var passer := {"passing": 75, "vision": 75, "decisions": 75, "teamwork": 75}
+	var receiver := {"first_touch": 80}
+	var safe_recycle := DecisionModel.pass_utility(passer, receiver, -3.0, 8.0, 7.0, 0.6, 2, 9.0)
+	var long_forward := DecisionModel.pass_utility(passer, receiver, 17.0, 27.0, 7.0, 1.8, 2, 9.0)
+	runner.check(safe_recycle > long_forward, "a nearby unmarked outlet should sometimes beat a speculative long forward pass")
+
+func test_unsafe_short_recycle_does_not_get_safety_bonus() -> void:
+	var passer := {"passing": 75, "vision": 75, "decisions": 75, "teamwork": 75}
+	var receiver := {"first_touch": 80}
+	var safe_recycle := DecisionModel.pass_utility(passer, receiver, -3.0, 8.0, 7.0, 0.6, 2, 9.0)
+	var marked_recycle := DecisionModel.pass_utility(passer, receiver, -3.0, 8.0, 7.0, 0.6, 2, 1.0)
+	runner.check(safe_recycle > marked_recycle, "recycling should be rewarded only when the receiver is actually available")
