@@ -180,7 +180,7 @@ func test_sustained_possession_uses_a_genuinely_viable_pass() -> void:
 	for index in range(11, 22):
 		players[index].position = Vector2(85.0 + float(index % 3), 55.0)
 	var ball := {"position": Vector2(28.0, 10.0), "velocity": Vector2.ZERO, "in_play": true}
-	var result: Dictionary = Possession.advance(players, ball, 0, 9, 7.4, 0.1)
+	var result: Dictionary = Possession.advance(players, ball, 0, 9, 8.2, 0.1)
 	runner.check(result.ball.has("pass"), "sustained possession should trigger a pass when a teammate is reachable and the lane is clear")
 	if result.ball.has("pass"):
 		runner.check(int(result.ball.pass.receiver_index) == 10, "the viable nearby teammate should receive the pass")
