@@ -219,3 +219,21 @@ func test_on_target_non_goal_always_resolves_as_goalkeeper_save() -> void:
 			break
 	runner.check(on_target_non_goals >= 10, "seeded trials should produce multiple on-target non-goal shots")
 	runner.check(off_target_misses >= 1, "seeded trials should produce at least one genuinely off-target miss")
+
+func test_on_target_goal_chance_is_conditional_and_team_symmetric() -> void:
+	var shooter := {"shooting": 70, "composure": 70, "stamina": 100, "stamina_current": 100}
+	var keeper := {"keeping": 70, "positioning": 70, "stamina": 100, "stamina_current": 100}
+	var home_pos := Vector2(92.0, 31.0)
+	var away_pos := Vector2(105.0 - 92.0, 31.0)
+	var home_angle := Finishing.shot_angle_quality(home_pos, 105.0)
+	var away_angle := Finishing.shot_angle_quality(away_pos, 0.0)
+	runner.check(is_equal_approx(home_angle, away_angle), "shot angle quality must be symmetric for both teams")
+	var home_reach := Finishing.keeper_save_reach(Vector2(102.0, 33.5), home_pos, Vector2(105.0, 33.0), keeper)
+	var away_reach := Finishing.keeper_save_reach(Vector2(3.0, 33.5), away_pos, Vector2(0.0, 33.0), keeper)
+	runner.check(is_equal_approx(home_reach, away_reach), "keeper save reach must be symmetric for both teams")
+	var home_prob := Finishing.on_target_goal_chance(shooter, keeper, home_angle, 0.65, home_reach)
+	var away_prob := Finishing.on_target_goal_chance(shooter, keeper, away_angle, 0.65, away_reach)
+	runner.check(is_equal_approx(home_prob, away_prob), "conditional on-target goal probability must be symmetric for both teams")
+	var stranded_reach := Finishing.keeper_save_reach(Vector2(102.0, 12.0), home_pos, Vector2(105.0, 33.0), keeper)
+	var stranded_prob := Finishing.on_target_goal_chance(shooter, keeper, home_angle, 0.65, stranded_reach)
+	runner.check(stranded_prob > home_prob, "conditional on-target probability must rise when the goalkeeper is stranded out of position")
