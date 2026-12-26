@@ -89,7 +89,7 @@ func test_pass_selection_rejects_offside_receiver_at_kick_moment() -> void:
 			if team == 0 and shirt == 0:
 				x = 50.0
 			if team == 0 and shirt == 1:
-				x = 58.0
+				x = 61.0
 			if team == 0 and shirt == 2:
 				x = 66.0
 			if team == 1 and shirt == 1:
