@@ -96,7 +96,7 @@ static func advance(players: Array, ball: Dictionary, possession_team: int, poss
 							pass_choice["target"] = (Vector2(pass_choice.target) + Vector2.RIGHT.rotated(small_angle) * small_error).clamp(Vector2(0.5, 0.5), FIELD - Vector2(0.5, 0.5))
 							pass_choice["execution_outcome"] = "accurate"
 					pass_choice["actual_target"] = pass_choice.target
-				updated_ball["pass"] = pass_choice
+					updated_ball["pass"] = pass_choice
 					updated_ball["position"] = pass_choice.start
 					updated_ball["velocity"] = (pass_choice.target - pass_choice.start).normalized() * PASS_SPEED
 					next_team = -1
