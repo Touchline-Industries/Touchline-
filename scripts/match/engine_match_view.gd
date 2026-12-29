@@ -4,20 +4,29 @@ signal finished
 signal sound(name: String)
 const MatchSim := preload("res://scripts/match/match_sim.gd")
 const MatchPitch := preload("res://scripts/match/match_pitch_view.gd")
+const Exhibition := preload("res://scripts/exhibition.gd")
 const MATCH_TICKS := 54000
 const HALF_TICKS := 27000
+const BASE_SIMULATION_TICKS_PER_REAL_SECOND := 600.0
 var live: Dictionary = {}
 var simulation
 var pitch := MatchPitch.new()
 var minute := 0
 var speed_multiplier := 1.0
-const BASE_SIMULATION_TICKS_PER_REAL_SECOND := 600.0
 var _play_ticks := 0
 var _accumulator := 0.0
 var _half_time_wait := -1.0
 var _completed := false
+var _last_event := ""
+var _last_sequence := 0
+var _last_sequence := 0
 var _possession_ticks := [0, 0]
 var _shots := [0, 0]
+var _shots_on_target := [0, 0]
+var _passes_attempted := [0, 0]
+var _passes_completed := [0, 0]
+var _tackles := [0, 0]
+var _corners := [0, 0]
 var _user_team := 0
 var _tempo := 1
 var _passing := 1
@@ -166,32 +175,65 @@ func _tick_once(fast := false) -> void:
 		return
 	var before: Dictionary = simulation.snapshot()
 	var previous_team := int(before.get("possession_team", -1))
+	var previous_ball: Dictionary = before.get("ball", {})
+	var was_pass := previous_ball.has("pass")
 	var snapshot: Dictionary = simulation.step()
 	_play_ticks += 1
 	var team := int(snapshot.get("possession_team", -1))
 	if team in [0, 1]:
 		_possession_ticks[team] += 1
-	# Consume the per-tick event records, not only last_event. Comparing event
-	# names suppresses consecutive saves/misses/goals of the same type and
-	# silently undercounts the live match dashboard.
-	var event_records: Array = snapshot.get("events_this_tick", [])
-	for event_record_variant in event_records:
-		var event_record: Dictionary = event_record_variant
-		var event := str(event_record.get("type", ""))
-		if event.is_empty():
+	var current_ball: Dictionary = snapshot.get("ball", {})
+	var is_pass := current_ball.has("pass")
+	if not was_pass and is_pass:
+		var pass_team := int(current_ball.get("pass", {}).get("team", previous_team))
+		if pass_team in [0, 1]:
+			_passes_attempted[pass_team] += 1
+	if was_pass and not is_pass:
+		var prev_pass_team := int(previous_ball.get("pass", {}).get("team", -1))
+		if prev_pass_team in [0, 1] and team == prev_pass_team:
+			_passes_completed[prev_pass_team] += 1
+	var tick_events: Array = snapshot.get("events_this_tick", [])
+	for ev in tick_events:
+		var seq := int(ev.get("sequence", 0))
+		if seq <= _last_sequence:
 			continue
-		if event in ["goal", "save", "miss"]:
-			var shot_team := previous_team if previous_team in [0, 1] else int(before.get("restart_team", -1))
-			if event == "goal":
+		_last_sequence = seq
+		var ev_type := str(ev.get("type", ""))
+		if ev_type.is_empty():
+			continue
+		var shot_team := previous_team if previous_team in [0, 1] else int(before.get("restart_team", -1))
+		if ev_type in ["goal", "save", "miss"] and shot_team in [0, 1]:
+			if ev_type == "goal":
 				var scorers: Array = snapshot.get("goal_scorers", [])
 				if not scorers.is_empty():
 					shot_team = int(scorers[scorers.size() - 1].get("team", shot_team))
-			if shot_team in [0, 1]:
-				_shots[shot_team] += 1
-		_comment_event(event, snapshot, previous_team, not fast)
+			_shots[shot_team] += 1
+			if ev_type in ["goal", "save"]:
+				_shots_on_target[shot_team] += 1
+		elif ev_type == "tackle":
+			var defender_team := (1 - previous_team) if previous_team in [0, 1] else -1
+			if defender_team in [0, 1]:
+				_tackles[defender_team] += 1
+		elif ev_type == "corner":
+			var corner_team := int(snapshot.get("restart_team", -1))
+			if corner_team in [0, 1]:
+				_corners[corner_team] += 1
+		_comment_event(ev_type, snapshot, previous_team, not fast)
+	_last_event = str(snapshot.get("last_event", ""))
 	if not fast:
 		pitch.set_snapshot(snapshot)
 		_show()
+
+func match_stats() -> Dictionary:
+	var base := Exhibition.empty_stats(live)
+	base["possession_ticks"] = _possession_ticks.duplicate()
+	base["shots"] = _shots.duplicate()
+	base["shots_on_target"] = _shots_on_target.duplicate()
+	base["passes_attempted"] = _passes_attempted.duplicate()
+	base["passes_completed"] = _passes_completed.duplicate()
+	base["tackles"] = _tackles.duplicate()
+	base["corners"] = _corners.duplicate()
+	return Exhibition.finalize_stats(base, simulation.snapshot(), simulation.result())
 
 func _comment_event(event: String, snapshot: Dictionary, previous_team: int, play_sound := true) -> void:
 	var team := previous_team if previous_team in [0, 1] else int(snapshot.get("restart_team", 0))
@@ -324,7 +366,7 @@ func _process(delta: float) -> void:
 		if _half_time_wait <= 0.0:
 			_tick_once()
 		return
-	_accumulator += delta * BASE_SIMULATION_TICKS_PER_REAL_SECOND * speed_multiplier
+	_accumulator += delta * 600.0 * speed_multiplier
 	var steps := 0
 	while _accumulator >= 1.0 and steps < 60 and not _completed:
 		_tick_once()
