@@ -73,3 +73,17 @@ func test_player_brakes_and_settles_at_tactical_target_without_jitter() -> void:
 	var final_speed := Vector2(players[0].velocity).length()
 	runner.check(final_distance < 0.15, "player should settle close to a stable tactical target")
 	runner.check(final_speed < 0.10, "player should brake to a stop instead of oscillating around the target")
+
+
+func test_teammate_separation_is_independent_of_iteration_order() -> void:
+	var first := {"team": 0, "shirt": 1, "position": Vector2(20.0, 20.0), "velocity": Vector2.ZERO, "pace": 70, "stamina_current": 100}
+	var second := {"team": 0, "shirt": 2, "position": Vector2(20.6, 20.0), "velocity": Vector2.ZERO, "pace": 70, "stamina_current": 100}
+	var ball := {"position": Vector2(52.5, 34.0), "velocity": Vector2.ZERO, "in_play": true}
+	var forward: Dictionary = Movement.advance([first, second], ball, -1, -1, 0.1, [Vector2(24.0, 20.0), Vector2(16.6, 20.0)])
+	var reversed: Dictionary = Movement.advance([second, first], ball, -1, -1, 0.1, [Vector2(16.6, 20.0), Vector2(24.0, 20.0)])
+	var forward_first: Vector2 = forward.players[0].position
+	var reversed_first: Vector2 = reversed.players[1].position
+	var forward_second: Vector2 = forward.players[1].position
+	var reversed_second: Vector2 = reversed.players[0].position
+	runner.check(forward_first.distance_to(reversed_first) < 0.0001, "player movement must not depend on whether a teammate was updated earlier in the loop")
+	runner.check(forward_second.distance_to(reversed_second) < 0.0001, "teammate separation must use the same tick-start positions for every player")
