@@ -103,3 +103,40 @@ func _pressing_test_players(second_defender_distance: float) -> Array:
 				"is_goalkeeper": shirt == 0
 			})
 	return players
+
+func test_pressing_assignments_survive_small_nearest_player_changes() -> void:
+	var players: Array = []
+	for team in 2:
+		for shirt in 11:
+			var x := 20.0 + float(shirt) if team == 0 else 60.0 + float(shirt)
+			var position := Vector2(x, 34.0 + float(shirt % 3))
+			players.append({"team": team, "shirt": shirt + 1, "position": position, "home_position": position, "velocity": Vector2.ZERO, "pace": 65, "is_goalkeeper": shirt == 0})
+	var ball := {"position": Vector2(50.0, 34.0), "velocity": Vector2.ZERO}
+	var first: Dictionary = TeamBrain.calculate(players, ball, 0, [{}, {}])
+	var original: Array = first.pressers[1].duplicate()
+	players[15].position = Vector2(59.5, 34.0)
+	var second: Dictionary = TeamBrain.calculate(players, ball, 0, [{}, {}])
+	var retained := true
+	for index in original:
+		if not second.pressers[1].has(index):
+			retained = false
+	runner.check(original.size() == 4, "default defending press should select four players")
+	runner.check(retained, "small distance changes should not constantly replace assigned pressers")
+
+func test_support_assignments_survive_small_distance_changes() -> void:
+	var players: Array = []
+	for team in 2:
+		for shirt in 11:
+			var x := 35.0 + float(shirt) if team == 0 else 80.0 + float(shirt)
+			var position := Vector2(x, 20.0 + float(shirt) * 2.0)
+			players.append({"team": team, "shirt": shirt + 1, "position": position, "home_position": position, "velocity": Vector2.ZERO, "pace": 65, "is_goalkeeper": shirt == 0})
+	var first: Array = TeamBrain._stable_supporters(players, 0, 9, Vector2(50.0, 34.0), 3)
+	var replacement_index := 8 if not first.has(8) else 7
+	players[replacement_index].position = Vector2(49.0, 34.0)
+	var second: Array = TeamBrain._stable_supporters(players, 0, 9, Vector2(50.0, 34.0), 3)
+	var retained := true
+	for index in first:
+		if not second.has(index):
+			retained = false
+	runner.check(first.size() == 3, "three supporting runners should be selected")
+	runner.check(retained, "small positional changes should not constantly replace supporting runners")
