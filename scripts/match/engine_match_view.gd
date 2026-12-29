@@ -11,7 +11,7 @@ var simulation
 var pitch := MatchPitch.new()
 var minute := 0
 var speed_multiplier := 1.0
-const BASE_SIMULATION_TICKS_PER_REAL_SECOND := 60.0
+const BASE_SIMULATION_TICKS_PER_REAL_SECOND := 600.0
 var _play_ticks := 0
 var _accumulator := 0.0
 var _half_time_wait := -1.0
