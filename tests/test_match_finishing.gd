@@ -237,3 +237,29 @@ func test_on_target_goal_chance_is_conditional_and_team_symmetric() -> void:
 	var stranded_reach := Finishing.keeper_save_reach(Vector2(102.0, 12.0), home_pos, Vector2(105.0, 33.0), keeper)
 	var stranded_prob := Finishing.on_target_goal_chance(shooter, keeper, home_angle, 0.65, stranded_reach)
 	runner.check(stranded_prob > home_prob, "conditional on-target probability must rise when the goalkeeper is stranded out of position")
+
+func test_dead_ball_cannot_trigger_shot_or_duplicate_goal() -> void:
+	var players := _players()
+	players[9].position = Vector2(98.0, 34.0)
+	players[11].position = Vector2(103.0, 34.0)
+	var scored := false
+	for seed_value in range(1, 1001):
+		var rng := RandomNumberGenerator.new()
+		rng.seed = seed_value
+		var dead_ball := {"position": players[9].position, "in_play": false}
+		var result := Finishing.advance(players, dead_ball, 0, 9, 3.0, rng)
+		if str(result.event) in ["goal", "save", "miss"] or int(result.goals[0]) != 0:
+			scored = true
+			break
+	runner.check(not scored, "an out-of-play ball must never trigger a shot or duplicate goal")
+
+func test_on_target_goal_chance_responds_to_shooter_and_keeper_attributes() -> void:
+	var avg_shooter := {"shooting": 55, "composure": 55, "stamina": 100, "stamina_current": 100}
+	var elite_shooter := {"shooting": 90, "composure": 90, "stamina": 100, "stamina_current": 100}
+	var avg_keeper := {"keeping": 55, "stamina": 100, "stamina_current": 100}
+	var elite_keeper := {"keeping": 90, "stamina": 100, "stamina_current": 100}
+	var baseline := Finishing.on_target_goal_chance(avg_shooter, avg_keeper, 0.75, 0.70, 0.85)
+	var better_shooter := Finishing.on_target_goal_chance(elite_shooter, avg_keeper, 0.75, 0.70, 0.85)
+	var better_keeper := Finishing.on_target_goal_chance(avg_shooter, elite_keeper, 0.75, 0.70, 0.85)
+	runner.check(better_shooter > baseline, "higher shooting and composure must raise on-target goal chance")
+	runner.check(better_keeper < baseline, "higher keeping must lower on-target goal chance")

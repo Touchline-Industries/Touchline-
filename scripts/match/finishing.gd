@@ -64,7 +64,7 @@ static func advance(players: Array, ball: Dictionary, team: int, shirt: int, ela
 	var pressure_distance := _nearest_opponent_distance(players, team, p)
 	var support_options := _nearby_support_count(players, team, team * 11 + shirt, p, 14.0)
 	var shot_chance := Calibration.shot_decision_chance(carrier, distance, angle_quality, pressure_distance, support_options)
-	if distance <= MAX_SHOT_DISTANCE and elapsed >= 1.0 and not b.has("pass") and rng.randf() < shot_chance:
+	if bool(b.get("in_play", true)) and distance <= MAX_SHOT_DISTANCE and elapsed >= 1.0 and not b.has("pass") and rng.randf() < shot_chance:
 		var keeper: Dictionary = players[11 if team == 0 else 0]
 		var kp: Vector2 = keeper.get("position", Vector2(goal_x - direction * 3.0, GOAL_Y))
 		var distance_quality := clampf(1.0 - distance / 38.0, 0.15, 0.95)
