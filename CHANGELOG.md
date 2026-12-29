@@ -1,8 +1,14 @@
 # Changelog
 
 ## Unreleased
-- Improved: match-engine CI now runs the 50-match Premier League reference extraction; benchmark reports pass-decision triggers, pass distances and uncontrolled outcomes.
-- Improved: match AI now evaluates shot quality, defensive pressure and passing outlets before shooting; build-up choices respond to width/risk instructions, and goalkeepers can sweep for reachable loose balls or opponent passes. Forward passes can also lead fast, goalward runners into space.
+
+## 0.21.0 (BUILD 12) — 2026-12-29
+- Added: unified Touchline visual design system (`scripts/ui/ui_theme.gd`) with dark stadium-obsidian palette, floodlight-emerald and gold accents, safe font fallbacks, reusable pills, placeholder-initial crests, KPI cards, and subtle hover/fade transitions.
+- Changed: redesigned Main Menu and Career hub (`scripts/laptop_ui.gd`) with cinematic hero banner, horizontal underline navigation tabs, club identity header, KPI cards, and restyled squad/league/academy/scouting/inbox/job views.
+- Changed: redesigned Team Lineup (`scripts/lineup.gd`, `scripts/ui/pitch_lineup_view.gd`) with a custom-drawn vertical football pitch and formation-positioned player cards displaying shirt number, position, surname, EA FC OVR, and role/RL.
+- Added: dark Post-Match Analytics Dashboard (`scripts/ui/post_match_dashboard.gd`) showing scoreline centerpiece, comparative team stat bars (possession, shots, shots on target, passes, pass accuracy, tackles, fouls, corners, cards), and match events timeline; wired into both Exhibition and Career engine matches.
+- Added: isolated **temporary Exhibition Match Mode** (`scripts/exhibition.gd`, `scripts/ui/exhibition_screen.gd`) reading all 454 real EA FC 26 clubs and squads, with featured major-club quick picks, formation/tactics controls, editable deterministic simulation seed, rematch loop, and zero Career save impact.
+- Added: `tests/test_exhibition.gd` headless regression tests for Exhibition club lookup, deterministic match building, stats finalization, save isolation, and `UITheme` helpers.
 - Added: offline StatsBomb Open Data importer with per-match metrics and per-90 reference distributions.
 - Added: calibration methodology, source attribution and event-data limitations documentation.
 - Added: automated tests for event counting, pass completion, per-90 aggregation and approximate possession timing.
