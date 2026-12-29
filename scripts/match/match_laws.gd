@@ -6,6 +6,9 @@ const EXCLUSION_RADIUS := 9.15
 const Endurance := preload("res://scripts/match/endurance.gd")
 
 static func detect_restart(ball: Dictionary, last_touch_team: int) -> Dictionary:
+	# Shot outcomes carry their own last-touch attribution because possession
+	# is intentionally cleared while the ball is loose.
+	last_touch_team = int(ball.get("last_touch_team", last_touch_team))
 	var p: Vector2 = ball.get("position", CENTER)
 	if p.x < 0.0 or p.x > FIELD.x:
 		var defending_team := 1 - last_touch_team if last_touch_team >= 0 else 0
@@ -102,7 +105,7 @@ static func resolve_foul(players: Array, carrier_index: int, rng: RandomNumberGe
 		return {}
 	var carrier: Dictionary = players[carrier_index]
 	var opponent := -1
-	var nearest := 1.35
+	var nearest := 1.55
 	for i in players.size():
 		if int(players[i].get("team", -1)) == int(carrier.get("team", -1)) or bool(players[i].get("is_goalkeeper", false)):
 			continue
@@ -110,7 +113,10 @@ static func resolve_foul(players: Array, carrier_index: int, rng: RandomNumberGe
 		if d < nearest:
 			nearest = d
 			opponent = i
-	if opponent < 0 or rng.randf() > 0.12:
+	var foul_chance := 0.7757
+	if is_penalty_area(int(carrier.get("team", -1)), Vector2(carrier.get("position", CENTER))):
+		foul_chance = 0.015
+	if opponent < 0 or rng.randf() > foul_chance:
 		return {}
 	var offender: Dictionary = players[opponent]
 	var severity := rng.randf()

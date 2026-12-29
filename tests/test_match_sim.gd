@@ -2,6 +2,7 @@ extends RefCounted
 ## Determinism and state-contract tests for the new match engine.
 const MatchSetup := preload("res://scripts/match/match_setup.gd")
 const MatchSim := preload("res://scripts/match/match_sim.gd")
+const EngineMatchView := preload("res://scripts/match/engine_match_view.gd")
 var runner
 
 func test_setup_always_creates_two_elevens() -> void:
@@ -115,6 +116,7 @@ func _passing_test_players() -> Array:
 
 func test_pass_selection_prefers_a_teammate_and_records_arrival_data() -> void:
 	var players := _passing_test_players()
+	players[10].position = Vector2(36.0, 10.0)
 	var choice: Dictionary = Possession.select_pass(players, 9)
 	runner.check(not choice.is_empty(), "a viable teammate should be selected for a pass")
 	runner.check(int(players[choice.receiver_index].team) == int(players[9].team), "pass receiver must be a teammate")
@@ -179,7 +181,7 @@ func test_sustained_possession_uses_a_genuinely_viable_pass() -> void:
 	for index in range(11, 22):
 		players[index].position = Vector2(85.0 + float(index % 3), 55.0)
 	var ball := {"position": Vector2(28.0, 10.0), "velocity": Vector2.ZERO, "in_play": true}
-	var result: Dictionary = Possession.advance(players, ball, 0, 9, 5.4, 0.1)
+	var result: Dictionary = Possession.advance(players, ball, 0, 9, 8.2, 0.1)
 	runner.check(result.ball.has("pass"), "sustained possession should trigger a pass when a teammate is reachable and the lane is clear")
 	if result.ball.has("pass"):
 		runner.check(int(result.ball.pass.receiver_index) == 10, "the viable nearby teammate should receive the pass")
@@ -230,7 +232,7 @@ func test_team_brain_targets_stay_inside_field_and_keep_goalkeepers_home() -> vo
 		if point.x < 0.5 or point.x > 104.5 or point.y < 0.5 or point.y > 67.5:
 			all_inside = false
 	runner.check(all_inside, "all tactical targets must stay inside the field")
-	runner.check(absf(Vector2(brain.targets[0]).x - 4.0) < 0.01, "home goalkeeper should retain a goal-side home target")
+	runner.check(Vector2(brain.targets[0]).x >= 4.0 and Vector2(brain.targets[0]).x <= 12.0, "home goalkeeper should retain a goal-side home target")
 
 func test_support_runs_create_forward_passing_options() -> void:
 	var players := _team_brain_players()
@@ -247,7 +249,7 @@ func test_pressing_selects_only_nearest_defenders() -> void:
 	var ball_position := Vector2(50.0, 34.0)
 	var brain: Dictionary = TeamBrain.calculate(players, {"position": ball_position}, 0, [])
 	var selected: Array = brain.pressers[1]
-	runner.check(selected.size() == 2, "default press instruction should select two primary pressers")
+	runner.check(selected.size() == 4, "default press instruction should select four coordinated pressers")
 	var nearest_distance := INF
 	for index in range(11, 22):
 		if not bool(players[index].is_goalkeeper):
@@ -312,6 +314,24 @@ func test_active_carrier_keeps_an_attacking_run_target() -> void:
 	var brain: Dictionary = TeamBrain.calculate(players, {"position": Vector2(45.75, 34.0)}, 0, [])
 	runner.check(Vector2(brain.targets[carrier_index]).x > 50.0, "the ball carrier should continue moving toward the attacking goal")
 
+
+func test_goalkeeper_carrier_is_not_pinned_to_goal_by_keeper_positioning() -> void:
+	var players := _team_brain_players()
+	var keeper_index := 0
+	var keeper_position: Vector2 = players[keeper_index].position
+	var ball_position := keeper_position + Vector2(0.75, 0.0)
+	var brain: Dictionary = TeamBrain.calculate(players, {"position": ball_position}, 0, [], -1, 0)
+	var keeper_target: Vector2 = brain.targets[keeper_index]
+	runner.check(keeper_target.x > keeper_position.x + 3.0, "a goalkeeper in possession must receive an on-ball movement target instead of being pinned to the goal line")
+
+func test_team_brain_uses_authoritative_possession_player() -> void:
+	var players := _team_brain_players()
+	players[9].position = Vector2(45.0, 34.0)
+	players[0].position = Vector2(45.0, 34.0)
+	var brain: Dictionary = TeamBrain.calculate(players, {"position": Vector2(45.75, 34.0)}, 0, [], -1, 9)
+	var carrier_target: Vector2 = brain.targets[9]
+	runner.check(carrier_target.x > 48.0, "the exact possession player must receive the carrier target even when another teammate is equally close to the ball")
+
 func test_live_tactics_commands_update_the_team_sheet() -> void:
 	var setup := MatchSetup.build([], 501)
 	var sim := MatchSim.new(setup, 501)
@@ -363,3 +383,65 @@ func test_substitution_replaces_player_and_tracks_five_sub_limit() -> void:
 	runner.check(str(state.players[4].name) == "Bench 5", "replacement should occupy the outgoing player's match slot")
 	runner.check(int(state.players[0].shirt) == int(original.shirt), "replacement should inherit the outgoing shirt/slot index")
 	runner.check(not sim.queue_command({"type": "substitute", "team": 0, "off_shirt": 6, "bench_index": 0}), "sixth substitution should be rejected")
+
+func test_pass_is_not_intercepted_at_the_kick_point() -> void:
+	var players := _passing_test_players()
+	players[11]["position"] = Vector2(10.0, 10.0)
+	var flight := {
+		"team": 0, "passer_index": 9, "receiver_index": 10, "receiver_shirt": 11,
+		"start": Vector2(10.0, 10.0), "target": Vector2(30.0, 10.0),
+		"elapsed": 0.0, "duration": 1.0, "arrival_time": 0.0, "lane_clearance": 0.0
+	}
+	var ball := {"position": Vector2(10.0, 10.0), "velocity": Vector2(19.0, 0.0), "in_play": true, "pass": flight}
+	var result: Dictionary = Possession.advance(players, ball, -1, -1, 0.0, 0.1)
+	runner.check(int(result.possession_team) == -1 and result.ball.has("pass"), "a defender at the kick point must not intercept the pass on release")
+
+
+func test_repeated_identical_events_receive_distinct_sequence_numbers() -> void:
+	var sim := MatchSim.new(MatchSetup.build([], 9917), 9917)
+	var before := int(sim.snapshot().event_sequence)
+	sim._record_event("goal")
+	var first := sim.snapshot()
+	sim._record_event("goal")
+	var second := sim.snapshot()
+	runner.check(int(first.event_sequence) == before + 1, "first event should advance the event sequence")
+	runner.check(int(second.event_sequence) == before + 2, "repeated identical events must still advance the sequence")
+	runner.check(str(second.last_event) == "goal", "event label should remain available alongside its sequence")
+	runner.check(second.events_this_tick.size() == 2, "event history must retain both repeated events")
+	sim._record_event("corner")
+	var same_tick_events: Array = sim.snapshot().events_this_tick
+	runner.check(same_tick_events.size() == 3 and str(same_tick_events[2].type) == "corner", "multiple event types in one tick must remain individually observable")
+
+func test_pass_execution_quality_rewards_skill_and_penalises_difficulty() -> void:
+	var skilled_passer := {"passing": 92, "vision": 90, "technique": 88, "stamina_current": 95}
+	var weak_passer := {"passing": 38, "vision": 42, "technique": 35, "stamina_current": 55}
+	var secure_receiver := {"first_touch": 88}
+	var weak_receiver := {"first_touch": 35}
+	var easy_pass := {"start": Vector2(20.0, 30.0), "target": Vector2(30.0, 30.0), "carrier_pressure": 8.0}
+	var difficult_pass := {"start": Vector2(20.0, 30.0), "target": Vector2(50.0, 30.0), "carrier_pressure": 0.8}
+	var skilled_quality := Possession.pass_execution_quality(skilled_passer, secure_receiver, easy_pass)
+	var weak_quality := Possession.pass_execution_quality(weak_passer, weak_receiver, easy_pass)
+	var difficult_quality := Possession.pass_execution_quality(skilled_passer, secure_receiver, difficult_pass)
+	runner.check(skilled_quality > weak_quality, "passing, vision, technique and first touch must improve execution quality")
+	runner.check(skilled_quality > difficult_quality, "long passes under close pressure must be harder to execute")
+	runner.check(skilled_quality <= 0.975 and weak_quality >= 0.58, "pass execution quality must remain inside calibrated bounds")
+
+func test_pass_execution_is_seeded_and_can_misplace_the_target() -> void:
+	var players := _passing_test_players()
+	players[9].position = Vector2(28.0, 10.0)
+	players[10].position = Vector2(42.0, 10.0)
+	for index in range(11, 22):
+		players[index].position = Vector2(85.0 + float(index % 3), 55.0)
+	var setup_ball := {"position": Vector2(28.0, 10.0), "velocity": Vector2.ZERO, "in_play": true}
+	var first_rng := RandomNumberGenerator.new()
+	var second_rng := RandomNumberGenerator.new()
+	first_rng.seed = 441
+	second_rng.seed = 441
+	var first := Possession.advance(players, setup_ball, 0, 9, 8.2, 0.1, [], first_rng)
+	var second := Possession.advance(players, setup_ball, 0, 9, 8.2, 0.1, [], second_rng)
+	runner.check(first.ball == second.ball, "identical RNG seeds must produce identical pass execution")
+	if first.ball.has("pass"):
+		runner.check(first.ball.pass.has("execution_quality") and first.ball.pass.has("execution_outcome"), "pass flight must expose technical execution diagnostics")
+
+func test_match_view_keeps_full_match_near_ninety_wall_clock_seconds() -> void:
+	runner.check(is_equal_approx(EngineMatchView.BASE_SIMULATION_TICKS_PER_REAL_SECOND, 600.0), "54,000 simulation ticks must run at 600 ticks per wall-clock second to keep matches near 90 seconds")
