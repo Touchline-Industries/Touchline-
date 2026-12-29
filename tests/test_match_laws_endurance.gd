@@ -89,12 +89,13 @@ func test_pass_selection_rejects_offside_receiver_at_kick_moment() -> void:
 			if team == 0 and shirt == 0:
 				x = 50.0
 			if team == 0 and shirt == 1:
-				x = 56.0
+				x = 58.0
 			if team == 0 and shirt == 2:
 				x = 66.0
 			if team == 1 and shirt == 1:
 				x = 70.0
-			players.append({"team": team, "shirt": shirt + 1, "position": Vector2(x, 34.0), "velocity": Vector2.ZERO, "pace": 70, "passing": 80})
+			var y := 44.0 if team == 0 and shirt == 1 else 34.0
+			players.append({"team": team, "shirt": shirt + 1, "position": Vector2(x, y), "velocity": Vector2.ZERO, "pace": 70, "passing": 80, "vision": 80, "decisions": 80})
 	var ball_position := Vector2(55.0, 34.0)
 	runner.check(Possession.is_offside_at_pass(players, 0, 2, ball_position), "receiver beyond ball and second-last opponent should be offside")
 	runner.check(not Possession.is_offside_at_pass(players, 0, 1, ball_position), "receiver behind the offside line should remain eligible")
