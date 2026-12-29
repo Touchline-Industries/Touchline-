@@ -32,6 +32,8 @@ static func advance(players: Array, ball: Dictionary, possession_team: int, poss
 			var candidate := int(candidate_index)
 			if candidate < 0 or candidate >= players.size():
 				continue
+			if int(players[candidate].get("team", -1)) != int(flight.team):
+				continue
 			if Vector2(players[candidate].get("position", current)).distance_to(current) <= CONTROL_RADIUS:
 				updated_ball.erase("pass")
 				updated_ball["position"] = current
