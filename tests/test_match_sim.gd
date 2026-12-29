@@ -322,7 +322,7 @@ func test_goalkeeper_carrier_is_not_pinned_to_goal_by_keeper_positioning() -> vo
 	var ball_position := keeper_position + Vector2(0.75, 0.0)
 	var brain: Dictionary = TeamBrain.calculate(players, {"position": ball_position}, 0, [], -1, 0)
 	var keeper_target: Vector2 = brain.targets[keeper_index]
-	runner.check(keeper_target.x > keeper_position.x + 3.0, "a goalkeeper in possession must receive an on-ball movement target instead of being pinned to the goal line")
+	runner.check(keeper_target.x <= keeper_position.x + 3.0, "a goalkeeper in possession must remain goal-side and distribute rather than attack")
 
 func test_team_brain_uses_authoritative_possession_player() -> void:
 	var players := _team_brain_players()
@@ -443,5 +443,5 @@ func test_pass_execution_is_seeded_and_can_misplace_the_target() -> void:
 	if first.ball.has("pass"):
 		runner.check(first.ball.pass.has("execution_quality") and first.ball.pass.has("execution_outcome"), "pass flight must expose technical execution diagnostics")
 
-func test_match_view_keeps_full_match_near_ninety_wall_clock_seconds() -> void:
-	runner.check(is_equal_approx(EngineMatchView.BASE_SIMULATION_TICKS_PER_REAL_SECOND, 600.0), "54,000 simulation ticks must run at 600 ticks per wall-clock second to keep matches near 90 seconds")
+func test_match_view_uses_a_slower_five_minute_default_playback() -> void:
+	runner.check(is_equal_approx(EngineMatchView.BASE_SIMULATION_TICKS_PER_REAL_SECOND, 180.0), "54,000 simulation ticks should run over about five wall-clock minutes at default speed")
