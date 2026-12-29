@@ -21,6 +21,13 @@ static func advance(players: Array, ball: Dictionary, possession_team: int, poss
 		var team := int(player.get("team", 0))
 		var direction := 1.0 if team == 0 else -1.0
 		var target: Vector2 = tactical_targets[i] if i < tactical_targets.size() and tactical_targets[i] is Vector2 else _support_target(player, ball_position, direction, i == carrier_index)
+		# Smooth small tactical-target changes across ticks. Large changes remain responsive.
+		if player.has("movement_target") and player["movement_target"] is Vector2:
+			var previous_target: Vector2 = player["movement_target"]
+			var target_change := previous_target.distance_to(target)
+			if target_change <= 7.0:
+				target = previous_target.lerp(target, 0.32 if target_change > 1.5 else 0.18)
+		player["movement_target"] = target
 		# During a pass flight, the intended receiver must attack the predicted
 		# arrival point. Without this, teammates keep following their formation
 		# targets and most passes arrive in empty space.
@@ -42,10 +49,28 @@ static func advance(players: Array, ball: Dictionary, possession_team: int, poss
 		# jitter instead of settling into their shape.
 		var to_target := target - current
 		var distance_to_target := to_target.length()
-		var desired_speed := minf(max_speed, distance_to_target * 2.2)
-		var desired_velocity := to_target.normalized() * desired_speed if distance_to_target > 0.04 else Vector2.ZERO
-		velocity = velocity.move_toward(desired_velocity, acceleration * delta)
-		if distance_to_target <= 0.04 and velocity.length() <= acceleration * delta:
+		# Limit speed by physical stopping distance so players brake before overshooting.
+		var braking_acceleration := acceleration * 1.35
+		var stopping_speed := sqrt(2.0 * braking_acceleration * maxf(0.0, distance_to_target - 0.10))
+		var desired_speed := minf(max_speed, stopping_speed)
+		var desired_velocity := to_target.normalized() * desired_speed if distance_to_target > 0.10 else Vector2.ZERO
+		# Soft teammate separation prevents overlapping players from fighting over one point.
+		var separation := Vector2.ZERO
+		for other_index in next_players.size():
+			if other_index == i:
+				continue
+			var other: Dictionary = next_players[other_index]
+			if int(other.get("team", -1)) != team:
+				continue
+			var offset: Vector2 = current - Vector2(other.get("position", current))
+			var separation_distance := offset.length()
+			if separation_distance > 0.001 and separation_distance < 1.35:
+				separation += offset.normalized() * ((1.35 - separation_distance) / 1.35)
+		if separation.length_squared() > 0.0001:
+			desired_velocity = (desired_velocity + separation.normalized() * minf(1.8, separation.length() * 1.8)).limit_length(max_speed)
+		var braking := desired_velocity.length() < velocity.length() or velocity.dot(desired_velocity) < 0.0
+		velocity = velocity.move_toward(desired_velocity, (braking_acceleration if braking else acceleration) * delta)
+		if distance_to_target <= 0.10 and velocity.length() <= braking_acceleration * delta:
 			velocity = Vector2.ZERO
 		var updated_position := current + velocity * delta
 		updated_position.x = clampf(updated_position.x, 0.5, FIELD.x - 0.5)
