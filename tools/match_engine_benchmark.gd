@@ -28,6 +28,11 @@ func _init() -> void:
 			push_error("Goal accounting mismatch for seed %d: events=%d score=%d scorers=%d" % [int(match_row.seed), int(match_row.goals), int(match_row.score_total), int(match_row.goal_scorers)])
 			quit(1)
 			return
+		var classified_shots := int(match_row.shots_on_target) + int(match_row.shots_off_target) + int(match_row.shots_blocked)
+		if classified_shots != int(match_row.shots):
+			push_error("Shot outcome accounting mismatch for seed %d: attempts=%d classified=%d" % [int(match_row.seed), int(match_row.shots), classified_shots])
+			quit(1)
+			return
 	var aggregate := {}
 	for metric in METRICS:
 		var total := 0.0
@@ -40,13 +45,13 @@ func _init() -> void:
 		"benchmark_contract": {
 			"purpose": "Detect gameplay pathologies and regressions across deterministic full-match seeds.",
 			"real_world_statistics": "Descriptive context only. No real-match per-90 totals, rates, or distributions are pass/fail thresholds or tuning targets.",
-			"primary_checks": ["goal event/score/scorer consistency", "shot outcome classification", "pass outcome accounting", "determinism for a fixed seed", "believable decision paths inspected through event diagnostics"],
+			"primary_checks": ["goal event/score/scorer consistency", "shot outcome classification", "believable decision paths inspected through event diagnostics"],
 			"interpretation": "Raw counts are diagnostics for Touchline's own simulation clock and gameplay. Do not compare them directly with 90-minute professional-match totals."
 		},
 			"simulation_version": ProjectSettings.get_setting("application/config/version", "unknown"),
 			"match_count": matches.size(),
 			"simulation_clock_minutes": 90,
-			"wall_clock_duration_seconds": "Variable; benchmark runtime is not the match duration.",
+			"wall_clock_duration_seconds": "Not a fixed gameplay duration; depends on the CI runner.",
 			"seeds": SEEDS,
 			"methodology": {
 			"tick_seconds": STEP_SECONDS,
