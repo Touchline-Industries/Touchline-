@@ -114,7 +114,7 @@ func test_pressing_assignments_survive_small_nearest_player_changes() -> void:
 	var ball := {"position": Vector2(50.0, 34.0), "velocity": Vector2.ZERO}
 	var first: Dictionary = TeamBrain.calculate(players, ball, 0, [{}, {}])
 	var original: Array = first.pressers[1].duplicate()
-	players[15].position = Vector2(59.5, 34.0)
+	players[16].position = Vector2(59.5, 34.0)
 	var second: Dictionary = TeamBrain.calculate(players, ball, 0, [{}, {}])
 	var retained := true
 	for index in original:
