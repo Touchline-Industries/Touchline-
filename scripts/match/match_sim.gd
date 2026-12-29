@@ -119,6 +119,21 @@ func step(capture_snapshot: bool = true) -> Dictionary:
 		_state.possession_team = int(possession.possession_team)
 		_state.possession_player = int(possession.possession_player)
 		_state.possession_elapsed = float(possession.possession_elapsed)
+		if possession.has("offside"):
+			var offside_data: Dictionary = possession.offside
+			var attacking_team := int(offside_data.get("team", -1))
+			var restart_team := 1 - attacking_team
+			var restart_position: Vector2 = Vector2(offside_data.get("position", _state.ball.get("position", Vector2(52.5, 34.0))))
+			var offside_restart := {"type": "offside", "team": restart_team, "position": restart_position}
+			_state.players = MatchLaws.stage_restart(_state.players, offside_restart)
+			_state.ball = MatchLaws.restart_ball(offside_restart)
+			_state.restart_timer = 2.0
+			_state.restart_team = restart_team
+			_state.possession_team = -1
+			_state.possession_player = -1
+			_state.possession_elapsed = 0.0
+			_record_event("offside", {"team": attacking_team, "restart_team": restart_team})
+			return snapshot() if capture_snapshot else {}
 		var carrier_index := _state.possession_team * 11 + _state.possession_player
 		var finishing_team := _state.possession_team
 		var finishing_player := _state.possession_player
