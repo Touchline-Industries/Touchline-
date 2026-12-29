@@ -25,8 +25,13 @@ static func advance(players: Array, ball: Dictionary, possession_team: int, poss
 		if player.has("movement_target") and player["movement_target"] is Vector2:
 			var previous_target: Vector2 = player["movement_target"]
 			var target_change := previous_target.distance_to(target)
-			if target_change <= 7.0:
-				target = previous_target.lerp(target, 0.32 if target_change > 1.5 else 0.18)
+			# Ignore sub-decimetre target noise from continuously recalculated
+			# tactical positions. Otherwise tiny ball/AI fluctuations keep
+			# changing a player's desired velocity every simulation tick.
+			if target_change < 0.35:
+				target = previous_target
+			elif target_change <= 7.0:
+				target = previous_target.lerp(target, 0.24 if target_change > 1.5 else 0.10)
 		player["movement_target"] = target
 		# During a pass flight, the intended receiver must attack the predicted
 		# arrival point. Without this, teammates keep following their formation
@@ -56,10 +61,14 @@ static func advance(players: Array, ball: Dictionary, possession_team: int, poss
 		var desired_velocity := to_target.normalized() * desired_speed if distance_to_target > 0.10 else Vector2.ZERO
 		# Soft teammate separation prevents overlapping players from fighting over one point.
 		var separation := Vector2.ZERO
-		for other_index in next_players.size():
+		# Separation must use the immutable tick-start positions. Reading
+		# next_players here makes later players react to already-moved teammates,
+		# while earlier players reacted to their old positions. That order bias
+		# creates a feedback loop of tiny corrections (visible as whole-team jitter).
+		for other_index in players.size():
 			if other_index == i:
 				continue
-			var other: Dictionary = next_players[other_index]
+			var other: Dictionary = players[other_index]
 			if int(other.get("team", -1)) != team:
 				continue
 			var offset: Vector2 = current - Vector2(other.get("position", current))
@@ -67,10 +76,13 @@ static func advance(players: Array, ball: Dictionary, possession_team: int, poss
 			if separation_distance <= 0.001:
 				offset = Vector2.UP if i < other_index else Vector2.DOWN
 				separation_distance = 0.001
-			if separation_distance < 1.35:
-				separation += offset.normalized() * ((1.35 - separation_distance) / 1.35)
+			# Only resolve genuine overlap. A wide repulsion radius makes
+			# players continually push away from, then chase back toward, their
+			# tactical slots. Keep this correction small and local.
+			if separation_distance < 0.75:
+				separation += offset.normalized() * ((0.75 - separation_distance) / 0.75)
 		if separation.length_squared() > 0.0001:
-			desired_velocity = (desired_velocity + separation.normalized() * minf(1.8, separation.length() * 1.8)).limit_length(max_speed)
+			desired_velocity = (desired_velocity + separation.normalized() * minf(0.45, separation.length() * 0.45)).limit_length(max_speed)
 		var braking := desired_velocity.length() < velocity.length() or velocity.dot(desired_velocity) < 0.0
 		velocity = velocity.move_toward(desired_velocity, (braking_acceleration if braking else acceleration) * delta)
 		if distance_to_target <= 0.10 and separation.length_squared() <= 0.0001 and velocity.length() <= braking_acceleration * delta:
