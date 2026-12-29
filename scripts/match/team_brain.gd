@@ -69,23 +69,29 @@ static func calculate(players: Array, ball: Dictionary, possession_team: int, te
 			else:
 				target.x += direction * ((line_level - 2.0) * 2.0)
 			targets[i] = _inside_field(target)
-			if bool(player.get("is_goalkeeper", false)) and i != carrier_index:
+			if bool(player.get("is_goalkeeper", false)):
 				var keeper_target: Vector2 = targets[i]
 				var own_goal_x := 4.0 if team == 0 else FIELD.x - 4.0
 				var ball_distance_from_goal := maxf(0.0, (ball_position.x - own_goal_x) * direction)
-				var keeper_depth := DecisionModel.goalkeeper_depth(player, ball_distance_from_goal, int(line_level))
-				keeper_target.x = own_goal_x + direction * keeper_depth
-				keeper_target.y = DecisionModel.goalkeeper_lateral_tracking(player, ball_position.y)
-				# Sweep only for a loose ball or an opponent's pass when the keeper
-				# has a realistic chance of reaching it before the nearest attacker.
-				var incoming_threat := possession_team < 0
-				if ball.has("pass"):
-					incoming_threat = int(ball["pass"].get("team", team)) != team
-				if incoming_threat and ball_distance_from_goal <= 28.0:
-					var keeper_distance := Vector2(player.get("position", CENTER)).distance_to(ball_position)
-					var attacker_distance := _nearest_opponent_distance(players, team, ball_position)
-					if DecisionModel.goalkeeper_should_sweep(player, keeper_distance, attacker_distance, ball_distance_from_goal, int(line_level)):
-						keeper_target = ball_position
+				if i == carrier_index:
+					# A goalkeeper in possession distributes the ball; they do not
+					# become an outfield dribbler or carry the ball upfield.
+					keeper_target.x = own_goal_x + direction * 2.5
+					keeper_target.y = lerpf(CENTER.y, ball_position.y, 0.20)
+				else:
+					var keeper_depth := DecisionModel.goalkeeper_depth(player, ball_distance_from_goal, int(line_level))
+					keeper_target.x = own_goal_x + direction * keeper_depth
+					keeper_target.y = DecisionModel.goalkeeper_lateral_tracking(player, ball_position.y)
+					# Sweep only for a loose ball or an opponent's pass when the keeper
+					# has a realistic chance of reaching it before the nearest attacker.
+					var incoming_threat := possession_team < 0
+					if ball.has("pass"):
+						incoming_threat = int(ball["pass"].get("team", team)) != team
+					if incoming_threat and ball_distance_from_goal <= 28.0:
+						var keeper_distance := Vector2(player.get("position", CENTER)).distance_to(ball_position)
+						var attacker_distance := _nearest_opponent_distance(players, team, ball_position)
+						if DecisionModel.goalkeeper_should_sweep(player, keeper_distance, attacker_distance, ball_distance_from_goal, int(line_level)):
+							keeper_target = ball_position
 				targets[i] = _inside_field(keeper_target)
 		if not has_ball:
 			var selected_pressers := _nearest_outfield(players, team, ball_position, 3 + press_level)
