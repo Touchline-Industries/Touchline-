@@ -9,7 +9,7 @@ const MAX_PASS_DISTANCE := 32.0
 const Calibration := preload("res://scripts/match/calibration.gd")
 const DecisionModel := preload("res://scripts/match/decision_model.gd")
 
-static func advance(players: Array, ball: Dictionary, possession_team: int, possession_player: int, possession_elapsed: float, delta: float, team_sheets: Array = []) -> Dictionary:
+static func advance(players: Array, ball: Dictionary, possession_team: int, possession_player: int, possession_elapsed: float, delta: float, team_sheets: Array = [], rng: RandomNumberGenerator = null) -> Dictionary:
 	var updated_ball: Dictionary = ball.duplicate(true)
 	var next_team := possession_team
 	var next_player := possession_player
@@ -71,7 +71,32 @@ static func advance(players: Array, ball: Dictionary, possession_team: int, poss
 					pass_choice["decision_reason"] = "pressure" if pressure_triggered else "tempo"
 					pass_choice["decision_pressure_distance"] = pressure
 					pass_choice["decision_possession_elapsed"] = next_elapsed
-					updated_ball["pass"] = pass_choice
+					# Execute the chosen pass through the same seeded RNG as the rest
+					# of the match. A good decision can still be technically misplaced.
+					var receiver_index := int(pass_choice.get("receiver_index", -1))
+					if receiver_index >= 0 and receiver_index < players.size():
+						var receiver: Dictionary = players[receiver_index]
+						var execution_quality := pass_execution_quality(players[carrier_index], receiver, pass_choice)
+						pass_choice["execution_quality"] = execution_quality
+						pass_choice["intended_target"] = pass_choice.target
+						var random_source := rng
+						if random_source == null:
+							random_source = RandomNumberGenerator.new()
+							random_source.seed = 1
+						if random_source.randf() > execution_quality:
+							var distance := Vector2(pass_choice.start).distance_to(Vector2(pass_choice.target))
+							var pressure_penalty := maxf(0.0, 3.0 - pressure) * 0.35
+							var miss_distance := random_source.randf_range(1.8, 3.2) + distance * (1.0 - execution_quality) * 0.55 + pressure_penalty
+							var miss_angle := random_source.randf_range(0.0, TAU)
+							pass_choice["target"] = (Vector2(pass_choice.target) + Vector2.RIGHT.rotated(miss_angle) * miss_distance).clamp(Vector2(0.5, 0.5), FIELD - Vector2(0.5, 0.5))
+							pass_choice["execution_outcome"] = "misplaced"
+						else:
+							var small_error := random_source.randf_range(0.0, (1.0 - execution_quality) * 1.2)
+							var small_angle := random_source.randf_range(0.0, TAU)
+							pass_choice["target"] = (Vector2(pass_choice.target) + Vector2.RIGHT.rotated(small_angle) * small_error).clamp(Vector2(0.5, 0.5), FIELD - Vector2(0.5, 0.5))
+							pass_choice["execution_outcome"] = "accurate"
+					pass_choice["actual_target"] = pass_choice.target
+				updated_ball["pass"] = pass_choice
 					updated_ball["position"] = pass_choice.start
 					updated_ball["velocity"] = (pass_choice.target - pass_choice.start).normalized() * PASS_SPEED
 					next_team = -1
@@ -155,6 +180,23 @@ static func select_pass(players: Array, carrier_index: int, team_sheets: Array =
 	if not best.is_empty() and not DecisionModel.should_pass(carrier, best_score, passing_style, carrier_pressure):
 		return {}
 	return best
+
+## Technical execution quality is separate from choosing the right option.
+## The result responds to the passer, receiver, distance and release pressure.
+static func pass_execution_quality(passer: Dictionary, receiver: Dictionary, pass_data: Dictionary) -> float:
+	var passing := Calibration.effective_attribute(passer, "passing") / 100.0
+	var vision := Calibration.effective_attribute(passer, "vision") / 100.0
+	var technique := Calibration.effective_attribute(passer, "technique") / 100.0
+	var first_touch := Calibration.effective_attribute(receiver, "first_touch") / 100.0
+	var skill := passing * 0.55 + vision * 0.25 + technique * 0.10 + first_touch * 0.10
+	var start: Vector2 = pass_data.get("start", Vector2.ZERO)
+	var target: Vector2 = pass_data.get("target", start)
+	var distance := start.distance_to(target)
+	var pressure := float(pass_data.get("carrier_pressure", 99.0))
+	var distance_cost := clampf(distance / 32.0, 0.0, 1.0) * 0.075
+	var pressure_cost := clampf((3.0 - pressure) / 3.0, 0.0, 1.0) * 0.085
+	var fatigue_cost := (1.0 - clampf(float(passer.get("stamina_current", passer.get("stamina", 100.0))) / 100.0, 0.0, 1.0)) * 0.06
+	return clampf(0.72 + skill * 0.24 - distance_cost - pressure_cost - fatigue_cost, 0.58, 0.975)
 
 ## Law 11: a teammate is offside at the moment the ball is played if they are
 ## in the opponents' half and nearer the goal line than both ball and second-last opponent.
