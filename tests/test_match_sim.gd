@@ -473,12 +473,12 @@ func test_overlapping_teammates_receive_separation_motion() -> void:
 
 func test_controlled_ball_records_last_touch_team() -> void:
 	var players: Array = [{
-		"team": 1, "shirt": 1, "position": Vector2(80.0, 30.0),
+		"team": 0, "shirt": 1, "position": Vector2(80.0, 30.0),
 		"velocity": Vector2.ZERO, "pace": 65, "stamina_current": 100
 	}]
 	var ball := {"position": Vector2(80.75, 30.0), "velocity": Vector2.ZERO, "in_play": true}
-	var moved: Dictionary = Movement.advance(players, ball, 1, 0, 0.1, [Vector2(80.0, 30.0)])
-	runner.check(int(moved.ball.get("last_touch_team", -1)) == 1, "the team controlling the ball must be recorded as last touch")
+	var moved: Dictionary = Movement.advance(players, ball, 0, 0, 0.1, [Vector2(80.0, 30.0)])
+	runner.check(int(moved.ball.get("last_touch_team", -1)) == 0, "the team controlling the ball must be recorded as last touch")
 
 func test_goal_line_restart_uses_last_touch_attribution() -> void:
 	var defender_touch := MatchLaws.detect_restart({"position": Vector2(-0.5, 34.0), "last_touch_team": 0}, 0)
