@@ -54,6 +54,9 @@ func step(capture_snapshot: bool = true) -> Dictionary:
 	if _state.restart_timer > 0.0:
 		_state.restart_timer = maxf(0.0, _state.restart_timer - STEP_SECONDS)
 		if _state.restart_timer <= 0.0:
+			# A restart breaks the previous possession phase; do not trigger a
+			# false counterpress from the team that held the ball before it.
+			_last_possession_team = -1
 			var restart_type := str(_state.ball.get("restart", ""))
 			if restart_type == "penalty":
 				var penalty_team := _state.restart_team
