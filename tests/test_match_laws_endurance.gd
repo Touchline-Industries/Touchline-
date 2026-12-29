@@ -85,15 +85,15 @@ func test_pass_selection_rejects_offside_receiver_at_kick_moment() -> void:
 	var players: Array = []
 	for team in 2:
 		for shirt in 11:
-			var x := 55.0 if team == 0 else 60.0
+			var x := 55.0 if team == 0 else 75.0
 			if team == 0 and shirt == 0:
 				x = 50.0
 			if team == 0 and shirt == 1:
 				x = 58.0
 			if team == 0 and shirt == 2:
-				x = 66.0
+				x = 86.0
 			if team == 1 and shirt == 1:
-				x = 70.0
+				x = 80.0
 			var y := 44.0 if team == 0 and shirt == 1 else 34.0
 			players.append({"team": team, "shirt": shirt + 1, "position": Vector2(x, y), "velocity": Vector2.ZERO, "pace": 70, "passing": 80, "vision": 80, "decisions": 80})
 	var ball_position := Vector2(55.0, 34.0)
