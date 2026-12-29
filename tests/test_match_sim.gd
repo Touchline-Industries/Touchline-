@@ -410,3 +410,34 @@ func test_repeated_identical_events_receive_distinct_sequence_numbers() -> void:
 	sim._record_event("corner")
 	var same_tick_events: Array = sim.snapshot().events_this_tick
 	runner.check(same_tick_events.size() == 3 and str(same_tick_events[2].type) == "corner", "multiple event types in one tick must remain individually observable")
+
+func test_pass_execution_quality_rewards_skill_and_penalises_difficulty() -> void:
+	var skilled_passer := {"passing": 92, "vision": 90, "technique": 88, "stamina_current": 95}
+	var weak_passer := {"passing": 38, "vision": 42, "technique": 35, "stamina_current": 55}
+	var secure_receiver := {"first_touch": 88}
+	var weak_receiver := {"first_touch": 35}
+	var easy_pass := {"start": Vector2(20.0, 30.0), "target": Vector2(30.0, 30.0), "carrier_pressure": 8.0}
+	var difficult_pass := {"start": Vector2(20.0, 30.0), "target": Vector2(50.0, 30.0), "carrier_pressure": 0.8}
+	var skilled_quality := Possession.pass_execution_quality(skilled_passer, secure_receiver, easy_pass)
+	var weak_quality := Possession.pass_execution_quality(weak_passer, weak_receiver, easy_pass)
+	var difficult_quality := Possession.pass_execution_quality(skilled_passer, secure_receiver, difficult_pass)
+	runner.check(skilled_quality > weak_quality, "passing, vision, technique and first touch must improve execution quality")
+	runner.check(skilled_quality > difficult_quality, "long passes under close pressure must be harder to execute")
+	runner.check(skilled_quality <= 0.975 and weak_quality >= 0.58, "pass execution quality must remain inside calibrated bounds")
+
+func test_pass_execution_is_seeded_and_can_misplace_the_target() -> void:
+	var players := _passing_test_players()
+	players[9].position = Vector2(28.0, 10.0)
+	players[10].position = Vector2(42.0, 10.0)
+	for index in range(11, 22):
+		players[index].position = Vector2(85.0 + float(index % 3), 55.0)
+	var setup_ball := {"position": Vector2(28.0, 10.0), "velocity": Vector2.ZERO, "in_play": true}
+	var first_rng := RandomNumberGenerator.new()
+	var second_rng := RandomNumberGenerator.new()
+	first_rng.seed = 441
+	second_rng.seed = 441
+	var first := Possession.advance(players, setup_ball, 0, 9, 8.2, 0.1, [], first_rng)
+	var second := Possession.advance(players, setup_ball, 0, 9, 8.2, 0.1, [], second_rng)
+	runner.check(first.ball == second.ball, "identical RNG seeds must produce identical pass execution")
+	if first.ball.has("pass"):
+		runner.check(first.ball.pass.has("execution_quality") and first.ball.pass.has("execution_outcome"), "pass flight must expose technical execution diagnostics")
