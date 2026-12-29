@@ -73,7 +73,7 @@ static func advance(players: Array, ball: Dictionary, possession_team: int, poss
 			desired_velocity = (desired_velocity + separation.normalized() * minf(1.8, separation.length() * 1.8)).limit_length(max_speed)
 		var braking := desired_velocity.length() < velocity.length() or velocity.dot(desired_velocity) < 0.0
 		velocity = velocity.move_toward(desired_velocity, (braking_acceleration if braking else acceleration) * delta)
-		if distance_to_target <= 0.10 and velocity.length() <= braking_acceleration * delta:
+		if distance_to_target <= 0.10 and separation.length_squared() <= 0.0001 and velocity.length() <= braking_acceleration * delta:
 			velocity = Vector2.ZERO
 		var updated_position := current + velocity * delta
 		updated_position.x = clampf(updated_position.x, 0.5, FIELD.x - 0.5)
