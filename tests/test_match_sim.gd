@@ -485,3 +485,26 @@ func test_goal_line_restart_uses_last_touch_attribution() -> void:
 	var attacker_touch := MatchLaws.detect_restart({"position": Vector2(-0.5, 34.0), "last_touch_team": 1}, 1)
 	runner.check(str(defender_touch.get("type", "")) == "corner" and int(defender_touch.get("team", -1)) == 1, "defender last touch behind own goal should award a corner to opponents")
 	runner.check(str(attacker_touch.get("type", "")) == "goal_kick" and int(attacker_touch.get("team", -1)) == 0, "attacker last touch behind opponents' goal should award a goal kick to defenders")
+
+func test_offside_attacker_involvement_interrupts_pass() -> void:
+	var players: Array = [
+		{"team": 0, "shirt": 1, "position": Vector2(10.0, 10.0)},
+		{"team": 0, "shirt": 2, "position": Vector2(20.0, 10.0)},
+		{"team": 0, "shirt": 3, "position": Vector2(15.0, 10.0)},
+		{"team": 1, "shirt": 1, "position": Vector2(40.0, 40.0)}
+	]
+	var flight := {
+		"team": 0, "passer_index": 0, "receiver_index": 1, "receiver_shirt": 2,
+		"start": Vector2(10.0, 10.0), "target": Vector2(20.0, 10.0),
+		"elapsed": 0.0, "duration": 1.0, "offside_players": [2]
+	}
+	var ball := {"position": Vector2(10.0, 10.0), "velocity": Vector2.ZERO, "in_play": true, "pass": flight}
+	var result: Dictionary = Possession.advance(players, ball, -1, -1, 0.0, 0.5)
+	runner.check(result.has("offside"), "an attacker flagged at the moment of the pass must be penalised when they become involved")
+	if result.has("offside"):
+		runner.check(int(result.offside.team) == 0, "offside record should identify the attacking team")
+		runner.check(not result.ball.has("pass"), "offside should terminate the pass flight")
+
+func test_unknown_last_touch_does_not_default_to_home_team() -> void:
+	var restart := MatchLaws.detect_restart({"position": Vector2(-0.5, 34.0)}, -1)
+	runner.check(restart.is_empty(), "unknown last-touch attribution must not invent a restart team")
