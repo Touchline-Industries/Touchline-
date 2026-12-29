@@ -261,6 +261,8 @@ func _comment_event(event: String, snapshot: Dictionary, previous_team: int, pla
 			feed.append_text("%d' A strong challenge wins the ball.\n" % clock_minute)
 		"foul":
 			feed.append_text("[color=#fff0a6]%d' Free kick — foul committed.[/color]\n" % clock_minute)
+		"offside":
+			feed.append_text("[color=#fff0a6]%d' Offside — indirect free kick awarded.[/color]\n" % clock_minute)
 		"penalty":
 			feed.append_text("[color=#fff0a6]%d' PENALTY! A spot kick has been awarded.[/color]\n" % clock_minute)
 		"substitution":
