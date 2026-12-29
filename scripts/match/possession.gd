@@ -33,6 +33,7 @@ static func advance(players: Array, ball: Dictionary, possession_team: int, poss
 			updated_ball.erase("pass")
 			updated_ball["position"] = players[interceptor].position
 			updated_ball["velocity"] = Vector2.ZERO
+			updated_ball["last_touch_team"] = int(players[interceptor].team)
 			updated_ball["in_play"] = true
 		elif progress >= 1.0:
 			var receiver_index := int(flight.receiver_index)
@@ -43,6 +44,7 @@ static func advance(players: Array, ball: Dictionary, possession_team: int, poss
 				updated_ball.erase("pass")
 				updated_ball["position"] = players[receiver_index].position
 				updated_ball["velocity"] = Vector2.ZERO
+				updated_ball["last_touch_team"] = int(flight.team)
 			else:
 				updated_ball.erase("pass")
 				next_team = -1
@@ -97,6 +99,9 @@ static func advance(players: Array, ball: Dictionary, possession_team: int, poss
 							pass_choice["execution_outcome"] = "accurate"
 					pass_choice["actual_target"] = pass_choice.target
 					updated_ball["pass"] = pass_choice
+					# The passer is the last player to touch the ball until another
+					# player controls or deflects it. Restart decisions rely on this.
+					updated_ball["last_touch_team"] = int(pass_choice.team)
 					updated_ball["position"] = pass_choice.start
 					updated_ball["velocity"] = (pass_choice.target - pass_choice.start).normalized() * PASS_SPEED
 					next_team = -1
@@ -110,6 +115,7 @@ static func advance(players: Array, ball: Dictionary, possession_team: int, poss
 			next_elapsed = 0.0
 			updated_ball["position"] = players[claimant].position
 			updated_ball["velocity"] = Vector2.ZERO
+			updated_ball["last_touch_team"] = int(players[claimant].team)
 	return {
 		"ball": updated_ball,
 		"possession_team": next_team,
