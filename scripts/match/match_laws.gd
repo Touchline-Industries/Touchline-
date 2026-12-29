@@ -113,7 +113,7 @@ static func resolve_foul(players: Array, carrier_index: int, rng: RandomNumberGe
 		if d < nearest:
 			nearest = d
 			opponent = i
-	var foul_chance := 0.7757
+	var foul_chance := 0.18
 	if is_penalty_area(int(carrier.get("team", -1)), Vector2(carrier.get("position", CENTER))):
 		foul_chance = 0.015
 	if opponent < 0 or rng.randf() > foul_chance:
