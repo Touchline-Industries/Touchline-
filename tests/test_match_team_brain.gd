@@ -103,3 +103,61 @@ func _pressing_test_players(second_defender_distance: float) -> Array:
 				"is_goalkeeper": shirt == 0
 			})
 	return players
+
+func test_pressing_assignments_survive_small_nearest_player_changes() -> void:
+	var players: Array = []
+	for team in 2:
+		for shirt in 11:
+			var x := 20.0 + float(shirt) if team == 0 else 60.0 + float(shirt)
+			var position := Vector2(x, 34.0 + float(shirt % 3))
+			players.append({"team": team, "shirt": shirt + 1, "position": position, "home_position": position, "velocity": Vector2.ZERO, "pace": 65, "is_goalkeeper": shirt == 0})
+	var ball := {"position": Vector2(50.0, 34.0), "velocity": Vector2.ZERO}
+	var first: Dictionary = TeamBrain.calculate(players, ball, 0, [{}, {}])
+	var original: Array = first.pressers[1].duplicate()
+	players[16].position = Vector2(59.5, 34.0)
+	var second: Dictionary = TeamBrain.calculate(players, ball, 0, [{}, {}])
+	var retained := true
+	for index in original:
+		if not second.pressers[1].has(index):
+			retained = false
+	runner.check(original.size() == 4, "default defending press should select four players")
+	runner.check(retained, "small distance changes should not constantly replace assigned pressers")
+
+func test_support_assignments_survive_small_distance_changes() -> void:
+	var players: Array = []
+	for team in 2:
+		for shirt in 11:
+			var x := 35.0 + float(shirt) if team == 0 else 80.0 + float(shirt)
+			var position := Vector2(x, 20.0 + float(shirt) * 2.0)
+			players.append({"team": team, "shirt": shirt + 1, "position": position, "home_position": position, "velocity": Vector2.ZERO, "pace": 65, "is_goalkeeper": shirt == 0})
+	var first: Array = TeamBrain._stable_supporters(players, 0, 9, Vector2(50.0, 34.0), 3)
+	var replacement_index := 6
+	players[replacement_index].position = Vector2(49.0, 34.0)
+	var second: Array = TeamBrain._stable_supporters(players, 0, 9, Vector2(50.0, 34.0), 3)
+	var retained := true
+	for index in first:
+		if not second.has(index):
+			retained = false
+	runner.check(first.size() == 3, "three supporting runners should be selected")
+	runner.check(retained, "small positional changes should not constantly replace supporting runners")
+
+func test_marking_assignment_has_hysteresis_for_small_utility_changes() -> void:
+	var players: Array = []
+	for team in 2:
+		for shirt in 11:
+			var position := Vector2(10.0 + float(shirt), 60.0) if team == 0 else Vector2(95.0 + float(shirt), 60.0)
+			players.append({
+				"team": team, "shirt": shirt + 1, "position": position,
+				"home_position": position, "velocity": Vector2.ZERO,
+				"marking": 70, "positioning": 70, "decisions": 70,
+				"stamina_current": 100, "is_goalkeeper": shirt == 0
+			})
+	players[1].position = Vector2(45.0, 33.0)
+	players[2].position = Vector2(45.0, 35.0)
+	players[12].position = Vector2(50.0, 34.0)
+	var first: Dictionary = TeamBrain._assign_marks(players, 1, [], Vector2(50.0, 34.0))
+	var original_mark := int(first.get(12, -1))
+	players[2].position = Vector2(46.0, 35.0)
+	var second: Dictionary = TeamBrain._assign_marks(players, 1, [], Vector2(50.0, 34.0))
+	runner.check(original_mark == 1, "initial equal-utility marking should choose the first equivalent attacker")
+	runner.check(int(second.get(12, -1)) == original_mark, "a small utility change should not make a defender abandon their existing mark")

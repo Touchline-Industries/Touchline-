@@ -59,3 +59,17 @@ func test_pass_receiver_accelerates_without_exceeding_attribute_speed_cap() -> v
 	var pace_cap := lerpf(3.2, 7.0, 70.0 / 99.0) * 1.0
 	runner.check(receiver_speed > teammate_speed, "the intended receiver should accelerate harder toward the pass landing point")
 	runner.check(receiver_speed <= pace_cap + 0.001, "pass reception movement must still respect the player's pace-based speed cap")
+
+func test_player_brakes_and_settles_at_tactical_target_without_jitter() -> void:
+	var players: Array = [
+		{"team": 0, "shirt": 1, "position": Vector2(20.0, 20.0), "velocity": Vector2.ZERO, "pace": 70, "stamina_current": 100}
+	]
+	var target := Vector2(24.0, 20.0)
+	var ball := {"position": Vector2(52.5, 34.0), "velocity": Vector2.ZERO, "in_play": true}
+	for _tick in 120:
+		var result: Dictionary = Movement.advance(players, ball, -1, -1, 0.1, [target])
+		players = result.players
+	var final_distance := Vector2(players[0].position).distance_to(target)
+	var final_speed := Vector2(players[0].velocity).length()
+	runner.check(final_distance < 0.15, "player should settle close to a stable tactical target")
+	runner.check(final_speed < 0.10, "player should brake to a stop instead of oscillating around the target")

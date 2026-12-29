@@ -3,6 +3,8 @@ extends RefCounted
 const MatchSetup := preload("res://scripts/match/match_setup.gd")
 const MatchSim := preload("res://scripts/match/match_sim.gd")
 const EngineMatchView := preload("res://scripts/match/engine_match_view.gd")
+const Movement := preload("res://scripts/match/movement.gd")
+const MatchLaws := preload("res://scripts/match/match_laws.gd")
 var runner
 
 func test_setup_always_creates_two_elevens() -> void:
@@ -322,7 +324,7 @@ func test_goalkeeper_carrier_is_not_pinned_to_goal_by_keeper_positioning() -> vo
 	var ball_position := keeper_position + Vector2(0.75, 0.0)
 	var brain: Dictionary = TeamBrain.calculate(players, {"position": ball_position}, 0, [], -1, 0)
 	var keeper_target: Vector2 = brain.targets[keeper_index]
-	runner.check(keeper_target.x > keeper_position.x + 3.0, "a goalkeeper in possession must receive an on-ball movement target instead of being pinned to the goal line")
+	runner.check(keeper_target.x <= keeper_position.x + 3.0, "a goalkeeper in possession must remain goal-side and distribute rather than attack")
 
 func test_team_brain_uses_authoritative_possession_player() -> void:
 	var players := _team_brain_players()
@@ -443,5 +445,66 @@ func test_pass_execution_is_seeded_and_can_misplace_the_target() -> void:
 	if first.ball.has("pass"):
 		runner.check(first.ball.pass.has("execution_quality") and first.ball.pass.has("execution_outcome"), "pass flight must expose technical execution diagnostics")
 
-func test_match_view_keeps_full_match_near_ninety_wall_clock_seconds() -> void:
-	runner.check(is_equal_approx(EngineMatchView.BASE_SIMULATION_TICKS_PER_REAL_SECOND, 600.0), "54,000 simulation ticks must run at 600 ticks per wall-clock second to keep matches near 90 seconds")
+func test_match_view_uses_a_slower_five_minute_default_playback() -> void:
+	runner.check(is_equal_approx(EngineMatchView.BASE_SIMULATION_TICKS_PER_REAL_SECOND, 180.0), "54,000 simulation ticks should run over about five wall-clock minutes at default speed")
+
+func test_small_tactical_target_changes_are_smoothed() -> void:
+	var players: Array = [{
+		"team": 0, "shirt": 1, "position": Vector2(20.0, 20.0),
+		"velocity": Vector2.ZERO, "pace": 65, "stamina_current": 100
+	}]
+	var ball := {"position": Vector2(50.0, 34.0), "velocity": Vector2.ZERO, "in_play": true}
+	for tick in 80:
+		var target := Vector2(25.0 + (0.8 if tick % 2 == 0 else -0.8), 20.0)
+		var moved: Dictionary = Movement.advance(players, ball, -1, -1, 0.1, [target])
+		players = moved.players
+	var settled_target: Vector2 = players[0].movement_target
+	runner.check(absf(settled_target.x - 25.0) < 0.25, "small alternating tactical target changes should converge instead of flipping every tick")
+
+func test_overlapping_teammates_receive_separation_motion() -> void:
+	var players: Array = [
+		{"team": 0, "shirt": 1, "position": Vector2(30.0, 30.0), "velocity": Vector2.ZERO, "pace": 65, "stamina_current": 100},
+		{"team": 0, "shirt": 2, "position": Vector2(30.0, 30.0), "velocity": Vector2.ZERO, "pace": 65, "stamina_current": 100}
+	]
+	var ball := {"position": Vector2(50.0, 34.0), "velocity": Vector2.ZERO, "in_play": true}
+	var moved: Dictionary = Movement.advance(players, ball, -1, -1, 0.1, [Vector2(30.0, 30.0), Vector2(30.0, 30.0)])
+	var result_players: Array = moved.players
+	runner.check(Vector2(result_players[0].position).distance_to(Vector2(result_players[1].position)) > 0.001, "teammates at the same point should be separated deterministically")
+
+func test_controlled_ball_records_last_touch_team() -> void:
+	var players: Array = [{
+		"team": 0, "shirt": 1, "position": Vector2(80.0, 30.0),
+		"velocity": Vector2.ZERO, "pace": 65, "stamina_current": 100
+	}]
+	var ball := {"position": Vector2(80.75, 30.0), "velocity": Vector2.ZERO, "in_play": true}
+	var moved: Dictionary = Movement.advance(players, ball, 0, 0, 0.1, [Vector2(80.0, 30.0)])
+	runner.check(int(moved.ball.get("last_touch_team", -1)) == 0, "the team controlling the ball must be recorded as last touch")
+
+func test_goal_line_restart_uses_last_touch_attribution() -> void:
+	var defender_touch := MatchLaws.detect_restart({"position": Vector2(-0.5, 34.0), "last_touch_team": 0}, 0)
+	var attacker_touch := MatchLaws.detect_restart({"position": Vector2(-0.5, 34.0), "last_touch_team": 1}, 1)
+	runner.check(str(defender_touch.get("type", "")) == "corner" and int(defender_touch.get("team", -1)) == 1, "defender last touch behind own goal should award a corner to opponents")
+	runner.check(str(attacker_touch.get("type", "")) == "goal_kick" and int(attacker_touch.get("team", -1)) == 0, "attacker last touch behind opponents' goal should award a goal kick to defenders")
+
+func test_offside_attacker_involvement_interrupts_pass() -> void:
+	var players: Array = [
+		{"team": 0, "shirt": 1, "position": Vector2(10.0, 10.0)},
+		{"team": 0, "shirt": 2, "position": Vector2(20.0, 10.0)},
+		{"team": 0, "shirt": 3, "position": Vector2(15.0, 10.0)},
+		{"team": 1, "shirt": 1, "position": Vector2(40.0, 40.0)}
+	]
+	var flight := {
+		"team": 0, "passer_index": 0, "receiver_index": 1, "receiver_shirt": 2,
+		"start": Vector2(10.0, 10.0), "target": Vector2(20.0, 10.0),
+		"elapsed": 0.0, "duration": 1.0, "offside_players": [2]
+	}
+	var ball := {"position": Vector2(10.0, 10.0), "velocity": Vector2.ZERO, "in_play": true, "pass": flight}
+	var result: Dictionary = Possession.advance(players, ball, -1, -1, 0.0, 0.5)
+	runner.check(result.has("offside"), "an attacker flagged at the moment of the pass must be penalised when they become involved")
+	if result.has("offside"):
+		runner.check(int(result.offside.team) == 0, "offside record should identify the attacking team")
+		runner.check(not result.ball.has("pass"), "offside should terminate the pass flight")
+
+func test_unknown_last_touch_does_not_default_to_home_team() -> void:
+	var restart := MatchLaws.detect_restart({"position": Vector2(-0.5, 34.0)}, -1)
+	runner.check(restart.is_empty(), "unknown last-touch attribution must not invent a restart team")

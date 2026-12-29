@@ -7,7 +7,7 @@ const MatchPitch := preload("res://scripts/match/match_pitch_view.gd")
 const Exhibition := preload("res://scripts/exhibition.gd")
 const MATCH_TICKS := 54000
 const HALF_TICKS := 27000
-const BASE_SIMULATION_TICKS_PER_REAL_SECOND := 600.0
+const BASE_SIMULATION_TICKS_PER_REAL_SECOND := 180.0
 var live: Dictionary = {}
 var simulation
 var pitch := MatchPitch.new()
@@ -261,6 +261,8 @@ func _comment_event(event: String, snapshot: Dictionary, previous_team: int, pla
 			feed.append_text("%d' A strong challenge wins the ball.\n" % clock_minute)
 		"foul":
 			feed.append_text("[color=#fff0a6]%d' Free kick — foul committed.[/color]\n" % clock_minute)
+		"offside":
+			feed.append_text("[color=#fff0a6]%d' Offside — indirect free kick awarded.[/color]\n" % clock_minute)
 		"penalty":
 			feed.append_text("[color=#fff0a6]%d' PENALTY! A spot kick has been awarded.[/color]\n" % clock_minute)
 		"substitution":

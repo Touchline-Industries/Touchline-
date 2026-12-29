@@ -69,26 +69,32 @@ static func calculate(players: Array, ball: Dictionary, possession_team: int, te
 			else:
 				target.x += direction * ((line_level - 2.0) * 2.0)
 			targets[i] = _inside_field(target)
-			if bool(player.get("is_goalkeeper", false)) and i != carrier_index:
+			if bool(player.get("is_goalkeeper", false)):
 				var keeper_target: Vector2 = targets[i]
 				var own_goal_x := 4.0 if team == 0 else FIELD.x - 4.0
 				var ball_distance_from_goal := maxf(0.0, (ball_position.x - own_goal_x) * direction)
-				var keeper_depth := DecisionModel.goalkeeper_depth(player, ball_distance_from_goal, int(line_level))
-				keeper_target.x = own_goal_x + direction * keeper_depth
-				keeper_target.y = DecisionModel.goalkeeper_lateral_tracking(player, ball_position.y)
-				# Sweep only for a loose ball or an opponent's pass when the keeper
-				# has a realistic chance of reaching it before the nearest attacker.
-				var incoming_threat := possession_team < 0
-				if ball.has("pass"):
-					incoming_threat = int(ball["pass"].get("team", team)) != team
-				if incoming_threat and ball_distance_from_goal <= 28.0:
-					var keeper_distance := Vector2(player.get("position", CENTER)).distance_to(ball_position)
-					var attacker_distance := _nearest_opponent_distance(players, team, ball_position)
-					if DecisionModel.goalkeeper_should_sweep(player, keeper_distance, attacker_distance, ball_distance_from_goal, int(line_level)):
-						keeper_target = ball_position
+				if i == carrier_index:
+					# A goalkeeper in possession distributes the ball; they do not
+					# become an outfield dribbler or carry the ball upfield.
+					keeper_target.x = own_goal_x + direction * 2.5
+					keeper_target.y = lerpf(CENTER.y, ball_position.y, 0.20)
+				else:
+					var keeper_depth := DecisionModel.goalkeeper_depth(player, ball_distance_from_goal, int(line_level))
+					keeper_target.x = own_goal_x + direction * keeper_depth
+					keeper_target.y = DecisionModel.goalkeeper_lateral_tracking(player, ball_position.y)
+					# Sweep only for a loose ball or an opponent's pass when the keeper
+					# has a realistic chance of reaching it before the nearest attacker.
+					var incoming_threat := possession_team < 0
+					if ball.has("pass"):
+						incoming_threat = int(ball["pass"].get("team", team)) != team
+					if incoming_threat and ball_distance_from_goal <= 28.0:
+						var keeper_distance := Vector2(player.get("position", CENTER)).distance_to(ball_position)
+						var attacker_distance := _nearest_opponent_distance(players, team, ball_position)
+						if DecisionModel.goalkeeper_should_sweep(player, keeper_distance, attacker_distance, ball_distance_from_goal, int(line_level)):
+							keeper_target = ball_position
 				targets[i] = _inside_field(keeper_target)
 		if not has_ball:
-			var selected_pressers := _nearest_outfield(players, team, ball_position, 3 + press_level)
+			var selected_pressers := _stable_pressers(players, team, ball_position, 3 + press_level)
 			pressers[team] = selected_pressers
 			var is_transition := team == transition_team
 			if is_transition:
@@ -172,7 +178,7 @@ static func calculate(players: Array, ball: Dictionary, possession_team: int, te
 				targets[int(defender_index)] = _inside_field(mark_target)
 		else:
 			var attacking_transition := transition_team >= 0 and transition_team != team
-			var support_indices := _nearest_supporters(players, team, carrier_index, ball_position, 3)
+			var support_indices := _stable_supporters(players, team, carrier_index, ball_position, 3)
 			if attacking_transition:
 				support_indices = _transition_supporters(players, team, carrier_index, ball_position, direction, 3)
 			for rank in support_indices.size():
@@ -276,6 +282,52 @@ static func _transition_supporters(players: Array, team: int, carrier_index: int
 		result.append(int(candidates[i].index))
 	return result
 
+static func _stable_pressers(players: Array, team: int, point: Vector2, count: int) -> Array:
+	var nearest := _nearest_outfield(players, team, point, count)
+	var cutoff := INF
+	if not nearest.is_empty():
+		cutoff = Vector2(players[int(nearest[nearest.size() - 1])].get("position", CENTER)).distance_to(point)
+	var retained: Array = []
+	for i in players.size():
+		var player: Dictionary = players[i]
+		if int(player.get("team", -1)) != team or bool(player.get("is_goalkeeper", false)):
+			continue
+		var distance := Vector2(player.get("position", CENTER)).distance_to(point)
+		if bool(player.get("pressing_assignment", false)) and distance <= cutoff + 3.5:
+			retained.append(i)
+	for index in nearest:
+		if retained.size() >= count:
+			break
+		if not retained.has(index):
+			retained.append(index)
+	for i in players.size():
+		if int(players[i].get("team", -1)) == team and not bool(players[i].get("is_goalkeeper", false)):
+			players[i]["pressing_assignment"] = retained.has(i)
+	return retained.slice(0, count)
+
+static func _stable_supporters(players: Array, team: int, carrier_index: int, point: Vector2, count: int) -> Array:
+	var nearest := _nearest_supporters(players, team, carrier_index, point, count)
+	var cutoff := INF
+	if not nearest.is_empty():
+		cutoff = Vector2(players[int(nearest[nearest.size() - 1])].get("position", CENTER)).distance_to(point)
+	var retained: Array = []
+	for i in players.size():
+		var player: Dictionary = players[i]
+		if int(player.get("team", -1)) != team or i == carrier_index or bool(player.get("is_goalkeeper", false)):
+			continue
+		var distance := Vector2(player.get("position", CENTER)).distance_to(point)
+		if bool(player.get("support_assignment", false)) and distance <= cutoff + 3.5:
+			retained.append(i)
+	for index in nearest:
+		if retained.size() >= count:
+			break
+		if not retained.has(index):
+			retained.append(index)
+	for i in players.size():
+		if int(players[i].get("team", -1)) == team:
+			players[i]["support_assignment"] = retained.has(i)
+	return retained.slice(0, count)
+
 static func _nearest_supporters(players: Array, team: int, carrier_index: int, point: Vector2, count: int) -> Array:
 	var result: Array = []
 	for index in _nearest_outfield(players, team, point, 11):
@@ -337,6 +389,7 @@ static func _assign_marks(players: Array, team: int, pressers: Array, ball_posit
 		var defender_position: Vector2 = defender.get("position", CENTER)
 		var best_index := -1
 		var best_utility := -INF
+		var previous_mark := int(defender.get("marked_opponent_index", -1))
 		for opponent_index in players.size():
 			var opponent: Dictionary = players[opponent_index]
 			if int(opponent.get("team", -1)) == team or bool(opponent.get("is_goalkeeper", false)) or used_opponents.has(opponent_index):
@@ -355,12 +408,20 @@ static func _assign_marks(players: Array, team: int, pressers: Array, ball_posit
 			var goal_side := (opponent_position.x - defender_position.x) * direction > 0.0
 			if goal_side:
 				utility += 0.12
+			# Keep the existing opponent unless a new assignment is meaningfully
+			# better; tiny position changes should not make defenders swap marks.
+			if opponent_index == previous_mark:
+				utility += 0.14
 			if utility > best_utility:
 				best_utility = utility
 				best_index = opponent_index
 		if best_index >= 0:
 			assignments[defender_index] = best_index
 			used_opponents.append(best_index)
+			defender["marked_opponent_index"] = best_index
+		else:
+			defender["marked_opponent_index"] = -1
+		players[defender_index] = defender
 	return assignments
 
 static func _carrier_index(players: Array, team: int, possession_team: int, ball_position: Vector2, possession_player: int = -1) -> int:

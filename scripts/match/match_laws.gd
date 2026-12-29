@@ -9,6 +9,10 @@ static func detect_restart(ball: Dictionary, last_touch_team: int) -> Dictionary
 	# Shot outcomes carry their own last-touch attribution because possession
 	# is intentionally cleared while the ball is loose.
 	last_touch_team = int(ball.get("last_touch_team", last_touch_team))
+	# Never guess which side touched the ball last: an unknown attribution
+	# must not silently award every ambiguous restart to the same team.
+	if last_touch_team < 0 or last_touch_team > 1:
+		return {}
 	var p: Vector2 = ball.get("position", CENTER)
 	if p.x < 0.0 or p.x > FIELD.x:
 		var defending_team := 1 - last_touch_team if last_touch_team >= 0 else 0
@@ -113,7 +117,7 @@ static func resolve_foul(players: Array, carrier_index: int, rng: RandomNumberGe
 		if d < nearest:
 			nearest = d
 			opponent = i
-	var foul_chance := 0.7757
+	var foul_chance := 0.36
 	if is_penalty_area(int(carrier.get("team", -1)), Vector2(carrier.get("position", CENTER))):
 		foul_chance = 0.015
 	if opponent < 0 or rng.randf() > foul_chance:

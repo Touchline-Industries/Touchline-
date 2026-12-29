@@ -8,6 +8,7 @@ const MIN_PASS_DISTANCE := 5.0
 const MAX_PASS_DISTANCE := 32.0
 const Calibration := preload("res://scripts/match/calibration.gd")
 const DecisionModel := preload("res://scripts/match/decision_model.gd")
+const TeamBrain := preload("res://scripts/match/team_brain.gd")
 
 static func advance(players: Array, ball: Dictionary, possession_team: int, possession_player: int, possession_elapsed: float, delta: float, team_sheets: Array = [], rng: RandomNumberGenerator = null) -> Dictionary:
 	var updated_ball: Dictionary = ball.duplicate(true)
@@ -25,6 +26,25 @@ static func advance(players: Array, ball: Dictionary, possession_team: int, poss
 		var current := start.lerp(target, progress)
 		updated_ball["position"] = current
 		updated_ball["velocity"] = (current - previous) / maxf(delta, 0.001)
+		# An attacker who was offside when the ball was played commits an
+		# offence when they become involved by touching/playing the ball.
+		for candidate_index in flight.get("offside_players", []):
+			var candidate := int(candidate_index)
+			if candidate < 0 or candidate >= players.size():
+				continue
+			if int(players[candidate].get("team", -1)) != int(flight.team):
+				continue
+			if Vector2(players[candidate].get("position", current)).distance_to(current) <= CONTROL_RADIUS:
+				updated_ball.erase("pass")
+				updated_ball["position"] = current
+				updated_ball["velocity"] = Vector2.ZERO
+				return {
+					"ball": updated_ball,
+					"possession_team": -1,
+					"possession_player": -1,
+					"possession_elapsed": 0.0,
+					"offside": {"team": int(flight.team), "position": Vector2(players[candidate].get("position", current))}
+				}
 		var interceptor := _find_interceptor(players, int(flight.team), previous, current)
 		if interceptor >= 0:
 			next_team = int(players[interceptor].team)
@@ -33,6 +53,7 @@ static func advance(players: Array, ball: Dictionary, possession_team: int, poss
 			updated_ball.erase("pass")
 			updated_ball["position"] = players[interceptor].position
 			updated_ball["velocity"] = Vector2.ZERO
+			updated_ball["last_touch_team"] = int(players[interceptor].team)
 			updated_ball["in_play"] = true
 		elif progress >= 1.0:
 			var receiver_index := int(flight.receiver_index)
@@ -43,6 +64,7 @@ static func advance(players: Array, ball: Dictionary, possession_team: int, poss
 				updated_ball.erase("pass")
 				updated_ball["position"] = players[receiver_index].position
 				updated_ball["velocity"] = Vector2.ZERO
+				updated_ball["last_touch_team"] = int(flight.team)
 			else:
 				updated_ball.erase("pass")
 				next_team = -1
@@ -71,6 +93,8 @@ static func advance(players: Array, ball: Dictionary, possession_team: int, poss
 					pass_choice["decision_reason"] = "pressure" if pressure_triggered else "tempo"
 					pass_choice["decision_pressure_distance"] = pressure
 					pass_choice["decision_possession_elapsed"] = next_elapsed
+					var offside_state: Dictionary = TeamBrain.detect_offside(players, Vector2(pass_choice.get("start", Vector2.ZERO)))
+					pass_choice["offside_players"] = offside_state.get("players", []).duplicate()
 					# Execute the chosen pass through the same seeded RNG as the rest
 					# of the match. A good decision can still be technically misplaced.
 					var receiver_index := int(pass_choice.get("receiver_index", -1))
@@ -97,6 +121,9 @@ static func advance(players: Array, ball: Dictionary, possession_team: int, poss
 							pass_choice["execution_outcome"] = "accurate"
 					pass_choice["actual_target"] = pass_choice.target
 					updated_ball["pass"] = pass_choice
+					# The passer is the last player to touch the ball until another
+					# player controls or deflects it. Restart decisions rely on this.
+					updated_ball["last_touch_team"] = int(pass_choice.team)
 					updated_ball["position"] = pass_choice.start
 					updated_ball["velocity"] = (pass_choice.target - pass_choice.start).normalized() * PASS_SPEED
 					next_team = -1
@@ -110,6 +137,7 @@ static func advance(players: Array, ball: Dictionary, possession_team: int, poss
 			next_elapsed = 0.0
 			updated_ball["position"] = players[claimant].position
 			updated_ball["velocity"] = Vector2.ZERO
+			updated_ball["last_touch_team"] = int(players[claimant].team)
 	return {
 		"ball": updated_ball,
 		"possession_team": next_team,
@@ -149,7 +177,7 @@ static func select_pass(players: Array, carrier_index: int, team_sheets: Array =
 		predicted_target.x += direction * lead_distance
 		predicted_target = predicted_target.clamp(Vector2(0.5, 0.5), FIELD - Vector2(0.5, 0.5))
 		var arrival_time := receiver_position.distance_to(predicted_target) / maxf(receiver_speed, 0.1)
-		if arrival_time > travel_time + 1.0:
+		if arrival_time > travel_time + 0.15:
 			continue
 		var forward_gain := (predicted_target.x - origin.x) * direction
 		var lane_clearance := _lane_clearance(players, team, origin, predicted_target)
