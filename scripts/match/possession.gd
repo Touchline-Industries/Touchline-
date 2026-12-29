@@ -177,7 +177,7 @@ static func select_pass(players: Array, carrier_index: int, team_sheets: Array =
 		predicted_target.x += direction * lead_distance
 		predicted_target = predicted_target.clamp(Vector2(0.5, 0.5), FIELD - Vector2(0.5, 0.5))
 		var arrival_time := receiver_position.distance_to(predicted_target) / maxf(receiver_speed, 0.1)
-		if arrival_time > travel_time + 1.0:
+		if arrival_time > travel_time + 0.15:
 			continue
 		var forward_gain := (predicted_target.x - origin.x) * direction
 		var lane_clearance := _lane_clearance(players, team, origin, predicted_target)
