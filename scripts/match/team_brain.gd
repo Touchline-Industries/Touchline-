@@ -94,7 +94,7 @@ static func calculate(players: Array, ball: Dictionary, possession_team: int, te
 							keeper_target = ball_position
 				targets[i] = _inside_field(keeper_target)
 		if not has_ball:
-			var selected_pressers := _nearest_outfield(players, team, ball_position, 3 + press_level)
+			var selected_pressers := _stable_pressers(players, team, ball_position, 3 + press_level)
 			pressers[team] = selected_pressers
 			var is_transition := team == transition_team
 			if is_transition:
@@ -178,7 +178,7 @@ static func calculate(players: Array, ball: Dictionary, possession_team: int, te
 				targets[int(defender_index)] = _inside_field(mark_target)
 		else:
 			var attacking_transition := transition_team >= 0 and transition_team != team
-			var support_indices := _nearest_supporters(players, team, carrier_index, ball_position, 3)
+			var support_indices := _stable_supporters(players, team, carrier_index, ball_position, 3)
 			if attacking_transition:
 				support_indices = _transition_supporters(players, team, carrier_index, ball_position, direction, 3)
 			for rank in support_indices.size():
@@ -281,6 +281,52 @@ static func _transition_supporters(players: Array, team: int, carrier_index: int
 	for i in mini(count, candidates.size()):
 		result.append(int(candidates[i].index))
 	return result
+
+static func _stable_pressers(players: Array, team: int, point: Vector2, count: int) -> Array:
+	var nearest := _nearest_outfield(players, team, point, count)
+	var cutoff := INF
+	if not nearest.is_empty():
+		cutoff = Vector2(players[int(nearest[nearest.size() - 1])].get("position", CENTER)).distance_to(point)
+	var retained: Array = []
+	for i in players.size():
+		var player: Dictionary = players[i]
+		if int(player.get("team", -1)) != team or bool(player.get("is_goalkeeper", false)):
+			continue
+		var distance := Vector2(player.get("position", CENTER)).distance_to(point)
+		if bool(player.get("pressing_assignment", false)) and distance <= cutoff + 3.5:
+			retained.append(i)
+	for index in nearest:
+		if retained.size() >= count:
+			break
+		if not retained.has(index):
+			retained.append(index)
+	for i in players.size():
+		if int(players[i].get("team", -1)) == team and not bool(players[i].get("is_goalkeeper", false)):
+			players[i]["pressing_assignment"] = retained.has(i)
+	return retained.slice(0, count)
+
+static func _stable_supporters(players: Array, team: int, carrier_index: int, point: Vector2, count: int) -> Array:
+	var nearest := _nearest_supporters(players, team, carrier_index, point, count)
+	var cutoff := INF
+	if not nearest.is_empty():
+		cutoff = Vector2(players[int(nearest[nearest.size() - 1])].get("position", CENTER)).distance_to(point)
+	var retained: Array = []
+	for i in players.size():
+		var player: Dictionary = players[i]
+		if int(player.get("team", -1)) != team or i == carrier_index or bool(player.get("is_goalkeeper", false)):
+			continue
+		var distance := Vector2(player.get("position", CENTER)).distance_to(point)
+		if bool(player.get("support_assignment", false)) and distance <= cutoff + 3.5:
+			retained.append(i)
+	for index in nearest:
+		if retained.size() >= count:
+			break
+		if not retained.has(index):
+			retained.append(index)
+	for i in players.size():
+		if int(players[i].get("team", -1)) == team:
+			players[i]["support_assignment"] = retained.has(i)
+	return retained.slice(0, count)
 
 static func _nearest_supporters(players: Array, team: int, carrier_index: int, point: Vector2, count: int) -> Array:
 	var result: Array = []
