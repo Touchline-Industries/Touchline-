@@ -36,8 +36,17 @@ static func advance(players: Array, ball: Dictionary, possession_team: int, poss
 			# desired velocity after selecting the receiver's acceleration so
 			# the pass-reception behaviour is applied to this tick's movement.
 			acceleration = 24.0
-		var desired_velocity := (target - current).normalized() * max_speed
+		# Brake as the player approaches their tactical destination. A constant
+		# full-speed target makes players overshoot a fixed point every tick;
+		# when the AI recalculates that point, they reverse direction and visibly
+		# jitter instead of settling into their shape.
+		var to_target := target - current
+		var distance_to_target := to_target.length()
+		var desired_speed := minf(max_speed, distance_to_target * 2.2)
+		var desired_velocity := to_target.normalized() * desired_speed if distance_to_target > 0.04 else Vector2.ZERO
 		velocity = velocity.move_toward(desired_velocity, acceleration * delta)
+		if distance_to_target <= 0.04 and velocity.length() <= acceleration * delta:
+			velocity = Vector2.ZERO
 		var updated_position := current + velocity * delta
 		updated_position.x = clampf(updated_position.x, 0.5, FIELD.x - 0.5)
 		updated_position.y = clampf(updated_position.y, 0.5, FIELD.y - 0.5)
