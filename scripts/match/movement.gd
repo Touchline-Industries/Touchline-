@@ -64,7 +64,10 @@ static func advance(players: Array, ball: Dictionary, possession_team: int, poss
 				continue
 			var offset: Vector2 = current - Vector2(other.get("position", current))
 			var separation_distance := offset.length()
-			if separation_distance > 0.001 and separation_distance < 1.35:
+			if separation_distance <= 0.001:
+				offset = Vector2.UP if i < other_index else Vector2.DOWN
+				separation_distance = 0.001
+			if separation_distance < 1.35:
 				separation += offset.normalized() * ((1.35 - separation_distance) / 1.35)
 		if separation.length_squared() > 0.0001:
 			desired_velocity = (desired_velocity + separation.normalized() * minf(1.8, separation.length() * 1.8)).limit_length(max_speed)
