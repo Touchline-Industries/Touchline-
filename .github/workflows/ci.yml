@@ -4,6 +4,7 @@ on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -59,10 +60,10 @@ jobs:
       - name: Unit tests
         run: ~/godot/Godot_v${GODOT_VERSION}_linux.x86_64 --headless --script res://tests/run_tests.gd
       - name: Run full-match gameplay regression benchmark
-        if: github.head_ref == 'engine/calibration-action-rates-and-pass-reception' || github.head_ref == 'engine/fix-shooting-and-goalkeeping'
+        if: github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'full-benchmark')
         run: ~/godot/Godot_v${GODOT_VERSION}_linux.x86_64 --headless --script res://tools/match_engine_benchmark.gd
       - name: Upload match-engine benchmark
-        if: github.head_ref == 'engine/calibration-action-rates-and-pass-reception' || github.head_ref == 'engine/fix-shooting-and-goalkeeping'
+        if: github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'full-benchmark')
         uses: actions/upload-artifact@v4
         with:
           name: touchline-match-engine-benchmark
