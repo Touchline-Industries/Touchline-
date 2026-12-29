@@ -389,6 +389,7 @@ static func _assign_marks(players: Array, team: int, pressers: Array, ball_posit
 		var defender_position: Vector2 = defender.get("position", CENTER)
 		var best_index := -1
 		var best_utility := -INF
+		var previous_mark := int(defender.get("marked_opponent_index", -1))
 		for opponent_index in players.size():
 			var opponent: Dictionary = players[opponent_index]
 			if int(opponent.get("team", -1)) == team or bool(opponent.get("is_goalkeeper", false)) or used_opponents.has(opponent_index):
@@ -407,12 +408,20 @@ static func _assign_marks(players: Array, team: int, pressers: Array, ball_posit
 			var goal_side := (opponent_position.x - defender_position.x) * direction > 0.0
 			if goal_side:
 				utility += 0.12
+			# Keep the existing opponent unless a new assignment is meaningfully
+			# better; tiny position changes should not make defenders swap marks.
+			if opponent_index == previous_mark:
+				utility += 0.14
 			if utility > best_utility:
 				best_utility = utility
 				best_index = opponent_index
 		if best_index >= 0:
 			assignments[defender_index] = best_index
 			used_opponents.append(best_index)
+			defender["marked_opponent_index"] = best_index
+		else:
+			defender["marked_opponent_index"] = -1
+		players[defender_index] = defender
 	return assignments
 
 static func _carrier_index(players: Array, team: int, possession_team: int, ball_position: Vector2, possession_player: int = -1) -> int:
