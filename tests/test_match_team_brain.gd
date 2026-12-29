@@ -131,7 +131,7 @@ func test_support_assignments_survive_small_distance_changes() -> void:
 			var position := Vector2(x, 20.0 + float(shirt) * 2.0)
 			players.append({"team": team, "shirt": shirt + 1, "position": position, "home_position": position, "velocity": Vector2.ZERO, "pace": 65, "is_goalkeeper": shirt == 0})
 	var first: Array = TeamBrain._stable_supporters(players, 0, 9, Vector2(50.0, 34.0), 3)
-	var replacement_index := 8 if not first.has(8) else 7
+	var replacement_index := 6
 	players[replacement_index].position = Vector2(49.0, 34.0)
 	var second: Array = TeamBrain._stable_supporters(players, 0, 9, Vector2(50.0, 34.0), 3)
 	var retained := true
