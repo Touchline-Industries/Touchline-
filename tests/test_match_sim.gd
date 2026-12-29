@@ -441,3 +441,7 @@ func test_pass_execution_is_seeded_and_can_misplace_the_target() -> void:
 	runner.check(first.ball == second.ball, "identical RNG seeds must produce identical pass execution")
 	if first.ball.has("pass"):
 		runner.check(first.ball.pass.has("execution_quality") and first.ball.pass.has("execution_outcome"), "pass flight must expose technical execution diagnostics")
+
+func test_match_view_keeps_full_match_near_ninety_wall_clock_seconds() -> void:
+	const EngineMatchView := preload("res://scripts/match/engine_match_view.gd")
+	runner.check(is_equal_approx(EngineMatchView.BASE_SIMULATION_TICKS_PER_REAL_SECOND, 600.0), "54,000 simulation ticks must run at 600 ticks per wall-clock second to keep matches near 90 seconds")
