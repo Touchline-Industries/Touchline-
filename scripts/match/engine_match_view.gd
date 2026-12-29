@@ -16,7 +16,6 @@ var _play_ticks := 0
 var _accumulator := 0.0
 var _half_time_wait := -1.0
 var _completed := false
-var _last_event := ""
 var _possession_ticks := [0, 0]
 var _shots := [0, 0]
 var _user_team := 0
@@ -172,13 +171,24 @@ func _tick_once(fast := false) -> void:
 	var team := int(snapshot.get("possession_team", -1))
 	if team in [0, 1]:
 		_possession_ticks[team] += 1
-	var event := str(snapshot.get("last_event", ""))
-	var shot_team := previous_team if previous_team in [0, 1] else int(before.get("restart_team", -1))
-	if event in ["goal", "save", "miss"] and shot_team in [0, 1] and event != _last_event:
-		_shots[shot_team] += 1
-	if not event.is_empty() and event != _last_event:
+	# Consume the per-tick event records, not only last_event. Comparing event
+	# names suppresses consecutive saves/misses/goals of the same type and
+	# silently undercounts the live match dashboard.
+	var event_records: Array = snapshot.get("events_this_tick", [])
+	for event_record_variant in event_records:
+		var event_record: Dictionary = event_record_variant
+		var event := str(event_record.get("type", ""))
+		if event.is_empty():
+			continue
+		if event in ["goal", "save", "miss"]:
+			var shot_team := previous_team if previous_team in [0, 1] else int(before.get("restart_team", -1))
+			if event == "goal":
+				var scorers: Array = snapshot.get("goal_scorers", [])
+				if not scorers.is_empty():
+					shot_team = int(scorers[scorers.size() - 1].get("team", shot_team))
+			if shot_team in [0, 1]:
+				_shots[shot_team] += 1
 		_comment_event(event, snapshot, previous_team, not fast)
-	_last_event = event
 	if not fast:
 		pitch.set_snapshot(snapshot)
 		_show()
