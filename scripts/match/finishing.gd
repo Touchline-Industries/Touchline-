@@ -198,6 +198,7 @@ static func advance(players: Array, ball: Dictionary, team: int, shirt: int, ela
 			var wins_ball := rng.randf() < win_chance
 			var outcome := "missed"
 			if wins_ball:
+				b["last_touch_team"] = int(tackler.get("team", 1 - team))
 				var control_chance := clampf(0.58 + (Calibration.effective_attribute(tackler, "first_touch") - 65.0) * 0.004, 0.35, 0.78)
 				if rng.randf() < control_chance:
 					outcome = "clean_recovery"
@@ -219,6 +220,7 @@ static func advance(players: Array, ball: Dictionary, team: int, shirt: int, ela
 				var deflection_chance := clampf(0.30 + challenge_edge * 0.10, 0.22, 0.38)
 				if rng.randf() < deflection_chance:
 					outcome = "loose_ball"
+					b["last_touch_team"] = int(tackler.get("team", 1 - team))
 					next_team = -1
 					next_shirt = -1
 					next_elapsed = 0.0
