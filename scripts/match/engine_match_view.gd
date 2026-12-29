@@ -7,7 +7,7 @@ const MatchPitch := preload("res://scripts/match/match_pitch_view.gd")
 const Exhibition := preload("res://scripts/exhibition.gd")
 const MATCH_TICKS := 54000
 const HALF_TICKS := 27000
-const BASE_SIMULATION_TICKS_PER_REAL_SECOND := 600.0
+const BASE_SIMULATION_TICKS_PER_REAL_SECOND := 180.0
 var live: Dictionary = {}
 var simulation
 var pitch := MatchPitch.new()
