@@ -55,6 +55,10 @@ static func advance(players: Array, ball: Dictionary, team: int, shirt: int, ela
 	if team < 0 or team * 11 + shirt < 0 or team * 11 + shirt >= players.size():
 		return _result(b, next_team, next_shirt, next_elapsed, goals, event)
 	var carrier: Dictionary = players[team * 11 + shirt]
+	# Goalkeepers should distribute through the possession model, not shoot or
+	# enter outfield tackle contests as if they were attacking players.
+	if bool(carrier.get("is_goalkeeper", false)):
+		return _result(b, next_team, next_shirt, next_elapsed, goals, event)
 	var p: Vector2 = carrier.get("position", Vector2(52.5, 34.0))
 	var direction := 1.0 if team == 0 else -1.0
 	var goal_x := FIELD.x if team == 0 else 0.0
