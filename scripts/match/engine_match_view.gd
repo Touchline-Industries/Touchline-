@@ -19,7 +19,6 @@ var _half_time_wait := -1.0
 var _completed := false
 var _last_event := ""
 var _last_sequence := 0
-var _last_sequence := 0
 var _possession_ticks := [0, 0]
 var _shots := [0, 0]
 var _shots_on_target := [0, 0]
