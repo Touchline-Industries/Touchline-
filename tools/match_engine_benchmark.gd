@@ -3,6 +3,8 @@ extends SceneTree
 ## godot --headless --script res://tools/match_engine_benchmark.gd
 const MatchSetup := preload("res://scripts/match/match_setup.gd")
 const MatchSim := preload("res://scripts/match/match_sim.gd")
+## The simulation clock is 90 in-game minutes; this is not 90 minutes of wall time.
+## Real-football event rates are descriptive context only, never targets.
 const MATCH_SECONDS := 90.0 * 60.0
 const STEP_SECONDS := 0.1
 const SEEDS := [
@@ -11,7 +13,7 @@ const SEEDS := [
 	23207, 24317, 25427, 26537, 27647, 28757, 29867, 30977, 32087, 33197
 ]
 const METRICS := [
-	"goals", "score_total", "goal_scorers", "team_0_goals", "team_1_goals", "shots", "passes_attempted", "passes_completed",
+	"goals", "score_total", "goal_scorers", "team_0_goals", "team_1_goals", "shots", "shots_on_target", "shots_off_target", "shots_blocked", "keeper_catches", "keeper_parries_wide", "keeper_rebounds", "passes_attempted", "passes_completed",
 	"passes_lost_to_opponent", "passes_uncontrolled", "passes_pressure_triggered", "passes_tempo_triggered", "pass_distance_total", "pass_pressure_distance_total", "pass_pressure_under_1m", "pass_pressure_under_1_5m", "pass_pressure_under_2_25m", "tackles", "clean_tackle_recoveries", "loose_ball_tackles", "attacker_retained_tackles", "missed_tackles", "fouls", "corners",
 	"penalties_awarded", "penalty_attempts", "penalty_goals",
 	"possession_seconds", "shot_distance_total", "shot_goal_chance_total", "shot_angle_quality_total", "shot_distance_quality_total"
@@ -34,10 +36,17 @@ func _init() -> void:
 		aggregate[metric] = total / float(matches.size())
 	var report := {
 			"schema_version": 1,
-			"benchmark": "touchline_full_match_event_counts",
+			"benchmark": "touchline_gameplay_realism_regression",
+		"benchmark_contract": {
+			"purpose": "Detect gameplay pathologies and regressions across deterministic full-match seeds.",
+			"real_world_statistics": "Descriptive context only. No real-match per-90 totals, rates, or distributions are pass/fail thresholds or tuning targets.",
+			"primary_checks": ["goal event/score/scorer consistency", "shot outcome classification", "pass outcome accounting", "determinism for a fixed seed", "believable decision paths inspected through event diagnostics"],
+			"interpretation": "Raw counts are diagnostics for Touchline's own simulation clock and gameplay. Do not compare them directly with 90-minute professional-match totals."
+		},
 			"simulation_version": ProjectSettings.get_setting("application/config/version", "unknown"),
 			"match_count": matches.size(),
-			"match_duration_minutes": 90,
+			"simulation_clock_minutes": 90,
+			"wall_clock_duration_seconds": "Variable; benchmark runtime is not the match duration.",
 			"seeds": SEEDS,
 			"methodology": {
 			"tick_seconds": STEP_SECONDS,
@@ -48,7 +57,8 @@ func _init() -> void:
 			"passes_lost_to_opponent": "Pass flights ending with the opponent in possession; not equivalent to official interceptions.",
 			"passes_uncontrolled": "Pass flights ending without either team immediately controlling the ball.",
 			"pass_decision_reasons": "Pressure-triggered versus normal tempo-triggered pass decisions; diagnostic only.",
-			"shots": "Counted from every discrete event emitted during each simulation tick; shot diagnostics record actual attempt location and modeled conversion probability.",
+			"shots": "Counted from every discrete shot event emitted during each simulation tick; outcome categories come from shot diagnostics.",
+			"real_world_comparison": "None. StatsBomb data is a descriptive reference only and is not used to set gameplay targets or pass/fail thresholds.",
 			"goal_validation": "Sequenced goal events, score total and scorer records must agree for every match.",
 			"possession": "Tick-based team possession; loose-ball and pass-flight ticks are unassigned."
 		},
@@ -90,6 +100,12 @@ func _run_match(seed_value: int) -> Dictionary:
 		"seed": seed_value,
 		"goals": 0,
 		"shots": 0,
+		"shots_on_target": 0,
+		"shots_off_target": 0,
+		"shots_blocked": 0,
+		"keeper_catches": 0,
+		"keeper_parries_wide": 0,
+		"keeper_rebounds": 0,
 		"passes_attempted": 0,
 		"passes_completed": 0,
 		"passes_lost_to_opponent": 0,
@@ -191,6 +207,20 @@ func _accumulate_tick(row: Dictionary, previous: Dictionary, current: Dictionary
 			row["pending_penalty"] = true
 		if event in ["goal", "save", "miss"]:
 			row["shots"] = int(row.shots) + 1
+			var shot_outcome := str(event_record.get("shot_outcome", event))
+			if shot_outcome == "blocked":
+				row["shots_blocked"] = int(row.shots_blocked) + 1
+			elif shot_outcome == "miss" or not bool(event_record.get("on_target", event == "goal" or event == "save")):
+				row["shots_off_target"] = int(row.shots_off_target) + 1
+			else:
+				row["shots_on_target"] = int(row.shots_on_target) + 1
+			match shot_outcome:
+				"save_caught":
+					row["keeper_catches"] = int(row.keeper_catches) + 1
+				"save_parried_wide":
+					row["keeper_parries_wide"] = int(row.keeper_parries_wide) + 1
+				"save_rebound":
+					row["keeper_rebounds"] = int(row.keeper_rebounds) + 1
 			row["shot_distance_total"] = float(row.shot_distance_total) + float(event_record.get("shot_distance", 0.0))
 			row["shot_goal_chance_total"] = float(row.shot_goal_chance_total) + float(event_record.get("shot_goal_chance", 0.0))
 			row["shot_angle_quality_total"] = float(row.shot_angle_quality_total) + float(event_record.get("shot_angle_quality", 0.0))
