@@ -87,3 +87,12 @@ func test_teammate_separation_is_independent_of_iteration_order() -> void:
 	var reversed_second: Vector2 = reversed.players[0].position
 	runner.check(forward_first.distance_to(reversed_first) < 0.0001, "player movement must not depend on whether a teammate was updated earlier in the loop")
 	runner.check(forward_second.distance_to(reversed_second) < 0.0001, "teammate separation must use the same tick-start positions for every player")
+
+func test_large_tactical_target_changes_are_rate_limited() -> void:
+	var players: Array = [
+		{"team": 0, "shirt": 1, "position": Vector2(20.0, 20.0), "velocity": Vector2.ZERO, "pace": 70, "stamina_current": 100, "movement_target": Vector2(20.0, 20.0)}
+	]
+	var ball := {"position": Vector2(52.5, 34.0), "velocity": Vector2.ZERO, "in_play": true}
+	var result: Dictionary = Movement.advance(players, ball, -1, -1, 0.1, [Vector2(80.0, 50.0)])
+	var target_change: float = Vector2(result.players[0].movement_target).distance_to(Vector2(20.0, 20.0))
+	runner.check(target_change <= 1.1001, "a sudden tactical reassignment must not move the target by more than the configured large-change limit in one tick")
