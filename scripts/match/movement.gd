@@ -74,9 +74,13 @@ static func advance(players: Array, ball: Dictionary, possession_team: int, poss
 			desired_velocity = (desired_velocity + separation.normalized() * minf(0.45, separation.length() * 0.45)).limit_length(max_speed)
 		var braking := desired_velocity.length() < velocity.length() or velocity.dot(desired_velocity) < 0.0
 		velocity = velocity.move_toward(desired_velocity, (braking_acceleration if braking else acceleration) * delta)
-		if distance_to_target <= 0.10 and separation.length_squared() <= 0.0001 and velocity.length() <= braking_acceleration * delta:
+		# Treat the final approach as an arrival zone. Without this, a player
+		# can cross a tiny target-noise boundary at low speed and alternate
+		# between braking toward two nearly identical destinations.
+		var arrived := distance_to_target <= 0.25 and separation.length_squared() <= 0.0001 and velocity.length() <= braking_acceleration * delta * 1.5
+		if arrived:
 			velocity = Vector2.ZERO
-		var updated_position := current + velocity * delta
+		var updated_position := target if arrived else current + velocity * delta
 		updated_position.x = clampf(updated_position.x, 0.5, FIELD.x - 0.5)
 		updated_position.y = clampf(updated_position.y, 0.5, FIELD.y - 0.5)
 		player["position"] = updated_position
