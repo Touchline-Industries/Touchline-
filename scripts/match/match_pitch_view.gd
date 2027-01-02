@@ -1,7 +1,9 @@
 extends Control
 ## Snapshot-only renderer for the deterministic replacement match engine.
 const FIELD := Vector2(105.0, 68.0)
+var previous: Dictionary = {}
 var current: Dictionary = {}
+var interpolation := 1.0
 var colors := [Color("ef6258"), Color("55a8ed")]
 var font: Font
 func _ready() -> void:
@@ -11,8 +13,18 @@ func _ready() -> void:
 	clip_contents = true
 	font = load("res://assets/BarlowCondensed-Bold.ttf") as Font if ResourceLoader.exists("res://assets/BarlowCondensed-Bold.ttf") else ThemeDB.fallback_font
 func set_snapshot(snapshot: Dictionary) -> void:
+	previous = current if not current.is_empty() else snapshot
 	current = snapshot
 	queue_redraw()
+
+func set_interpolation(alpha: float) -> void:
+	interpolation = clampf(alpha, 0.0, 1.0)
+	queue_redraw()
+
+func _interpolated_position(before: Dictionary, after: Dictionary) -> Vector2:
+	var a: Vector2 = before.get("position", after.get("position", Vector2(52.5, 34.0)))
+	var b: Vector2 = after.get("position", a)
+	return a.lerp(b, interpolation)
 func _at(point: Vector2) -> Vector2:
 	var margin := Vector2(24.0, 20.0)
 	var available := size - margin * 2.0
@@ -44,7 +56,10 @@ func _draw() -> void:
 	for player in players:
 		var team := int(player.get("team", 0))
 		var shirt := int(player.get("shirt", 0))
-		var p := _at(Vector2(player.get("position", Vector2(52.5, 34.0))))
+		var player_index := players.find(player)
+		var before_players: Array = previous.get("players", [])
+		var before_player: Dictionary = before_players[player_index] if player_index >= 0 and player_index < before_players.size() else player
+		var p := _at(_interpolated_position(before_player, player))
 		var radius := maxf(7.0, rect.size.x / FIELD.x * 1.05)
 		draw_circle(p + Vector2(1.5, 2.5), radius, Color(0, 0, 0, 0.35))
 		var fill: Color = Color("f4d35e") if bool(player.get("is_goalkeeper", false)) else colors[clampi(team, 0, 1)]
@@ -57,7 +72,8 @@ func _draw() -> void:
 			if not player_name.is_empty():
 				draw_string(font, p + Vector2(-55, -radius - 7), player_name, HORIZONTAL_ALIGNMENT_CENTER, 110, 14, Color.WHITE)
 	var ball: Dictionary = current.get("ball", {})
-	var ball_point := _at(Vector2(ball.get("position", Vector2(52.5, 34.0))))
+	var previous_ball: Dictionary = previous.get("ball", ball)
+	var ball_point := _at(_interpolated_position(previous_ball, ball))
 	draw_circle(ball_point + Vector2(1, 2), 5.5, Color(0, 0, 0, 0.4))
 	draw_circle(ball_point, 4.5, Color("fffdf2"))
 	draw_arc(ball_point, 4.5, 0.0, TAU, 16, Color("172023"), 1.0)
