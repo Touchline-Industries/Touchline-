@@ -112,3 +112,16 @@ func test_small_alternating_target_noise_does_not_reverse_player_each_tick() -> 
 		if previous_velocity.length() > 0.05:
 			runner.check(velocity.dot(previous_velocity) >= -0.0001, "small alternating target noise must not reverse the player's movement direction")
 		previous_velocity = velocity
+
+func test_nearby_teammates_can_both_settle_without_repulsion_jitter() -> void:
+	var players: Array = [
+		{"team": 0, "shirt": 1, "position": Vector2(20.0, 20.0), "velocity": Vector2.ZERO, "pace": 70, "stamina_current": 100},
+		{"team": 0, "shirt": 2, "position": Vector2(20.6, 20.0), "velocity": Vector2.ZERO, "pace": 70, "stamina_current": 100}
+	]
+	var ball := {"position": Vector2(52.5, 34.0), "velocity": Vector2.ZERO, "in_play": true}
+	var targets := [Vector2(20.0, 20.0), Vector2(20.6, 20.0)]
+	for _tick in 30:
+		var result: Dictionary = Movement.advance(players, ball, -1, -1, 0.1, targets)
+		players = result.players
+	for i in players.size():
+		runner.check(Vector2(players[i].velocity).length() < 0.01, "nearby teammates at their own targets must be allowed to remain stationary")
