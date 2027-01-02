@@ -41,6 +41,9 @@ static func advance(players: Array, ball: Dictionary, possession_team: int, poss
 			var pass_state: Dictionary = ball_state["pass"]
 			if i == int(pass_state.get("receiver_index", -1)):
 				target = Vector2(pass_state.get("target", ball_position))
+				# Persist the pass-run destination too, so the next tick does not
+				# restart from a stale formation target when the pass is still live.
+				player["movement_target"] = target
 		var max_speed := Calibration.player_speed(player, i == carrier_index)
 		var acceleration := 12.0 if i == carrier_index else 16.0
 		if ball_state.has("pass") and i == int(ball_state["pass"].get("receiver_index", -1)):
