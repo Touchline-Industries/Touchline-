@@ -300,10 +300,18 @@ static func _stable_pressers(players: Array, team: int, point: Vector2, count: i
 			break
 		if not retained.has(index):
 			retained.append(index)
+	# Retain only the required number of assignments. Keeping overflow
+	# candidates marked as active caused the retained set to depend on array
+	# order when several players were within the hysteresis band.
+	retained.sort_custom(func(a: int, b: int) -> bool:
+		var da := Vector2(players[a].get("position", CENTER)).distance_to(point)
+		var db := Vector2(players[b].get("position", CENTER)).distance_to(point)
+		return da < db if not is_equal_approx(da, db) else a < b)
+	retained = retained.slice(0, count)
 	for i in players.size():
 		if int(players[i].get("team", -1)) == team and not bool(players[i].get("is_goalkeeper", false)):
 			players[i]["pressing_assignment"] = retained.has(i)
-	return retained.slice(0, count)
+	return retained
 
 static func _stable_supporters(players: Array, team: int, carrier_index: int, point: Vector2, count: int) -> Array:
 	var nearest := _nearest_supporters(players, team, carrier_index, point, count)
@@ -323,10 +331,15 @@ static func _stable_supporters(players: Array, team: int, carrier_index: int, po
 			break
 		if not retained.has(index):
 			retained.append(index)
+	retained.sort_custom(func(a: int, b: int) -> bool:
+		var da := Vector2(players[a].get("position", CENTER)).distance_to(point)
+		var db := Vector2(players[b].get("position", CENTER)).distance_to(point)
+		return da < db if not is_equal_approx(da, db) else a < b)
+	retained = retained.slice(0, count)
 	for i in players.size():
 		if int(players[i].get("team", -1)) == team:
 			players[i]["support_assignment"] = retained.has(i)
-	return retained.slice(0, count)
+	return retained
 
 static func _nearest_supporters(players: Array, team: int, carrier_index: int, point: Vector2, count: int) -> Array:
 	var result: Array = []
@@ -411,7 +424,7 @@ static func _assign_marks(players: Array, team: int, pressers: Array, ball_posit
 			# Keep the existing opponent unless a new assignment is meaningfully
 			# better; tiny position changes should not make defenders swap marks.
 			if opponent_index == previous_mark:
-				utility += 0.14
+				utility += 0.45
 			if utility > best_utility:
 				best_utility = utility
 				best_index = opponent_index

@@ -375,3 +375,5 @@ func _process(delta: float) -> void:
 		steps += 1
 		if _half_time_wait >= 0.0:
 			break
+	# Smooth the rendered pitch between fixed simulation snapshots.
+	pitch.set_interpolation(_accumulator)

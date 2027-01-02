@@ -3,6 +3,9 @@ extends RefCounted
 const FIELD := Vector2(105.0, 68.0)
 const CENTER := Vector2(52.5, 34.0)
 const Calibration := preload("res://scripts/match/calibration.gd")
+const TARGET_NOISE_DEADBAND := 0.35
+const MAX_TARGET_STEP := 0.65
+const MAX_LARGE_TARGET_STEP := 1.10
 
 static func advance(players: Array, ball: Dictionary, possession_team: int, possession_player: int, delta: float, tactical_targets: Array = []) -> Dictionary:
 	var next_players: Array = players.duplicate(true)
@@ -14,68 +17,56 @@ static func advance(players: Array, ball: Dictionary, possession_team: int, poss
 	for i in next_players.size():
 		var player: Dictionary = next_players[i]
 		var current: Vector2 = player.get("position", CENTER)
-		# Preserve the tick's starting point so pass interceptions can compare
-		# ball and defender motion over the same time interval.
 		player["previous_position"] = current
 		var velocity: Vector2 = player.get("velocity", Vector2.ZERO)
 		var team := int(player.get("team", 0))
 		var direction := 1.0 if team == 0 else -1.0
 		var target: Vector2 = tactical_targets[i] if i < tactical_targets.size() and tactical_targets[i] is Vector2 else _support_target(player, ball_position, direction, i == carrier_index)
-		# Smooth small tactical-target changes across ticks. Large changes remain responsive.
+		# Tactical assignments are recalculated every simulation tick. Bound
+		# their movement so a changing press/mark/support decision cannot
+		# teleport a player's desired destination from one side to another.
 		if player.has("movement_target") and player["movement_target"] is Vector2:
 			var previous_target: Vector2 = player["movement_target"]
 			var target_change := previous_target.distance_to(target)
-			if target_change <= 7.0:
-				target = previous_target.lerp(target, 0.32 if target_change > 1.5 else 0.18)
+			if target_change < TARGET_NOISE_DEADBAND:
+				target = previous_target
+			else:
+				var max_step := MAX_LARGE_TARGET_STEP if target_change > 7.0 else MAX_TARGET_STEP
+				target = previous_target.move_toward(target, max_step)
 		player["movement_target"] = target
 		# During a pass flight, the intended receiver must attack the predicted
-		# arrival point. Without this, teammates keep following their formation
-		# targets and most passes arrive in empty space.
+		# arrival point. This explicit ball-flight instruction overrides formation
+		# smoothing for the intended receiver only.
 		if ball_state.has("pass"):
 			var pass_state: Dictionary = ball_state["pass"]
 			if i == int(pass_state.get("receiver_index", -1)):
 				target = Vector2(pass_state.get("target", ball_position))
+				# Persist the pass-run destination too, so the next tick does not
+				# restart from a stale formation target when the pass is still live.
+				player["movement_target"] = target
 		var max_speed := Calibration.player_speed(player, i == carrier_index)
 		var acceleration := 12.0 if i == carrier_index else 16.0
 		if ball_state.has("pass") and i == int(ball_state["pass"].get("receiver_index", -1)):
-			# The receiver accelerates decisively toward the landing point, but
-			# retains their pace- and fatigue-based speed cap. Calculate the
-			# desired velocity after selecting the receiver's acceleration so
-			# the pass-reception behaviour is applied to this tick's movement.
 			acceleration = 24.0
-		# Brake as the player approaches their tactical destination. A constant
-		# full-speed target makes players overshoot a fixed point every tick;
-		# when the AI recalculates that point, they reverse direction and visibly
-		# jitter instead of settling into their shape.
 		var to_target := target - current
 		var distance_to_target := to_target.length()
-		# Limit speed by physical stopping distance so players brake before overshooting.
 		var braking_acceleration := acceleration * 1.35
 		var stopping_speed := sqrt(2.0 * braking_acceleration * maxf(0.0, distance_to_target - 0.10))
 		var desired_speed := minf(max_speed, stopping_speed)
 		var desired_velocity := to_target.normalized() * desired_speed if distance_to_target > 0.10 else Vector2.ZERO
-		# Soft teammate separation prevents overlapping players from fighting over one point.
-		var separation := Vector2.ZERO
-		for other_index in next_players.size():
-			if other_index == i:
-				continue
-			var other: Dictionary = next_players[other_index]
-			if int(other.get("team", -1)) != team:
-				continue
-			var offset: Vector2 = current - Vector2(other.get("position", current))
-			var separation_distance := offset.length()
-			if separation_distance <= 0.001:
-				offset = Vector2.UP if i < other_index else Vector2.DOWN
-				separation_distance = 0.001
-			if separation_distance < 1.35:
-				separation += offset.normalized() * ((1.35 - separation_distance) / 1.35)
-		if separation.length_squared() > 0.0001:
-			desired_velocity = (desired_velocity + separation.normalized() * minf(1.8, separation.length() * 1.8)).limit_length(max_speed)
+		# Tactical targets already provide team shape and spacing. A per-tick
+		# repulsion force made nearby teammates continually push one another
+		# off their destinations, producing visible low-speed jitter. Do not
+		# inject collision steering into the locomotion velocity.
 		var braking := desired_velocity.length() < velocity.length() or velocity.dot(desired_velocity) < 0.0
 		velocity = velocity.move_toward(desired_velocity, (braking_acceleration if braking else acceleration) * delta)
-		if distance_to_target <= 0.10 and separation.length_squared() <= 0.0001 and velocity.length() <= braking_acceleration * delta:
+		# Treat the final approach as an arrival zone. Without this, a player
+		# can cross a tiny target-noise boundary at low speed and alternate
+		# between braking toward two nearly identical destinations.
+		var arrived := distance_to_target <= 0.25 and velocity.length() <= braking_acceleration * delta * 1.5
+		if arrived:
 			velocity = Vector2.ZERO
-		var updated_position := current + velocity * delta
+		var updated_position := target if arrived else current + velocity * delta
 		updated_position.x = clampf(updated_position.x, 0.5, FIELD.x - 0.5)
 		updated_position.y = clampf(updated_position.y, 0.5, FIELD.y - 0.5)
 		player["position"] = updated_position
@@ -90,9 +81,6 @@ static func advance(players: Array, ball: Dictionary, possession_team: int, poss
 		ball_state["last_touch_team"] = possession_team
 		ball_state["in_play"] = true
 	elif not ball_state.has("pass"):
-		# Pass flight is authoritative in Possession.advance(). Advancing the
-		# free-ball velocity here as well moves the ball twice in one tick and
-		# corrupts the flight path/interception geometry.
 		ball_state = _advance_free_ball(ball_state, delta)
 	return {"players": next_players, "ball": ball_state}
 
