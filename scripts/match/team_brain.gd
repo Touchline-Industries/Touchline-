@@ -303,6 +303,10 @@ static func _stable_pressers(players: Array, team: int, point: Vector2, count: i
 	# Retain only the required number of assignments. Keeping overflow
 	# candidates marked as active caused the retained set to depend on array
 	# order when several players were within the hysteresis band.
+	retained.sort_custom(func(a: int, b: int) -> bool:
+		var da := Vector2(players[a].get("position", CENTER)).distance_to(point)
+		var db := Vector2(players[b].get("position", CENTER)).distance_to(point)
+		return da < db if not is_equal_approx(da, db) else a < b)
 	retained = retained.slice(0, count)
 	for i in players.size():
 		if int(players[i].get("team", -1)) == team and not bool(players[i].get("is_goalkeeper", false)):
@@ -327,10 +331,15 @@ static func _stable_supporters(players: Array, team: int, carrier_index: int, po
 			break
 		if not retained.has(index):
 			retained.append(index)
+	retained.sort_custom(func(a: int, b: int) -> bool:
+		var da := Vector2(players[a].get("position", CENTER)).distance_to(point)
+		var db := Vector2(players[b].get("position", CENTER)).distance_to(point)
+		return da < db if not is_equal_approx(da, db) else a < b)
+	retained = retained.slice(0, count)
 	for i in players.size():
 		if int(players[i].get("team", -1)) == team:
 			players[i]["support_assignment"] = retained.has(i)
-	return retained.slice(0, count)
+	return retained
 
 static func _nearest_supporters(players: Array, team: int, carrier_index: int, point: Vector2, count: int) -> Array:
 	var result: Array = []
