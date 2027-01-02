@@ -54,30 +54,16 @@ static func advance(players: Array, ball: Dictionary, possession_team: int, poss
 		var stopping_speed := sqrt(2.0 * braking_acceleration * maxf(0.0, distance_to_target - 0.10))
 		var desired_speed := minf(max_speed, stopping_speed)
 		var desired_velocity := to_target.normalized() * desired_speed if distance_to_target > 0.10 else Vector2.ZERO
-		# Separation reads only tick-start positions, so results do not depend
-		# on which teammate happened to be processed first.
-		var separation := Vector2.ZERO
-		for other_index in players.size():
-			if other_index == i:
-				continue
-			var other: Dictionary = players[other_index]
-			if int(other.get("team", -1)) != team:
-				continue
-			var offset: Vector2 = current - Vector2(other.get("position", current))
-			var separation_distance := offset.length()
-			if separation_distance <= 0.001:
-				offset = Vector2.UP if i < other_index else Vector2.DOWN
-				separation_distance = 0.001
-			if separation_distance < 0.75:
-				separation += offset.normalized() * ((0.75 - separation_distance) / 0.75)
-		if separation.length_squared() > 0.0001:
-			desired_velocity = (desired_velocity + separation.normalized() * minf(0.45, separation.length() * 0.45)).limit_length(max_speed)
+		# Tactical targets already provide team shape and spacing. A per-tick
+		# repulsion force made nearby teammates continually push one another
+		# off their destinations, producing visible low-speed jitter. Do not
+		# inject collision steering into the locomotion velocity.
 		var braking := desired_velocity.length() < velocity.length() or velocity.dot(desired_velocity) < 0.0
 		velocity = velocity.move_toward(desired_velocity, (braking_acceleration if braking else acceleration) * delta)
 		# Treat the final approach as an arrival zone. Without this, a player
 		# can cross a tiny target-noise boundary at low speed and alternate
 		# between braking toward two nearly identical destinations.
-		var arrived := distance_to_target <= 0.25 and separation.length_squared() <= 0.0001 and velocity.length() <= braking_acceleration * delta * 1.5
+		var arrived := distance_to_target <= 0.25 and velocity.length() <= braking_acceleration * delta * 1.5
 		if arrived:
 			velocity = Vector2.ZERO
 		var updated_position := target if arrived else current + velocity * delta
