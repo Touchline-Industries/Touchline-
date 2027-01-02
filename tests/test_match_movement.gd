@@ -96,3 +96,19 @@ func test_large_tactical_target_changes_are_rate_limited() -> void:
 	var result: Dictionary = Movement.advance(players, ball, -1, -1, 0.1, [Vector2(80.0, 50.0)])
 	var target_change: float = Vector2(result.players[0].movement_target).distance_to(Vector2(20.0, 20.0))
 	runner.check(target_change <= 1.1001, "a sudden tactical reassignment must not move the target by more than the configured large-change limit in one tick")
+
+
+func test_small_alternating_target_noise_does_not_reverse_player_each_tick() -> void:
+	var players: Array = [
+		{"team": 0, "shirt": 1, "position": Vector2(20.0, 20.0), "velocity": Vector2.ZERO, "pace": 70, "stamina_current": 100, "movement_target": Vector2(24.0, 20.0)}
+	]
+	var ball := {"position": Vector2(52.5, 34.0), "velocity": Vector2.ZERO, "in_play": true}
+	var previous_velocity := Vector2.ZERO
+	for tick in 40:
+		var noisy_target := Vector2(24.0 + (0.2 if tick % 2 == 0 else -0.2), 20.0)
+		var result: Dictionary = Movement.advance(players, ball, -1, -1, 0.1, [noisy_target])
+		players = result.players
+		var velocity: Vector2 = players[0].velocity
+		if previous_velocity.length() > 0.05:
+			runner.check(velocity.dot(previous_velocity) >= -0.0001, "small alternating target noise must not reverse the player's movement direction")
+		previous_velocity = velocity
