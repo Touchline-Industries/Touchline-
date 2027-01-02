@@ -53,10 +53,10 @@ func _draw() -> void:
 	var players: Array = current.get("players", [])
 	var carrier_team := int(current.get("possession_team", -1))
 	var carrier_shirt := int(current.get("possession_player", -1))
-	for player in players:
+	for player_index in players.size():
+		var player: Dictionary = players[player_index]
 		var team := int(player.get("team", 0))
 		var shirt := int(player.get("shirt", 0))
-		var player_index := players.find(player)
 		var before_players: Array = previous.get("players", [])
 		var before_player: Dictionary = before_players[player_index] if player_index >= 0 and player_index < before_players.size() else player
 		var p := _at(_interpolated_position(before_player, player))
